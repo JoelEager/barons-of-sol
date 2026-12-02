@@ -14,9 +14,27 @@ Multiplayer, with all game state stored in DynamoDB.
 | `aws-template.yaml` | SAM template: HTTP API, Lambda, DynamoDB game-state table, S3 bucket + CloudFront distribution |
 | `.github/workflows/` | `ci.yaml` (tests on every PR), `deploy.yaml` (deploy on push to `prod`) |
 
-**Want to run your own copy?** See [DEPLOYMENT.md](DEPLOYMENT.md) for
-step-by-step instructions for your AWS account, the authentication model
-(player tokens by default, Cognito optional), and CI-based deploys.
+## Deploy to your AWS account
+
+Prerequisites: [AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) configured, [SAM CLI](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/install-sam-cli.html).
+
+```bash
+sam build
+sam deploy --guided
+# Stack: barons-of-sol — leave Cognito* empty for token-only play.
+
+cd frontend && npm install && npm run build && cd ..
+BUCKET=$(aws cloudformation describe-stacks --stack-name barons-of-sol \
+  --query "Stacks[0].Outputs[?OutputKey=='StaticBucketName'].OutputValue" --output text)
+aws s3 sync frontend/dist "s3://${BUCKET}"
+
+aws cloudformation describe-stacks --stack-name barons-of-sol \
+  --query "Stacks[0].Outputs[?OutputKey=='DistributionDomain'].OutputValue" --output text
+```
+
+Open the `DistributionDomain` URL. Host a table from the UI or share a game id
+and seat names; each browser keeps its `x-player-token` in local storage. For
+Cognito, CI deploys, and cost notes see [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ## Design notes
 
