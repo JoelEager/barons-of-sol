@@ -48,9 +48,12 @@ switches rules.
 `backend/turn.py` plays one turn on top of that. Pass the two dice in;
 the result is a new `GameState` (Credits, pellets, position, who owns each
 deed). It applies Earth and Trader Station bonuses, rent, and the offer to
-buy an unowned deed. Doubles, a rent the player cannot pay, and a ship that
-cannot refuel stop in place for a later step (the Solar Flare deck, debt,
-and elimination).
+buy an unowned deed. Doubles stop for a Solar Flare card, which is not drawn yet. A rent the
+player cannot pay is a debt: sell unplaced fuel-station tokens, then sell
+deeds back to The Syndicate from any space, and pay the creditor. If that
+still is not enough, bankruptcy gives whatever is left to the creditor and
+the player is out. A stranded ship is removed; its deeds and Credits go
+back to The Syndicate. The last player left wins.
 
 `backend/fuel.py` prices Fusion pellets. Docks sell them, and so does a
 planet or moon with a fuel station. Earth is a flat price. The owner draws

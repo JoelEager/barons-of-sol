@@ -30,7 +30,8 @@ CI runs both on every pull request.
 graph, deed tables). `py-tests/test_movement.py` checks where a roll lands.
 `py-tests/test_turn.py` checks one turn: injected dice, stranding, bonuses,
 rent, and buying. `py-tests/test_fuel.py` checks pellet prices, fuel
-stations, and the low-tank takeover. The board tests read `backend/data/board.json`, which is
+stations, and the low-tank takeover. `py-tests/test_debt.py` checks
+buy-back, debt settlement, bankruptcy, and stranding. The board tests read `backend/data/board.json`, which is
 also what `frontend/src/game/board.ts` imports. `frontend/tests/board.test.ts`
 checks that file against the TypeScript types, so the two sides cannot drift.
 
