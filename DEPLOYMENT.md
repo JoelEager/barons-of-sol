@@ -2,8 +2,8 @@
 
 Everything scales to zero: no warmers, no always-on compute. The static front
 end is served from S3 through CloudFront; `/api/*` routes through the same
-CloudFront domain to a Lambda behind an HTTP API. The 1/1 provisioned
-DynamoDB table, S3, CloudFront, and the free request tiers mean a small
+CloudFront domain to a Lambda behind an HTTP API. The on-demand DynamoDB
+table, S3, CloudFront, and the free request tiers mean a small
 game instance typically costs $0–1/month.
 
 ## Deploying your own copy
