@@ -48,10 +48,17 @@ switches rules.
 `backend/turn.py` plays one turn on top of that. Pass the two dice in;
 the result is a new `GameState` (Credits, pellets, position, who owns each
 deed). It applies Earth and Trader Station bonuses, rent, and the offer to
-buy an unowned deed. Doubles, a rent the player cannot pay, and a ship
-stranded on a planet or moon stop in place for a later step (the Solar
-Flare deck, debt, and elimination). Refueling is not in this step, so a
-short tank is stranded as it stands.
+buy an unowned deed. Doubles, a rent the player cannot pay, and a ship that
+cannot refuel stop in place for a later step (the Solar Flare deck, debt,
+and elimination).
+
+`backend/fuel.py` prices Fusion pellets. Docks sell them, and so does a
+planet or moon with a fuel station. Earth is a flat price. The owner draws
+free; another player is paid the deed's tier; The Syndicate sells the
+lowest tier. A tank of 11 or fewer on someone else's bare planet or moon
+may take that deed instead of paying rent. Before the roll, a ship on a
+body with fewer than 2 pellets is stranded only when this space cannot
+sell enough pellets to get the tank there. Otherwise it refuels first.
 
 Graph checks and movement tests run with the Python suite. The front end
 checks that the JSON still matches its types.
