@@ -28,9 +28,10 @@ CI runs both on every pull request.
 
 `py-tests/test_board.py` checks the flight map (node and deed counts, the
 graph, deed tables). `py-tests/test_movement.py` checks where a roll lands.
-Both read `backend/data/board.json`, which is also what
-`frontend/src/game/board.ts` imports. `frontend/tests/board.test.ts` checks
-that file against the TypeScript types, so the two sides cannot drift.
+`py-tests/test_turn.py` checks one turn: injected dice, stranding, bonuses,
+rent, and buying. The board tests read `backend/data/board.json`, which is
+also what `frontend/src/game/board.ts` imports. `frontend/tests/board.test.ts`
+checks that file against the TypeScript types, so the two sides cannot drift.
 
 ## Running it locally (two terminals)
 
