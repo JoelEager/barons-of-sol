@@ -39,6 +39,11 @@ def apply_action(state, action: str, args: dict | None = None):
     return handler(state, **args)
 
 
+def register_action(name, handler):
+    """Register an extra action handler (used by dev playtest code only)."""
+    _HANDLERS[name] = handler
+
+
 def _register(name):
     def decorator(fn):
         _HANDLERS[name] = fn

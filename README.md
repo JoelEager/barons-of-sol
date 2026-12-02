@@ -90,9 +90,29 @@ Graph checks and movement tests run with the Python suite. The front end
 checks that the JSON still matches its types.
 
 ```bash
-PYTHONPATH=backend python3 -m unittest discover py-tests -b
+PYTHONPATH=backend:. python3 -m unittest discover py-tests -b
 cd frontend && npm test && npm run check
 ```
+
+## Local playtesting
+
+One command starts the in-memory API (`TABLE_NAME=:memory:`) and the Vite dev
+server (API proxied on port 5173). Open the printed URL in multiple tabs; host a
+2–4 player table, copy the join link per seat, and play with phase-aware
+controls. The event log shows rolls, rent, Solar Flare draws, and eliminations.
+Enable **Dev dice override** in the lobby only when running locally—production
+builds never expose it.
+
+From the repo root (installs root dev deps on first run):
+
+```bash
+npm install
+npm run dev
+```
+
+`predev` copies `dev/config.example.json` to `dev/config.json` when needed. Stop
+both processes with Ctrl+C (`concurrently` shuts down the API and Vite together).
+Works on Windows Git Bash, macOS, and Linux.
 
 ## Local development
 

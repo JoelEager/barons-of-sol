@@ -1,13 +1,22 @@
 """Local dev server for the API: run from the repo root with
 `python -m dev.serve`. It listens on 127.0.0.1:8000 and answers /api routes.
 
-The front end uses Vite's own dev server (`cd frontend && npm run dev`),
-which proxies /api here (see frontend/vite.config.mjs).
-Reads dev/config.json (gitignored) for deployment-time values; see
-dev/config.example.json.
+Uses dev/local_api.py (in-memory store, playtest actions), not the Lambda
+api.py entrypoint.
 """
 
+import os
+import sys
 from http.server import HTTPServer, SimpleHTTPRequestHandler
+from pathlib import Path
+
+_ROOT = Path(__file__).resolve().parent.parent
+for entry in (str(_ROOT), str(_ROOT / "backend")):
+    if entry not in sys.path:
+        sys.path.insert(0, entry)
+
+os.environ.setdefault("TABLE_NAME", ":memory:")
+os.environ.setdefault("STAGE", "local")
 
 import config
 
@@ -44,13 +53,13 @@ class Handler(SimpleHTTPRequestHandler):
 
 
 def api_lambda(event):
-    import api
+    from dev.local_api import lambda_handler
 
-    return api.lambda_handler(event, None)
+    return lambda_handler(event, None)
 
 
 if __name__ == "__main__":
     cfg = config.load()
     print(f"API on http://127.0.0.1:8000 (stage={cfg['stage']}, table={cfg['table_name']})")
-    print("Front end: cd frontend && npm run dev  (proxies /api here)")
+    print("Front end: npm run dev  (proxies /api here)")
     HTTPServer(("127.0.0.1", 8000), Handler).serve_forever()

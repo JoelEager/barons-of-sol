@@ -47,7 +47,7 @@ jobs:
         run: |
           python3 -m venv venv
           venv/bin/pip install -r dev/requirements.txt
-          PYTHONPATH=backend venv/bin/python -m unittest discover py-tests -b
+          PYTHONPATH=backend:. venv/bin/python -m unittest discover py-tests -b
 
       - name: Validate SAM template
         run: |

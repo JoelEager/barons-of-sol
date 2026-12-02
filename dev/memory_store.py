@@ -1,0 +1,121 @@
+"""In-memory game store for local play and automated smoke tests (not deployed)."""
+
+import json
+import secrets
+
+from game_actions import ActionError, apply_action, assert_can_act
+from state_codec import state_from_document, state_to_document, state_to_public
+from state_store import (
+    ConflictError,
+    ForbiddenError,
+    GameRecord,
+    NotFoundError,
+    StoreError,
+    public_view,
+)
+from turn import TurnError, new_game
+
+_MEMORY: dict[str, dict] = {}
+
+__all__ = [
+    "ConflictError",
+    "ForbiddenError",
+    "GameRecord",
+    "NotFoundError",
+    "StoreError",
+    "create_game",
+    "join_game",
+    "load_game",
+    "perform_action",
+    "public_view",
+    "reset_memory_store",
+]
+
+
+def reset_memory_store():
+    _MEMORY.clear()
+
+
+def create_game(
+    _table_name,
+    _client,
+    player_ids,
+    *,
+    names=None,
+    flare_deck=None,
+    dev_state=None,
+) -> tuple[GameRecord, list[dict]]:
+    game_id = secrets.token_urlsafe(12)
+    tokens = {secrets.token_urlsafe(18): pid for pid in player_ids}
+    if dev_state is not None:
+        state = state_from_document(dev_state)
+        roster = tuple(player.id for player in state.players)
+        if roster != tuple(player_ids):
+            raise StoreError("devState players must match the players list")
+    else:
+        state = new_game(tuple(player_ids), names=names, flare_deck=flare_deck)
+    version = 1
+    item = {
+        "pk": game_id,
+        "version": version,
+        "state": json.dumps(state_to_document(state)),
+        "tokens": tokens,
+    }
+    if game_id in _MEMORY:
+        raise StoreError("game id collision")
+    _MEMORY[game_id] = item
+    record = GameRecord(game_id=game_id, version=version, state=state, tokens=tokens)
+    seats = [{"playerId": pid, "token": token} for token, pid in tokens.items()]
+    seats.sort(key=lambda row: player_ids.index(row["playerId"]))
+    return record, seats
+
+
+def load_game(_table_name, _client, game_id: str) -> GameRecord:
+    item = _MEMORY.get(game_id)
+    if item is None:
+        raise NotFoundError("game not found")
+    state = state_from_document(json.loads(item["state"]))
+    return GameRecord(
+        game_id=game_id,
+        version=int(item["version"]),
+        state=state,
+        tokens=dict(item["tokens"]),
+    )
+
+
+def join_game(table_name, client, game_id: str, player_id: str) -> dict:
+    record = load_game(table_name, client, game_id)
+    for token, pid in record.tokens.items():
+        if pid == player_id:
+            return {"playerId": player_id, "token": token, "version": record.version}
+    raise NotFoundError("player not in this game")
+
+
+def save_state(_table_name, _client, game_id: str, expected_version: int, state) -> int:
+    new_version = expected_version + 1
+    current = _MEMORY.get(game_id)
+    if current is None:
+        raise NotFoundError("game not found")
+    if int(current["version"]) != expected_version:
+        raise ConflictError("version mismatch")
+    merged = dict(current)
+    merged["version"] = new_version
+    merged["state"] = json.dumps(state_to_document(state))
+    _MEMORY[game_id] = merged
+    return new_version
+
+
+def perform_action(table_name, client, game_id, token, expected_version, action, args):
+    record = load_game(table_name, client, game_id)
+    player_id = record.tokens.get(token)
+    if player_id is None:
+        raise ForbiddenError("invalid player token")
+    if record.version != expected_version:
+        raise ConflictError("version mismatch")
+    try:
+        assert_can_act(record.state, player_id)
+        new_state = apply_action(record.state, action, args)
+    except (TurnError, ActionError, ValueError) as exc:
+        raise StoreError(str(exc)) from exc
+    version = save_state(table_name, client, game_id, expected_version, new_state)
+    return version, state_to_public(new_state)
