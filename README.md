@@ -64,6 +64,10 @@ may take that deed instead of paying rent. Before the roll, a ship on a
 body with fewer than 2 pellets is stranded only when this space cannot
 sell enough pellets to get the tank there. Otherwise it refuels first.
 
+`backend/api.py` exposes game create/join/action routes over DynamoDB with
+version-stamped polling (`GET /api/games/{id}`). Each seat gets an
+`x-player-token` header on actions.
+
 Graph checks and movement tests run with the Python suite. The front end
 checks that the JSON still matches its types.
 

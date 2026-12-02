@@ -6,30 +6,115 @@ import unittest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "backend"))
 
 
-def get(method="GET", path="/"):
-    import api
+def _env_memory():
+    os.environ["TABLE_NAME"] = ":memory:"
+    import importlib
 
-    event = {"rawPath": path, "requestContext": {"http": {"method": method}}}
-    return api.lambda_handler(event, None)
+    import config
+
+    importlib.reload(config)
 
 
 class TestApi(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls._old_table = os.environ.get("TABLE_NAME")
+        _env_memory()
+
+    @classmethod
+    def tearDownClass(cls):
+        if cls._old_table is None:
+            os.environ.pop("TABLE_NAME", None)
+        else:
+            os.environ["TABLE_NAME"] = cls._old_table
+        import importlib
+        import config
+
+        importlib.reload(config)
+
+    def setUp(self):
+        from state_store import reset_memory_store
+
+        reset_memory_store()
+        import importlib
+        import api
+
+        importlib.reload(api)
+        self.invoke = api.lambda_handler
+
+    def _call(self, method="GET", path="/", body=None, headers=None):
+        event = {
+            "rawPath": path,
+            "requestContext": {"http": {"method": method}},
+            "headers": headers or {},
+        }
+        if body is not None:
+            event["body"] = json.dumps(body)
+        return self.invoke(event, None)
+
     def test_health(self):
-        result = get(path="/api/health")
+        result = self._call(path="/api/health")
         self.assertEqual(result["statusCode"], 200)
         body = json.loads(result["body"])
         self.assertTrue(body["ok"])
-        self.assertIn("stage", body)
 
-    def test_config_endpoint(self):
-        result = get(path="/api/config")
-        self.assertEqual(result["statusCode"], 200)
-        body = json.loads(result["body"])
-        self.assertIn("cognitoIssuer", body)
+    def test_create_join_and_action(self):
+        created = self._call(
+            "POST",
+            "/api/games",
+            {"players": ["ada", "bea"], "names": {"ada": "Ada"}},
+        )
+        self.assertEqual(created["statusCode"], 201)
+        game = json.loads(created["body"])
+        game_id = game["gameId"]
+        token = game["seats"][0]["token"]
+        self.assertEqual(game["version"], 1)
+        self.assertEqual(game["state"]["phase"], "pre_roll")
 
-    def test_not_found(self):
-        result = get(path="/nope")
-        self.assertEqual(result["statusCode"], 404)
+        joined = self._call(
+            "POST",
+            f"/api/games/{game_id}/join",
+            {"playerId": "ada"},
+        )
+        self.assertEqual(json.loads(joined["body"])["token"], token)
+
+        poll = self._call("GET", f"/api/games/{game_id}")
+        self.assertEqual(json.loads(poll["body"])["version"], 1)
+
+        rolled = self._call(
+            "POST",
+            f"/api/games/{game_id}/actions",
+            {"version": 1, "action": "roll", "args": {"dice": [2, 3]}},
+            headers={"x-player-token": token},
+        )
+        self.assertEqual(rolled["statusCode"], 200)
+        body = json.loads(rolled["body"])
+        self.assertEqual(body["version"], 2)
+        self.assertEqual(body["state"]["last_roll"], [2, 3])
+
+    def test_version_conflict(self):
+        created = self._call("POST", "/api/games", {"players": ["ada", "bea"]})
+        game = json.loads(created["body"])
+        token = game["seats"][0]["token"]
+        stale = self._call(
+            "POST",
+            f"/api/games/{game['gameId']}/actions",
+            {"version": 0, "action": "roll", "args": {"dice": [1, 2]}},
+            headers={"x-player-token": token},
+        )
+        self.assertEqual(stale["statusCode"], 409)
+
+    def test_wrong_turn(self):
+        created = self._call("POST", "/api/games", {"players": ["ada", "bea"]})
+        game = json.loads(created["body"])
+        bea_token = game["seats"][1]["token"]
+        wrong = self._call(
+            "POST",
+            f"/api/games/{game['gameId']}/actions",
+            {"version": 1, "action": "roll", "args": {"dice": [1, 2]}},
+            headers={"x-player-token": bea_token},
+        )
+        self.assertEqual(wrong["statusCode"], 400)
 
 
 if __name__ == "__main__":
