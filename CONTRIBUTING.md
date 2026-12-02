@@ -26,6 +26,12 @@ cd frontend && npm install && npm test && npm run check
 `frontend/tests/` holds the Vitest suites; `py-tests/` the Python ones.
 CI runs both on every pull request.
 
+`py-tests/test_board.py` checks the flight map (node and deed counts, the
+graph, deed tables). `py-tests/test_movement.py` checks where a roll lands.
+Both read `backend/data/board.json`, which is also what
+`frontend/src/game/board.ts` imports. `frontend/tests/board.test.ts` checks
+that file against the TypeScript types, so the two sides cannot drift.
+
 ## Running it locally (two terminals)
 
 ```bash

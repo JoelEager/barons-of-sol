@@ -1,5 +1,9 @@
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
+
+const frontendRoot = path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
   plugins: [svelte()],
@@ -11,6 +15,10 @@ export default defineConfig({
     },
   },
   server: {
+    // board.ts imports backend/data/board.json, one directory above this app.
+    fs: {
+      allow: [path.resolve(frontendRoot, "..")],
+    },
     proxy: {
       // Local dev: `python -m dev.serve` runs the API on 127.0.0.1:8000.
       "/api": "http://127.0.0.1:8000",
