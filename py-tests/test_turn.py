@@ -1,0 +1,410 @@
+"""The turn loop: dice in, a new GameState out.
+
+Numbers below are the 1986 tables (Earth 500/1000, Moon rent 440, Mercury
+rent 1035, Io's third tier 255, Trader Station I pays 450). Dice are always
+passed in. Doubles, an unpaid rent, and a stranded ship stop on a hook
+instead of resolving a later rules slice.
+"""
+
+import os
+import sys
+import unittest
+from dataclasses import replace
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "backend"))
+
+from turn import (  # noqa: E402
+    BUY,
+    CHOOSE_MOVE,
+    DEBT,
+    GAME_OVER,
+    POST_ROLL,
+    PRE_ROLL,
+    SOLAR_FLARE,
+    STRANDED,
+    BuyOffer,
+    DebtDue,
+    DeedState,
+    SolarFlareDraw,
+    StrandedPending,
+    TurnError,
+    buy_deed,
+    choose_destination,
+    current_player,
+    decline_buy,
+    end_turn,
+    new_game,
+    purchase_price,
+    rent_due,
+    roll,
+)
+
+
+def _seat(state, player_id, **changes):
+    players = tuple(
+        replace(player, **changes) if player.id == player_id else player
+        for player in state.players
+    )
+    return replace(state, players=players)
+
+
+def _own(state, node_id, owner_id, *, has_station=False):
+    deeds = dict(state.deeds)
+    deeds[node_id] = DeedState(owner_id=owner_id, has_station=has_station)
+    return replace(state, deeds=deeds)
+
+
+def _kinds(state):
+    return [event.kind for event in state.log]
+
+
+class TestSetup(unittest.TestCase):
+    def test_opening_deal(self):
+        state = new_game(("ada", "bea"), names={"ada": "Ada"})
+        self.assertEqual(state.phase, PRE_ROLL)
+        self.assertEqual(state.turn_index, 0)
+        self.assertEqual(current_player(state).name, "Ada")
+        self.assertEqual(current_player(state).node_id, "Earth")
+        self.assertEqual(current_player(state).credits, 1995)
+        self.assertEqual(current_player(state).fuel, 25)
+        self.assertEqual(current_player(state).unplaced_stations, 3)
+        self.assertEqual(state.players[1].name, "bea")
+        # 46 tokens, three each, two players.
+        self.assertEqual(state.station_supply, 40)
+        self.assertEqual(len(state.deeds), 48)
+        self.assertTrue(all(deed.owner_id is None for deed in state.deeds.values()))
+        self.assertFalse(any(deed.has_station for deed in state.deeds.values()))
+
+    def test_seat_count(self):
+        with self.assertRaises(TurnError):
+            new_game(("only",))
+        with self.assertRaises(TurnError):
+            new_game(tuple(f"p{i}" for i in range(7)))
+        with self.assertRaises(TurnError):
+            new_game(("ada", "ada"))
+
+
+class TestMovement(unittest.TestCase):
+    def setUp(self):
+        self.state = new_game(("ada", "bea"))
+
+    def test_leaving_earth_spends_the_roll_and_collects_station_i(self):
+        # Earth, five pips: the well, the Moon, the dock, Mercury, Station I.
+        state = roll(self.state, (2, 3))
+        ada = current_player(state)
+        self.assertEqual(ada.node_id, "Station_1")
+        self.assertEqual(ada.fuel, 20)
+        self.assertEqual(ada.credits, 1995 + 450)
+        self.assertEqual(state.phase, POST_ROLL)
+        self.assertEqual(state.last_roll, (2, 3))
+        self.assertIn("station_bonus", _kinds(state))
+        self.assertNotIn("passed_earth", _kinds(state))
+        self.assertNotIn("landed_earth", _kinds(state))
+
+    def test_same_inputs_match(self):
+        self.assertEqual(roll(self.state, (2, 3)), roll(self.state, (2, 3)))
+
+    def test_dice_must_be_two_d6(self):
+        for dice in ((0, 1), (1, 7), (1,), (True, 2), (1, True), "12"):
+            with self.subTest(dice=dice):
+                with self.assertRaises(TurnError):
+                    roll(self.state, dice)
+
+    def test_choice_is_offered_and_then_flown(self):
+        # Open space two steps before Ganymede. 1+2 leaves the ship on the
+        # branch with one pip, which is the Sinope / lab choice.
+        state = _seat(self.state, "ada", node_id="Space_Jupiter_2", fuel=5)
+        state = roll(state, (1, 2))
+        self.assertEqual(state.phase, CHOOSE_MOVE)
+        self.assertEqual(state.pending.destinations, ("Jupiter_Sinope", "Lab_Jupiter"))
+        self.assertEqual(current_player(state).node_id, "Space_Jupiter_2")
+        self.assertEqual(current_player(state).fuel, 5)
+        with self.assertRaises(TurnError):
+            choose_destination(state, "Jupiter_Io")
+        chosen = choose_destination(state, "Lab_Jupiter")
+        self.assertEqual(current_player(chosen).node_id, "Lab_Jupiter")
+        self.assertEqual(current_player(chosen).fuel, 5)
+        self.assertEqual(chosen.phase, BUY)
+        self.assertEqual(chosen.pending.price, 250)
+
+    def test_sinope_is_withheld_below_five_pellets(self):
+        state = _seat(self.state, "ada", node_id="Space_Jupiter_2", fuel=4)
+        state = roll(state, (1, 2))
+        self.assertEqual(current_player(state).node_id, "Lab_Jupiter")
+        self.assertEqual(state.phase, BUY)
+
+    def test_a_non_body_with_an_empty_tank_still_flies(self):
+        state = _seat(self.state, "ada", node_id="Dock_Solar", fuel=0)
+        state = roll(state, (1, 2))
+        self.assertEqual(state.phase, POST_ROLL)
+        self.assertEqual(current_player(state).fuel, 0)
+        self.assertNotEqual(current_player(state).node_id, "Dock_Solar")
+        self.assertNotIn("stranded", _kinds(state))
+
+
+class TestBonuses(unittest.TestCase):
+    def setUp(self):
+        self.state = new_game(("ada", "bea"))
+
+    def test_landing_on_earth_pays_1000_and_not_the_pass(self):
+        state = _seat(self.state, "ada", node_id="Space_Neptune_4")
+        exact = roll(state, (2, 3))
+        pulled = roll(state, (1, 5))
+        for landed, label in ((exact, "exact"), (pulled, "pulled")):
+            with self.subTest(label=label):
+                self.assertEqual(current_player(landed).node_id, "Earth")
+                self.assertEqual(current_player(landed).credits, 1995 + 1000)
+                self.assertIn("landed_earth", _kinds(landed))
+                self.assertNotIn("passed_earth", _kinds(landed))
+                self.assertEqual(landed.phase, POST_ROLL)
+
+    def test_passing_earth_on_the_way_to_a_station_pays_both(self):
+        # Lab, then Earth, the well, the Moon, the dock, Mercury, Station I.
+        state = _seat(self.state, "ada", node_id="Lab_Earth")
+        state = roll(state, (1, 5))
+        ada = current_player(state)
+        self.assertEqual(ada.node_id, "Station_1")
+        self.assertEqual(ada.fuel, 25)
+        self.assertEqual(ada.credits, 1995 + 500 + 450)
+        self.assertIn("passed_earth", _kinds(state))
+        self.assertIn("station_bonus", _kinds(state))
+
+    def test_station_iv_grants_one_token_from_the_supply(self):
+        state = _seat(self.state, "ada", node_id="Lab_Uranus")
+        state = roll(state, (1, 2))
+        ada = current_player(state)
+        self.assertEqual(ada.node_id, "Station_4")
+        self.assertEqual(ada.unplaced_stations, 4)
+        self.assertEqual(state.station_supply, 39)
+        self.assertEqual(state.phase, POST_ROLL)
+
+    def test_station_iv_skips_the_grant_when_the_supply_is_empty(self):
+        state = _seat(self.state, "ada", node_id="Lab_Uranus")
+        state = replace(state, station_supply=0)
+        state = roll(state, (1, 2))
+        self.assertEqual(current_player(state).node_id, "Station_4")
+        self.assertEqual(current_player(state).unplaced_stations, 3)
+        self.assertEqual(state.station_supply, 0)
+        self.assertIn("station_unavailable", _kinds(state))
+
+
+class TestRent(unittest.TestCase):
+    def setUp(self):
+        self.state = new_game(("ada", "bea"))
+
+    def test_group_count_selects_the_tier(self):
+        state = _own(self.state, "Jupiter_Io", "bea")
+        self.assertEqual(rent_due(state, "Jupiter_Io", "ada"), 110)
+        state = _own(state, "Jupiter_Elara", "bea")
+        state = _own(state, "Jupiter_Callisto", "bea")
+        self.assertEqual(rent_due(state, "Jupiter_Io", "ada"), 255)
+        self.assertEqual(rent_due(state, "Jupiter_Io", "bea"), 0)
+        self.assertEqual(rent_due(state, "Earth", "ada"), 0)
+
+    def test_landing_pays_the_owner(self):
+        # Earth to Mercury is four pips, not doubles, and does not pass Earth.
+        state = _own(self.state, "Mercury", "bea")
+        state = roll(state, (1, 3))
+        self.assertEqual(current_player(state).node_id, "Mercury")
+        self.assertEqual(current_player(state).credits, 1995 - 1035)
+        self.assertEqual(current_player(state).fuel, 21)
+        self.assertEqual(state.players[1].credits, 1995 + 1035)
+        self.assertEqual(state.phase, POST_ROLL)
+        self.assertIn("rent_paid", _kinds(state))
+
+    def test_pass_bonus_is_in_hand_before_rent(self):
+        # Lab to the Moon passes Earth (+500) and owes Moon's 440.
+        # Ada starts with nothing, so the pass is what makes the rent payable.
+        state = _seat(self.state, "ada", node_id="Lab_Earth", credits=0)
+        state = _own(state, "Earth_Moon", "bea")
+        state = roll(state, (1, 2))
+        self.assertEqual(current_player(state).node_id, "Earth_Moon")
+        self.assertEqual(current_player(state).credits, 500 - 440)
+        self.assertEqual(state.players[1].credits, 1995 + 440)
+        self.assertEqual(state.phase, POST_ROLL)
+        self.assertNotIn("debt", _kinds(state))
+
+    def test_your_own_deed_is_free(self):
+        state = _own(self.state, "Mercury", "ada")
+        state = roll(state, (1, 3))
+        self.assertEqual(current_player(state).credits, 1995)
+        self.assertEqual(state.players[1].credits, 1995)
+        self.assertEqual(state.phase, POST_ROLL)
+
+    def test_unpaid_rent_is_a_debt_hook(self):
+        state = _own(self.state, "Mercury", "bea")
+        state = _seat(state, "ada", credits=50)
+        state = roll(state, (1, 3))
+        self.assertEqual(state.phase, DEBT)
+        self.assertEqual(current_player(state).credits, 50)
+        self.assertEqual(state.players[1].credits, 1995)
+        self.assertEqual(state.pending, DebtDue("ada", "bea", 1035, "Mercury"))
+        with self.assertRaises(TurnError):
+            end_turn(state)
+
+    def test_failing_to_leave_pays_rent_again_and_does_not_sell_the_deed(self):
+        state = _seat(self.state, "ada", node_id="Jupiter_Ganymede", fuel=3)
+        state = _own(state, "Jupiter_Ganymede", "bea")
+        state = roll(state, (4, 3))
+        ada = current_player(state)
+        self.assertEqual(ada.node_id, "Jupiter_Ganymede")
+        self.assertEqual(ada.fuel, 3)
+        self.assertEqual(ada.credits, 1995 - 125)
+        self.assertEqual(state.players[1].credits, 1995 + 125)
+        self.assertEqual(state.phase, POST_ROLL)
+        self.assertNotIn("buy_offer", _kinds(state))
+        self.assertNotIn("station_bonus", _kinds(state))
+
+    def test_wells_keep_the_ship_and_the_rent(self):
+        state = _seat(self.state, "ada", node_id="Jupiter_Sinope", fuel=10)
+        state = _own(state, "Jupiter_Sinope", "bea")
+        state = roll(state, (1, 2))
+        self.assertEqual(current_player(state).node_id, "Jupiter_Sinope")
+        self.assertEqual(current_player(state).fuel, 10)
+        self.assertEqual(current_player(state).credits, 1995 - 20)
+        self.assertEqual(state.phase, POST_ROLL)
+
+    def test_a_stay_on_an_unowned_deed_is_not_a_new_offer(self):
+        state = _seat(self.state, "ada", node_id="Jupiter_Sinope", fuel=10)
+        state = roll(state, (1, 2))
+        self.assertEqual(state.phase, POST_ROLL)
+        self.assertIsNone(state.deeds["Jupiter_Sinope"].owner_id)
+
+
+class TestBuying(unittest.TestCase):
+    def setUp(self):
+        self.state = new_game(("ada", "bea"))
+
+    def test_buy_and_decline(self):
+        offered = roll(self.state, (1, 3))
+        self.assertEqual(offered.phase, BUY)
+        self.assertEqual(offered.pending, BuyOffer("Mercury", 375))
+        self.assertEqual(purchase_price(offered, "Mercury"), 375)
+        bought = buy_deed(offered)
+        self.assertEqual(bought.phase, POST_ROLL)
+        self.assertEqual(bought.deeds["Mercury"].owner_id, "ada")
+        self.assertEqual(current_player(bought).credits, 1995 - 375)
+        declined = decline_buy(offered)
+        self.assertEqual(declined.phase, POST_ROLL)
+        self.assertIsNone(declined.deeds["Mercury"].owner_id)
+        self.assertEqual(current_player(declined).credits, 1995)
+
+    def test_a_station_left_on_the_deed_adds_its_price(self):
+        state = roll(self.state, (1, 3))
+        deeds = dict(state.deeds)
+        deeds["Mercury"] = DeedState(has_station=True)
+        state = replace(state, deeds=deeds, pending=BuyOffer("Mercury", 375 + 500))
+        self.assertEqual(purchase_price(state, "Mercury"), 875)
+        bought = buy_deed(state)
+        self.assertEqual(current_player(bought).credits, 1995 - 875)
+        self.assertTrue(bought.deeds["Mercury"].has_station)
+        self.assertEqual(bought.deeds["Mercury"].owner_id, "ada")
+
+    def test_cannot_buy_what_you_cannot_afford(self):
+        state = _seat(self.state, "ada", credits=100)
+        state = roll(state, (1, 3))
+        self.assertEqual(state.pending.price, 375)
+        with self.assertRaises(TurnError):
+            buy_deed(state)
+        self.assertEqual(current_player(state).credits, 100)
+        self.assertIsNone(state.deeds["Mercury"].owner_id)
+        declined = decline_buy(state)
+        self.assertEqual(declined.phase, POST_ROLL)
+
+
+class TestHooks(unittest.TestCase):
+    def setUp(self):
+        self.state = new_game(("ada", "bea"))
+
+    def test_doubles_do_not_move_or_spend_or_pay(self):
+        state = _own(self.state, "Earth_Moon", "bea")
+        state = roll(state, (4, 4))
+        ada = current_player(state)
+        self.assertEqual(ada.node_id, "Earth")
+        self.assertEqual(ada.fuel, 25)
+        self.assertEqual(ada.credits, 1995)
+        self.assertEqual(state.players[1].credits, 1995)
+        self.assertEqual(state.phase, SOLAR_FLARE)
+        self.assertIsInstance(state.pending, SolarFlareDraw)
+        self.assertEqual(state.last_roll, (4, 4))
+        with self.assertRaises(TurnError):
+            end_turn(state)
+
+    def test_two_pellets_can_still_roll(self):
+        # The threshold is "fewer than 2". Exactly 2 is a legal tank.
+        # Doubles still do not move. A higher roll that the tank cannot pay stays.
+        state = _seat(self.state, "ada", node_id="Mars", fuel=2)
+        flared = roll(state, (1, 1))
+        self.assertEqual(flared.phase, SOLAR_FLARE)
+        self.assertEqual(current_player(flared).fuel, 2)
+        stayed = roll(state, (5, 4))
+        self.assertEqual(stayed.phase, POST_ROLL)
+        self.assertEqual(current_player(stayed).node_id, "Mars")
+        self.assertEqual(current_player(stayed).fuel, 2)
+        self.assertIn("stayed", _kinds(stayed))
+
+    def test_stranding_is_checked_before_the_roll(self):
+        state = _seat(self.state, "ada", node_id="Mars", fuel=1)
+        state = roll(state, (6, 6))
+        ada = current_player(state)
+        self.assertEqual(state.phase, STRANDED)
+        self.assertEqual(state.pending, StrandedPending("ada"))
+        self.assertEqual(ada.node_id, "Mars")
+        self.assertEqual(ada.fuel, 1)
+        self.assertEqual(ada.credits, 1995)
+        self.assertIsNone(state.last_roll)
+        self.assertFalse(ada.eliminated)
+        with self.assertRaises(TurnError):
+            roll(state, (1, 2))
+
+    def test_one_pellet_on_open_space_is_not_stranded(self):
+        state = _seat(self.state, "ada", node_id="Dock_Solar", fuel=1)
+        state = roll(state, (1, 2))
+        self.assertNotEqual(state.phase, STRANDED)
+        self.assertNotEqual(current_player(state).node_id, "Dock_Solar")
+
+    def test_actions_respect_the_phase(self):
+        with self.assertRaises(TurnError):
+            end_turn(self.state)
+        with self.assertRaises(TurnError):
+            buy_deed(self.state)
+        with self.assertRaises(TurnError):
+            choose_destination(self.state, "Earth_Moon")
+        moved = roll(self.state, (2, 3))
+        with self.assertRaises(TurnError):
+            roll(moved, (1, 2))
+
+
+class TestTurnOrder(unittest.TestCase):
+    def test_end_turn_advances_and_wraps(self):
+        state = roll(new_game(("ada", "bea", "cy")), (2, 3))
+        self.assertEqual(state.phase, POST_ROLL)
+        state = end_turn(state)
+        self.assertEqual(state.turn_index, 1)
+        self.assertEqual(state.phase, PRE_ROLL)
+        self.assertIsNone(state.last_roll)
+        self.assertEqual(current_player(state).id, "bea")
+        state = roll(state, (2, 3))
+        state = end_turn(state)
+        self.assertEqual(current_player(state).id, "cy")
+        state = roll(state, (2, 3))
+        state = end_turn(state)
+        self.assertEqual(current_player(state).id, "ada")
+
+    def test_end_turn_skips_an_eliminated_seat(self):
+        state = _seat(new_game(("ada", "bea", "cy")), "bea", eliminated=True)
+        state = roll(state, (2, 3))
+        state = end_turn(state)
+        self.assertEqual(current_player(state).id, "cy")
+
+    def test_one_player_left_ends_the_game(self):
+        state = _seat(new_game(("ada", "bea")), "bea", eliminated=True)
+        state = roll(state, (2, 3))
+        state = end_turn(state)
+        self.assertEqual(state.phase, GAME_OVER)
+        self.assertEqual(state.log[-1].kind, "game_over")
+        self.assertEqual(state.log[-1].player_id, "ada")
+
+
+if __name__ == "__main__":
+    unittest.main()

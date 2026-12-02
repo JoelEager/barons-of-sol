@@ -45,6 +45,14 @@ function of the map, a distance, and (when the caller knows it) the pellet
 tank. There is one rule set, the 1986 printing. Nothing in this layer
 switches rules.
 
+`backend/turn.py` plays one turn on top of that. Pass the two dice in;
+the result is a new `GameState` (Credits, pellets, position, who owns each
+deed). It applies Earth and Trader Station bonuses, rent, and the offer to
+buy an unowned deed. Doubles, a rent the player cannot pay, and a ship
+stranded on a planet or moon stop in place for a later step (the Solar
+Flare deck, debt, and elimination). Refueling is not in this step, so a
+short tank is stranded as it stands.
+
 Graph checks and movement tests run with the Python suite. The front end
 checks that the JSON still matches its types.
 

@@ -119,11 +119,11 @@ class Group:
 class Rules:
     """1986 constants recorded for later turn resolution.
 
-    Movement does not read this object. The operational Sinope gate is
-    `Node.arrival_min_fuel`, so a balance change there is a data edit.
-    `min_fuel_to_depart` is the stranding threshold (a ship on a body
-    with fewer pellets than this is eliminated at roll time). Applying
-    that elimination is the turn resolver's job, not the movement engine's.
+    Movement does not read this object. The turn loop does: Earth bonuses,
+    the station price added to a deed that still carries a fuel station,
+    and `min_fuel_to_depart` (a body with fewer pellets at roll time is
+    stranded). The operational Sinope gate is `Node.arrival_min_fuel`.
+    Disposing of a stranded player's assets is a later step.
     """
 
     start_credits: int
