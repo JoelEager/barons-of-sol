@@ -1,0 +1,8 @@
+# Standardize on Unix (LF) line endings for all text files
+* text=auto eol=lf
+
+# Binary files must never be line-ending converted
+*.wasm binary
+*.png binary
+*.jpg binary
+*.ico binary
