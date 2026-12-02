@@ -48,7 +48,8 @@ switches rules.
 `backend/turn.py` plays one turn on top of that. Pass the two dice in;
 the result is a new `GameState` (Credits, pellets, position, who owns each
 deed). It applies Earth and Trader Station bonuses, rent, and the offer to
-buy an unowned deed. Doubles stop for a Solar Flare card, which is not drawn yet. A rent the
+buy an unowned deed. Doubles stop for a Solar Flare card (`backend/flare.py`,
+`backend/data/solar_flare.json`). A rent the
 player cannot pay is a debt: sell unplaced fuel-station tokens, then sell
 deeds back to The Syndicate from any space, and pay the creditor. If that
 still is not enough, bankruptcy gives whatever is left to the creditor and

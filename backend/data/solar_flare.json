@@ -1,0 +1,282 @@
+{
+  "id": "barons-of-sol.solar-flare",
+  "ruleset": "1986",
+  "deck": "Solar Flare",
+  "cards": [
+    {
+      "id": "SF_ADV_MERCURY",
+      "kind": "advance",
+      "title": "Inner route",
+      "flavor": "Plot a tight arc sunward.",
+      "target": "Mercury",
+      "fuelCost": 2
+    },
+    {
+      "id": "SF_ADV_VENUS",
+      "kind": "advance",
+      "title": "Morning star",
+      "flavor": "Cut across the inner lane.",
+      "target": "Venus",
+      "fuelCost": 2
+    },
+    {
+      "id": "SF_ADV_MARS",
+      "kind": "advance",
+      "title": "Red approach",
+      "flavor": "Strike for the rusty world.",
+      "target": "Mars",
+      "fuelCost": 2
+    },
+    {
+      "id": "SF_ADV_PLUTO",
+      "kind": "advance",
+      "title": "Outer dark",
+      "flavor": "Leap to the far rim.",
+      "target": "Pluto",
+      "fuelCost": 2
+    },
+    {
+      "id": "SF_ADV_MOON",
+      "kind": "advance",
+      "title": "Lunar vector",
+      "flavor": "Drop toward Earth's companion.",
+      "target": "Earth_Moon",
+      "fuelCost": 2
+    },
+    {
+      "id": "SF_ADV_GANYMEDE",
+      "kind": "advance",
+      "title": "Giant's gate",
+      "flavor": "Skip to Jupiter's crown jewel.",
+      "target": "Jupiter_Ganymede",
+      "fuelCost": 2
+    },
+    {
+      "id": "SF_ADV_TITAN",
+      "kind": "advance",
+      "title": "Ringward hop",
+      "flavor": "Drift into Saturn's realm.",
+      "target": "Saturn_Titan",
+      "fuelCost": 2
+    },
+    {
+      "id": "SF_ADV_OBERON",
+      "kind": "advance",
+      "title": "Ice crown",
+      "flavor": "Arc to Uranus's high moon.",
+      "target": "Uranus_Oberon",
+      "fuelCost": 2
+    },
+    {
+      "id": "SF_ADV_TRITON",
+      "kind": "advance",
+      "title": "Blue exile",
+      "flavor": "Plunge toward Neptune's captive.",
+      "target": "Neptune_Triton",
+      "fuelCost": 2
+    },
+    {
+      "id": "SF_ADV_STN_1",
+      "kind": "advance",
+      "title": "Trader lane I",
+      "flavor": "A syndicate beacon draws you in.",
+      "target": "Station_1",
+      "fuelCost": 1
+    },
+    {
+      "id": "SF_ADV_STN_2",
+      "kind": "advance",
+      "title": "Trader lane II",
+      "flavor": "A syndicate beacon draws you in.",
+      "target": "Station_2",
+      "fuelCost": 1
+    },
+    {
+      "id": "SF_ADV_STN_3",
+      "kind": "advance",
+      "title": "Trader lane IV",
+      "flavor": "A syndicate beacon draws you in.",
+      "target": "Station_4",
+      "fuelCost": 1
+    },
+    {
+      "id": "SF_ADV_STN_4",
+      "kind": "advance",
+      "title": "Trader lane VII",
+      "flavor": "A syndicate beacon draws you in.",
+      "target": "Station_7",
+      "fuelCost": 1
+    },
+    {
+      "id": "SF_ADV_STN_5",
+      "kind": "advance",
+      "title": "Trader lane VIII",
+      "flavor": "A syndicate beacon draws you in.",
+      "target": "Station_8",
+      "fuelCost": 1
+    },
+    {
+      "id": "SF_ADV_Lab_Earth",
+      "kind": "advance",
+      "title": "Earth lab",
+      "flavor": "Grants reroute you to a research berth.",
+      "target": "Lab_Earth",
+      "fuelCost": 1
+    },
+    {
+      "id": "SF_ADV_Lab_Venus",
+      "kind": "advance",
+      "title": "Venus lab",
+      "flavor": "Grants reroute you to a research berth.",
+      "target": "Lab_Venus",
+      "fuelCost": 1
+    },
+    {
+      "id": "SF_ADV_Lab_Jupiter",
+      "kind": "advance",
+      "title": "Jupiter lab",
+      "flavor": "Grants reroute you to a research berth.",
+      "target": "Lab_Jupiter",
+      "fuelCost": 1
+    },
+    {
+      "id": "SF_ADV_Lab_Saturn",
+      "kind": "advance",
+      "title": "Saturn lab",
+      "flavor": "Grants reroute you to a research berth.",
+      "target": "Lab_Saturn",
+      "fuelCost": 1
+    },
+    {
+      "id": "SF_ADV_Lab_Uranus",
+      "kind": "advance",
+      "title": "Uranus lab",
+      "flavor": "Grants reroute you to a research berth.",
+      "target": "Lab_Uranus",
+      "fuelCost": 1
+    },
+    {
+      "id": "SF_ADV_Lab_Neptune",
+      "kind": "advance",
+      "title": "Neptune lab",
+      "flavor": "Grants reroute you to a research berth.",
+      "target": "Lab_Neptune",
+      "fuelCost": 1
+    },
+    {
+      "id": "SF_ADV_Dock_Solar",
+      "kind": "advance",
+      "title": "Solar dock",
+      "flavor": "Tug service sends you to a dry dock.",
+      "target": "Dock_Solar",
+      "fuelCost": 3
+    },
+    {
+      "id": "SF_ADV_Dock_Jupiter",
+      "kind": "advance",
+      "title": "Jupiter dock",
+      "flavor": "Tug service sends you to a dry dock.",
+      "target": "Dock_Jupiter",
+      "fuelCost": 3
+    },
+    {
+      "id": "SF_ADV_Dock_Saturn",
+      "kind": "advance",
+      "title": "Saturn dock",
+      "flavor": "Tug service sends you to a dry dock.",
+      "target": "Dock_Saturn",
+      "fuelCost": 3
+    },
+    {
+      "id": "SF_ADV_Dock_Uranus",
+      "kind": "advance",
+      "title": "Uranus dock",
+      "flavor": "Tug service sends you to a dry dock.",
+      "target": "Dock_Uranus",
+      "fuelCost": 3
+    },
+    {
+      "id": "SF_ADV_Dock_Neptune",
+      "kind": "advance",
+      "title": "Neptune dock",
+      "flavor": "Tug service sends you to a dry dock.",
+      "target": "Dock_Neptune",
+      "fuelCost": 3
+    },
+    {
+      "id": "SF_MULT_2",
+      "kind": "multiplier",
+      "title": "Flare surge \u00d72",
+      "flavor": "Radiation doubles your thrust vector.",
+      "multiplier": 2,
+      "fuelCost": 2
+    },
+    {
+      "id": "SF_MULT_3",
+      "kind": "multiplier",
+      "title": "Flare surge \u00d73",
+      "flavor": "Radiation doubles your thrust vector.",
+      "multiplier": 3,
+      "fuelCost": 3
+    },
+    {
+      "id": "SF_MULT_4",
+      "kind": "multiplier",
+      "title": "Flare surge \u00d74",
+      "flavor": "Radiation doubles your thrust vector.",
+      "multiplier": 4,
+      "fuelCost": 4
+    },
+    {
+      "id": "SF_DISC_400",
+      "kind": "discover",
+      "title": "Strike claim",
+      "flavor": "A minor ore vein pays off.",
+      "credits": 400
+    },
+    {
+      "id": "SF_DISC_900",
+      "kind": "discover",
+      "title": "Mother lode",
+      "flavor": "Prospectors wire a rich strike.",
+      "credits": 900
+    },
+    {
+      "id": "SF_METEOR",
+      "kind": "meteor",
+      "title": "Dust shower",
+      "flavor": "Micrometeors force an emergency burn.",
+      "fuelCost": 3
+    },
+    {
+      "id": "SF_LOSE_1",
+      "kind": "lose_syndicate",
+      "title": "Title audit",
+      "flavor": "The Syndicate reclaims one deed."
+    },
+    {
+      "id": "SF_LOSE_2",
+      "kind": "lose_syndicate",
+      "title": "Registry lien",
+      "flavor": "Paperwork claws back a holding."
+    },
+    {
+      "id": "SF_WIN_SYNDICATE",
+      "kind": "win_syndicate",
+      "title": "Quiet deed",
+      "flavor": "An abandoned title surfaces."
+    },
+    {
+      "id": "SF_WIN_1",
+      "kind": "win_player",
+      "title": "Hostile filing",
+      "flavor": "Seize a rival's claim."
+    },
+    {
+      "id": "SF_WIN_2",
+      "kind": "win_player",
+      "title": "Court order",
+      "flavor": "A judgment transfers ownership."
+    }
+  ]
+}
