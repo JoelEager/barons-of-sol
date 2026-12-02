@@ -119,11 +119,13 @@ class Group:
 class Rules:
     """1986 constants recorded for later turn resolution.
 
-    Movement does not read this object. The turn loop does: Earth bonuses,
-    the station price added to a deed that still carries a fuel station,
-    and `min_fuel_to_depart` (a body with fewer pellets at roll time is
-    stranded). The operational Sinope gate is `Node.arrival_min_fuel`.
-    Disposing of a stranded player's assets is a later step.
+    Movement does not read this object. The turn loop and the fuel prices
+    do: Earth bonuses, `earth_fuel_price`, `station_price`, `max_fuel`,
+    `min_fuel_to_depart`, and `low_fuel_threshold`. A body under the
+    departure minimum is stranded only when the space cannot sell enough
+    pellets to close the gap. The operational Sinope gate is
+    `Node.arrival_min_fuel`. Disposing of a stranded player's assets is a
+    later step.
     """
 
     start_credits: int

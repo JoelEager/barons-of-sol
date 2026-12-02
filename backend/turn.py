@@ -8,20 +8,25 @@ for a destination, or stops on a hook this slice does not resolve:
 - `solar_flare` — doubles. The ship stays put. The deck is a later step.
 - `debt` — rent the tank of Credits cannot cover. No partial payment and
   no liquidation.
-- `stranded` — a body and fewer pellets than `min_fuel_to_depart` at the
-  moment of the roll. Assets stay where they are.
+- `stranded` — on a body, under `min_fuel_to_depart`, and this space cannot
+  sell enough pellets to close the gap. Assets stay where they are. If the
+  space can, `roll` refuses and the ship stays in `pre_roll` to refuel.
+- `takeover` — landed on another player's planet or moon with no fuel
+  station and a tank in the gray band. The visitor may buy that deed from
+  the owner instead of paying rent.
 
-Pre-roll refuel, placing or buying fuel stations, and buy-back are the
-same kind of hole: the phase exists (`pre_roll`), and this slice only
-accepts `roll` from it. A ship that is already short on a body is stranded,
-because nothing in this slice can refill the tank first.
+`pre_roll` and `post_roll` are the free-action windows: refuel where pellets
+are sold, buy fuel-station tokens on a Trader Station, and place a token on
+a planet or moon you own. Selling tokens back, and buy-back of deeds, wait
+on the debt slice.
 
-Landing order, which matters when a bonus has to fund the rent:
+Landing order, which matters when a bonus has to fund the rent or a takeover:
 
 1. Spend pellets and move, when the move actually leaves.
 2. Earth pass or Earth land (the land bonus replaces the pass).
 3. Trader Station bonus, only on the space where the ship stops.
-4. Rent, or an offer to buy an unowned deed.
+4. Low-tank takeover, when it applies; otherwise rent, or an offer to buy
+   an unowned deed.
 
 A stay (unpaid fuel, or wells) skips the bonuses and charges rent again
 when another player owns the space. It does not offer the deed for sale a
@@ -32,11 +37,13 @@ occupied spends the pellets and is not a new landing.
 from dataclasses import dataclass, replace
 
 from board import get_board
+from fuel import FuelError, can_reach, for_sale, owners_in_group, takeover_eligible
 from movement import MovementError, legal_moves
 
 PRE_ROLL = "pre_roll"
 CHOOSE_MOVE = "choose_move"
 BUY = "buy"
+TAKEOVER = "takeover"
 POST_ROLL = "post_roll"
 SOLAR_FLARE = "solar_flare"
 DEBT = "debt"
@@ -45,6 +52,7 @@ GAME_OVER = "game_over"
 
 _MIN_PLAYERS = 2
 _MAX_PLAYERS = 6
+_FREE_ACTIONS = frozenset({PRE_ROLL, POST_ROLL})
 
 
 class TurnError(ValueError):
@@ -66,9 +74,10 @@ class Player:
 class DeedState:
     """One deed. `owner_id` None means The Syndicate still holds it.
 
-    `has_station` is the fuel station left on a deed the Syndicate took
-    back. Nothing in this slice places or removes one; buying still adds
-    `station_price` when the flag is set, which is the 1986 price.
+    `has_station` is a fuel station on that body. The owner placed it, or
+    it was left behind on a deed The Syndicate holds. Buying from The
+    Syndicate adds `station_price` when the flag is set. This slice places
+    stations; it does not take one off.
     """
 
     owner_id: str | None = None
@@ -86,6 +95,16 @@ class BuyOffer:
     node_id: str
     price: int
     kind: str = "buy"
+
+
+@dataclass(frozen=True)
+class TakeoverOffer:
+    """Buy this deed from its owner instead of paying rent. Price is the deed price."""
+
+    node_id: str
+    price: int
+    owner_id: str
+    kind: str = "takeover"
 
 
 @dataclass(frozen=True)
@@ -189,6 +208,10 @@ def roll(state, dice, *, board=None):
     node = _node(board, player.node_id)
     if node.consumes_fuel and player.fuel < board.rules.min_fuel_to_depart:
         # The roll itself does not happen. Doubles are not checked.
+        # A space that can still fill the tank up to the minimum is not a
+        # stranding: the player refuels, then rolls.
+        if _can_escape_stranding(state, player, board):
+            raise TurnError("refuel before rolling; this space sells Fusion pellets")
         return _with_log(
             replace(state, phase=STRANDED, pending=StrandedPending(player.id), last_roll=None),
             Event(kind="stranded", player_id=player.id, node_id=player.node_id, amount=player.fuel),
@@ -277,6 +300,137 @@ def decline_buy(state, *, board=None):
     )])
 
 
+def refuel(state, pellets, *, board=None):
+    """Buy `pellets` Fusion pellets at the space the ship is on.
+
+    Legal in `pre_roll` and `post_roll`. The count is exact: a partial fill
+    is just a smaller count. The tank cannot pass `max_fuel`.
+    """
+    board = get_board() if board is None else board
+    _require_free_action(state)
+    pellets = _require_count(pellets, "pellets")
+    player = current_player(state)
+    if player.fuel + pellets > board.rules.max_fuel:
+        raise TurnError("that fills the tank past full")
+    sale = _sale(state, player, board)
+    if sale is None:
+        raise TurnError("Fusion pellets are not sold here")
+    cost = sale.price * pellets
+    if player.credits < cost:
+        raise TurnError("not enough Credits")
+    player = replace(player, fuel=player.fuel + pellets, credits=player.credits - cost)
+    state = _put_player(state, player)
+    if cost and sale.payee_id and sale.payee_id != player.id:
+        payee = _player(state, sale.payee_id)
+        state = _put_player(state, replace(payee, credits=payee.credits + cost))
+    return _with_log(state, Event(
+        kind="refueled",
+        player_id=player.id,
+        node_id=player.node_id,
+        amount=pellets,
+        other_id=sale.payee_id,
+        detail=str(cost),
+    ))
+
+
+def buy_stations(state, count=1, *, board=None):
+    """Buy fuel-station tokens from The Syndicate. Only while on a Trader Station."""
+    board = get_board() if board is None else board
+    _require_free_action(state)
+    count = _require_count(count, "stations")
+    player = current_player(state)
+    if _node(board, player.node_id).kind != "station":
+        raise TurnError("fuel stations are bought at a Trader Station")
+    if state.station_supply < count:
+        raise TurnError("the supply is short")
+    cost = board.rules.station_price * count
+    if player.credits < cost:
+        raise TurnError("not enough Credits")
+    player = replace(
+        player,
+        credits=player.credits - cost,
+        unplaced_stations=player.unplaced_stations + count,
+    )
+    state = _put_player(state, player)
+    state = replace(state, station_supply=state.station_supply - count)
+    return _with_log(state, Event(
+        kind="bought_stations", player_id=player.id, node_id=player.node_id, amount=count,
+    ))
+
+
+def place_station(state, node_id, *, board=None):
+    """Put one unplaced fuel station on a planet or moon you own.
+
+    The ship does not have to be there. Earth, docks, and labs do not take
+    one. A body keeps a single station.
+    """
+    board = get_board() if board is None else board
+    _require_free_action(state)
+    player = current_player(state)
+    if player.unplaced_stations < 1:
+        raise TurnError("no fuel station to place")
+    node = _node(board, node_id)
+    held = state.deeds.get(node_id)
+    if node.kind != "body" or node.deed is None or held is None or held.owner_id != player.id:
+        raise TurnError("a fuel station goes on a planet or moon you own")
+    if held.has_station:
+        raise TurnError("that body already has a fuel station")
+    deeds = dict(state.deeds)
+    deeds[node_id] = DeedState(owner_id=player.id, has_station=True)
+    player = replace(player, unplaced_stations=player.unplaced_stations - 1)
+    state = _put_player(replace(state, deeds=deeds), player)
+    return _with_log(state, Event(
+        kind="placed_station", player_id=player.id, node_id=node_id,
+    ))
+
+
+def accept_takeover(state, *, board=None):
+    """Pay the owner the deed price and take the planet or moon. No rent."""
+    board = get_board() if board is None else board
+    _require_phase(state, TAKEOVER)
+    offer = state.pending
+    if not isinstance(offer, TakeoverOffer):
+        raise TurnError("no takeover is on offer")
+    player = current_player(state)
+    if player.credits < offer.price:
+        raise TurnError("not enough Credits")
+    held = state.deeds[offer.node_id]
+    if held.owner_id != offer.owner_id:
+        raise TurnError("that deed changed hands")
+    owner = _player(state, offer.owner_id)
+    player = replace(player, credits=player.credits - offer.price)
+    owner = replace(owner, credits=owner.credits + offer.price)
+    deeds = dict(state.deeds)
+    deeds[offer.node_id] = DeedState(owner_id=player.id, has_station=held.has_station)
+    state = _put_player(state, player)
+    state = _put_player(state, owner)
+    state = replace(state, deeds=deeds)
+    return _enter_post(state, [Event(
+        kind="takeover",
+        player_id=player.id,
+        other_id=offer.owner_id,
+        node_id=offer.node_id,
+        amount=offer.price,
+    )])
+
+
+def decline_takeover(state, *, board=None):
+    """Refuse the deed and owe the rent instead."""
+    board = get_board() if board is None else board
+    _require_phase(state, TAKEOVER)
+    offer = state.pending
+    if not isinstance(offer, TakeoverOffer):
+        raise TurnError("no takeover is on offer")
+    player = current_player(state)
+    return _charge_rent(state, player, board, [Event(
+        kind="declined_takeover",
+        player_id=player.id,
+        other_id=offer.owner_id,
+        node_id=offer.node_id,
+        amount=offer.price,
+    )])
+
+
 def end_turn(state, *, board=None):
     """Hand the turn to the next player who is still in the game.
 
@@ -291,13 +445,7 @@ def end_turn(state, *, board=None):
 def group_count(state, owner_id, group, board=None):
     """How many deeds in `group` `owner_id` holds."""
     board = get_board() if board is None else board
-    count = 0
-    for node_id, deed in state.deeds.items():
-        if deed.owner_id != owner_id:
-            continue
-        if board.node(node_id).deed.group == group:
-            count += 1
-    return count
+    return owners_in_group(state.deeds, board, owner_id, group)
 
 
 def rent_due(state, node_id, payer_id, board=None):
@@ -444,6 +592,19 @@ def _resolve_landing(state, player, board, events, *, arrived, stayed):
         and deed is not None
         and deed.owner_id not in (None, player.id)
     )
+    # A low tank on a fresh landing may take the deed instead of paying rent.
+    # Failing to leave is rent again, not a second chance at the deed.
+    if arrived and takeover_eligible(state.deeds, player.node_id, player.id, player.fuel, board):
+        price = node.deed.price
+        events.append(Event(
+            kind="takeover_offer",
+            player_id=player.id,
+            other_id=deed.owner_id,
+            node_id=player.node_id,
+            amount=price,
+        ))
+        pending = TakeoverOffer(player.node_id, price, deed.owner_id)
+        return _with_log(replace(state, phase=TAKEOVER, pending=pending), *events)
     # Rent again only when the ship fails to leave. A new landing on someone
     # else's deed also owes rent. An unowned deed is offered only on arrival.
     if owned_by_other and (arrived or stayed):
@@ -542,6 +703,42 @@ def _node(board, node_id):
 def _require_phase(state, phase):
     if state.phase != phase:
         raise TurnError(f"action requires phase {phase}, currently {state.phase}")
+
+
+def _require_free_action(state):
+    if state.phase not in _FREE_ACTIONS:
+        raise TurnError(
+            "that action is available before the roll and after landing, "
+            f"currently {state.phase}"
+        )
+
+
+def _require_count(value, label):
+    if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+        raise TurnError(f"{label} must be a positive integer")
+    return value
+
+
+def _can_escape_stranding(state, player, board):
+    try:
+        sale = for_sale(state.deeds, player.node_id, player.id, board)
+    except FuelError as exc:
+        raise TurnError(str(exc)) from exc
+    rules = board.rules
+    return can_reach(
+        sale,
+        credits=player.credits,
+        fuel=player.fuel,
+        target=rules.min_fuel_to_depart,
+        max_fuel=rules.max_fuel,
+    )
+
+
+def _sale(state, player, board):
+    try:
+        return for_sale(state.deeds, player.node_id, player.id, board)
+    except FuelError as exc:
+        raise TurnError(str(exc)) from exc
 
 
 def _require_dice(dice):
