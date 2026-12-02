@@ -1,0 +1,6 @@
+{
+  "table_name": "barons-of-sol-state",
+  "stage": "local",
+  "cognito_issuer": "",
+  "cognito_audience": ""
+}

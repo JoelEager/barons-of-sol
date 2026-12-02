@@ -1,0 +1,71 @@
+name: Deploy AWS
+
+on:
+  push:
+    branches:
+      - prod
+
+permissions:
+  id-token: write   # Required for requesting the JWT OIDC token
+  contents: read    # Required for actions/checkout
+
+jobs:
+  test:
+    uses: ./.github/workflows/test.yaml
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Download built front end
+        uses: actions/download-artifact@v4
+        with:
+          name: frontend-dist
+          path: frontend/dist
+
+      - name: Set up AWS SAM
+        uses: aws-actions/setup-sam@v3
+        with:
+          use-installer: true
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ secrets.DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+
+      - name: Read deployment-time values from SSM
+        id: ssm
+        run: |
+          prefix="/barons-of-sol/prod"
+          pool=$(aws ssm get-parameter --name "$prefix/cognito-pool-id" --query Parameter.Value --output text 2>/dev/null || echo "")
+          audience=$(aws ssm get-parameter --name "$prefix/cognito-audience" --query Parameter.Value --output text 2>/dev/null || echo "")
+          echo "pool=$pool" >> "$GITHUB_OUTPUT"
+          echo "audience=$audience" >> "$GITHUB_OUTPUT"
+
+      - name: Build SAM application
+        run: sam build
+
+      - name: Deploy SAM application
+        run: >
+          sam deploy --stack-name barons-of-sol
+          --no-confirm-changeset --no-fail-on-empty-changeset
+          --parameter-overrides
+          Stage=prod
+          CognitoPoolId=${{ steps.ssm.outputs.pool }}
+          CognitoAudience=${{ steps.ssm.outputs.audience }}
+
+      - name: Sync front end to S3
+        run: |
+          bucket=$(aws cloudformation describe-stacks --stack-name barons-of-sol \
+            --query "stacks[0].outputs[?OutputKey=='StaticBucketName'].OutputValue" --output text)
+          aws s3 sync frontend/dist "s3://$bucket" --delete
+
+      - name: Invalidate CloudFront
+        run: |
+          dist_id=$(aws cloudformation describe-stacks --stack-name barons-of-sol \
+            --query "stacks[0].outputs[?OutputKey=='DistributionId'].OutputValue" --output text)
+          aws cloudfront create-invalidation --distribution-id "$dist_id" --paths "/*"

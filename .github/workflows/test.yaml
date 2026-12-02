@@ -1,0 +1,55 @@
+name: Test
+
+# Reusable workflow: runs the full test + build suite.
+# Called by ci.yaml (PRs, master) and deploy.yaml (prod) to avoid duplication.
+
+on:
+  workflow_call:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install JS dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Type-check Svelte front end
+        working-directory: frontend
+        run: npm run check
+
+      - name: Run JS tests
+        working-directory: frontend
+        run: npm test
+
+      - name: Build front end into frontend/dist
+        working-directory: frontend
+        run: npm run build
+
+      - name: Upload built front end
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: frontend/dist
+          retention-days: 1
+
+      - name: Install Python dependencies and run tests
+        run: |
+          python3 -m venv venv
+          venv/bin/pip install -r dev/requirements.txt
+          PYTHONPATH=backend venv/bin/python -m unittest discover py-tests -b
+
+      - name: Validate SAM template
+        run: |
+          pip install --quiet cfn-lint
+          cfn-lint aws-template.yaml

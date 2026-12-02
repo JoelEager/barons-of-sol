@@ -1,0 +1,21 @@
+# Default values for `sam deploy`. The non-secret deployment-time values
+# live here; account-owned IDs and secrets live in SSM and are passed by CI
+# as --parameter-overrides. Local first deploy: `sam deploy --guided` writes
+# your own version of this file.
+
+version = 0.1
+
+[default.deploy.parameters]
+stack_name = "barons-of-sol"
+resolve_s3 = true
+capabilities = "CAPABILITY_IAM"
+confirm_changeset = false
+
+[prod.deploy.parameters]
+stack_name = "barons-of-sol"
+stage = "prod"
+
+[staging.deploy.parameters]
+stack_name = "barons-of-sol-staging"
+stage = "staging"
+table_name = "barons-of-sol-staging-state"

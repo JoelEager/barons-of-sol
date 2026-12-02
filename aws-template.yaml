@@ -1,0 +1,178 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Barons of Sol - API Lambda, DynamoDB state, S3+CloudFront static front end
+
+# Scale-to-zero: no warmers, no always-on resources. API Gateway and Lambda
+# bill per request; the static front end rides S3 + CloudFront free tiers.
+#
+# Deployment-time values arrive as parameters; nothing account-specific is
+# hardcoded. CI fills Cognito values from SSM (see deploy.yaml), local
+# `sam deploy --guided` prompts for them.
+
+Parameters:
+  Stage:
+    Type: String
+    Default: prod
+    AllowedValues: [prod, staging]
+  TableName:
+    Type: String
+    Default: barons-of-sol-state
+  CognitoPoolId:
+    Type: String
+    Default: ""
+    Description: Existing user pool id (e.g. us-east-1_xxxxx); empty disables JWT auth
+  CognitoAudience:
+    Type: String
+    Default: ""
+    Description: App client id of that pool, required when CognitoPoolId is set
+
+Conditions:
+  UseCognito: !Not [!Equals [!Ref CognitoPoolId, ""]]
+
+Resources:
+  HttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      # Auth exists only when a Cognito pool is configured; otherwise the
+      # Auth property is removed and the API stays open behind CloudFront.
+      Auth: !If
+        - UseCognito
+        - DefaultAuthorizer: CognitoAuthorizer
+          Authorizers:
+            CognitoAuthorizer:
+              IdentitySource: "$request.header.Authorization"
+              JwtConfiguration:
+                issuer: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${CognitoPoolId}"
+                audience:
+                  - !Ref CognitoAudience
+        - !Ref AWS::NoValue
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 100
+        ThrottlingRateLimit: 50
+
+  GameTable:
+    Type: AWS::Serverless::SimpleTable
+    Properties:
+      TableName: !Ref TableName
+      PrimaryKey:
+        Name: pk
+        Type: String
+      ProvisionedThroughput:
+        ReadCapacityUnits: 1
+        WriteCapacityUnits: 1
+
+  ApiLambdaFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "barons-of-sol-api-${Stage}"
+      CodeUri: backend
+      Handler: api.lambda_handler
+      Runtime: python3.14
+      Timeout: 30
+      MemorySize: 256
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref TableName
+          STAGE: !Ref Stage
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+                - dynamodb:UpdateItem
+                - dynamodb:DeleteItem
+                - dynamodb:Query
+                - dynamodb:Scan
+              Resource:
+                - !GetAtt GameTable.Arn
+      Events:
+        ApiEvent:
+          Type: HttpApi
+          Properties:
+            Path: /api/{proxy+}
+            Method: ANY
+
+  # --- Static front end: S3 origin behind CloudFront ---
+
+  StaticBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+
+  StaticBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref StaticBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: cloudfront.amazonaws.com
+            Action: s3:GetObject
+            Resource: !Sub "${StaticBucket.Arn}/*"
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub "arn:aws:cloudfront::${AWS::AccountId}:distribution/*"
+
+  FrontendOAC:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub "barons-of-sol-${Stage}-oac"
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  Distribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        Comment: !Sub "Barons of Sol ${Stage} front end"
+        DefaultRootObject: index.html
+        Origins:
+          - Id: static
+            DomainName: !GetAtt StaticBucket.RegionalDomainName
+            S3OriginConfig:
+              OriginAccessIdentity: ""
+            OriginAccessControlId: !GetAtt FrontendOAC.Id
+          - Id: api
+            DomainName: !Sub "${HttpApi.ApiId}.execute-api.${AWS::Region}.amazonaws.com"
+            CustomOriginConfig:
+              OriginProtocolPolicy: https-only
+        DefaultCacheBehavior:
+          TargetOriginId: static
+          ViewerProtocolPolicy: redirect-to-https
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6  # Managed-CachingOptimized
+        CacheBehaviors:
+          - PathPattern: "api/*"
+            TargetOriginId: api
+            ViewerProtocolPolicy: redirect-to-https
+            AllowedMethods: [GET, HEAD, OPTIONS, PUT, POST, PATCH, DELETE]
+            CachePolicyId: 4135ea2d-6df8-44a3-a2ad-904876a63d1f  # Managed-CachingDisabled
+        PriceClass: PriceClass_100
+        HttpVersion: http2and3
+
+Outputs:
+  ApiUrl:
+    Description: Direct HTTP API base URL (normally reached via the distribution)
+    Value: !Sub "https://${HttpApi.ApiId}.execute-api.${AWS::Region}.amazonaws.com"
+  StaticBucketName:
+    Description: S3 bucket to sync the built front end into
+    Value: !Ref StaticBucket
+  DistributionDomain:
+    Description: CloudFront domain serving the game
+    Value: !GetAtt Distribution.DomainName
+  DistributionId:
+    Description: CloudFront distribution id (for cache invalidations)
+    Value: !Ref Distribution
