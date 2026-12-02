@@ -1,0 +1,1946 @@
+{
+  "id": "barons-of-sol.board",
+  "ruleset": "1986",
+  "currency": "Credits",
+  "fuelUnit": "Fusion pellets",
+  "bank": "The Syndicate",
+  "groups": {
+    "Earth": {
+      "name": "Earth",
+      "color": "green"
+    },
+    "Mercury": {
+      "name": "Mercury",
+      "color": "gold"
+    },
+    "Venus": {
+      "name": "Venus",
+      "color": "purple"
+    },
+    "Mars": {
+      "name": "Mars",
+      "color": "red"
+    },
+    "Jupiter": {
+      "name": "Jupiter",
+      "color": "orange"
+    },
+    "Saturn": {
+      "name": "Saturn",
+      "color": "yellow"
+    },
+    "Uranus": {
+      "name": "Uranus",
+      "color": "turquoise"
+    },
+    "Neptune": {
+      "name": "Neptune",
+      "color": "blue"
+    },
+    "Pluto": {
+      "name": "Pluto",
+      "color": "pink"
+    },
+    "Labs": {
+      "name": "Research Labs",
+      "color": "grey"
+    },
+    "Docks": {
+      "name": "Space Docks",
+      "color": "white"
+    }
+  },
+  "rules": {
+    "startCredits": 1995,
+    "startFuel": 25,
+    "maxFuel": 25,
+    "startStations": 3,
+    "totalStations": 46,
+    "stationPrice": 500,
+    "passEarthCredits": 500,
+    "landEarthCredits": 1000,
+    "earthFuelPrice": 25,
+    "minFuelToDepart": 2,
+    "lowFuelThreshold": 11
+  },
+  "nodes": [
+    {
+      "id": "Earth",
+      "name": "Earth",
+      "kind": "body",
+      "next": [
+        "Well_Earth_1"
+      ],
+      "start": true
+    },
+    {
+      "id": "Well_Earth_1",
+      "name": "Earth Gravity Well",
+      "kind": "well_pull",
+      "next": [
+        "Earth_Moon"
+      ],
+      "start": false
+    },
+    {
+      "id": "Earth_Moon",
+      "name": "Moon",
+      "kind": "body",
+      "next": [
+        "Dock_Solar"
+      ],
+      "start": false,
+      "deed": {
+        "price": 225,
+        "group": "Earth",
+        "rent": [
+          440
+        ],
+        "fuel": [
+          20
+        ]
+      }
+    },
+    {
+      "id": "Dock_Solar",
+      "name": "Solar Space Dock",
+      "kind": "dock",
+      "next": [
+        "Mercury"
+      ],
+      "start": false,
+      "deed": {
+        "price": 250,
+        "group": "Docks",
+        "rent": [
+          75,
+          150,
+          375,
+          1125,
+          3940
+        ],
+        "fuel": [
+          10,
+          15,
+          20,
+          30,
+          40
+        ]
+      }
+    },
+    {
+      "id": "Mercury",
+      "name": "Mercury",
+      "kind": "body",
+      "next": [
+        "Station_1"
+      ],
+      "start": false,
+      "deed": {
+        "price": 375,
+        "group": "Mercury",
+        "rent": [
+          1035
+        ],
+        "fuel": [
+          25
+        ]
+      }
+    },
+    {
+      "id": "Station_1",
+      "name": "Trader Station I",
+      "kind": "station",
+      "next": [
+        "Space_Earth_Jupiter_1"
+      ],
+      "start": false,
+      "bonus": {
+        "type": "credits",
+        "amount": 450
+      }
+    },
+    {
+      "id": "Space_Earth_Jupiter_1",
+      "name": "Earth-Jupiter Lane 1",
+      "kind": "space",
+      "next": [
+        "Space_Earth_Jupiter_2"
+      ],
+      "start": false
+    },
+    {
+      "id": "Space_Earth_Jupiter_2",
+      "name": "Earth-Jupiter Lane 2",
+      "kind": "space",
+      "next": [
+        "Jupiter_Io"
+      ],
+      "start": false
+    },
+    {
+      "id": "Jupiter_Io",
+      "name": "Io",
+      "kind": "body",
+      "next": [
+        "Dock_Jupiter"
+      ],
+      "start": false,
+      "deed": {
+        "price": 230,
+        "group": "Jupiter",
+        "rent": [
+          110,
+          170,
+          255,
+          380,
+          570,
+          860,
+          1290,
+          1935,
+          2905,
+          4360,
+          6540
+        ],
+        "fuel": [
+          15,
+          20,
+          25,
+          30,
+          35,
+          40,
+          50,
+          60,
+          75,
+          90,
+          105
+        ]
+      }
+    },
+    {
+      "id": "Dock_Jupiter",
+      "name": "Jupiter Space Dock",
+      "kind": "dock",
+      "next": [
+        "Space_Jupiter_1"
+      ],
+      "start": false,
+      "deed": {
+        "price": 150,
+        "group": "Docks",
+        "rent": [
+          35,
+          70,
+          175,
+          525,
+          1840
+        ],
+        "fuel": [
+          5,
+          5,
+          10,
+          10,
+          20
+        ]
+      }
+    },
+    {
+      "id": "Space_Jupiter_1",
+      "name": "Jupiter Lane 1",
+      "kind": "space",
+      "next": [
+        "Jupiter_Elara"
+      ],
+      "start": false
+    },
+    {
+      "id": "Jupiter_Elara",
+      "name": "Elara",
+      "kind": "body",
+      "next": [
+        "Jupiter_Callisto"
+      ],
+      "start": false,
+      "deed": {
+        "price": 65,
+        "group": "Jupiter",
+        "rent": [
+          30,
+          45,
+          70,
+          105,
+          155,
+          235,
+          350,
+          530,
+          795,
+          1195,
+          1790
+        ],
+        "fuel": [
+          10,
+          10,
+          15,
+          20,
+          20,
+          25,
+          35,
+          40,
+          50,
+          60,
+          70
+        ]
+      }
+    },
+    {
+      "id": "Jupiter_Callisto",
+      "name": "Callisto",
+      "kind": "body",
+      "next": [
+        "Station_2"
+      ],
+      "start": false,
+      "deed": {
+        "price": 260,
+        "group": "Jupiter",
+        "rent": [
+          125,
+          185,
+          280,
+          425,
+          635,
+          955,
+          1435,
+          2155,
+          3230,
+          4850,
+          7275
+        ],
+        "fuel": [
+          15,
+          20,
+          25,
+          30,
+          35,
+          40,
+          50,
+          60,
+          75,
+          90,
+          110
+        ]
+      }
+    },
+    {
+      "id": "Station_2",
+      "name": "Trader Station II",
+      "kind": "station",
+      "next": [
+        "Jupiter_Thebe"
+      ],
+      "start": false,
+      "bonus": {
+        "type": "credits",
+        "amount": 200
+      }
+    },
+    {
+      "id": "Jupiter_Thebe",
+      "name": "Thebe",
+      "kind": "body",
+      "next": [
+        "Space_Jupiter_2"
+      ],
+      "start": false,
+      "deed": {
+        "price": 65,
+        "group": "Jupiter",
+        "rent": [
+          30,
+          45,
+          70,
+          105,
+          160,
+          240,
+          360,
+          540,
+          810,
+          1220,
+          1830
+        ],
+        "fuel": [
+          10,
+          10,
+          15,
+          20,
+          20,
+          25,
+          35,
+          40,
+          50,
+          60,
+          70
+        ]
+      }
+    },
+    {
+      "id": "Space_Jupiter_2",
+      "name": "Jupiter Lane 2",
+      "kind": "space",
+      "next": [
+        "Jupiter_Metis"
+      ],
+      "start": false
+    },
+    {
+      "id": "Jupiter_Metis",
+      "name": "Metis",
+      "kind": "body",
+      "next": [
+        "Jupiter_Ganymede"
+      ],
+      "start": false,
+      "deed": {
+        "price": 50,
+        "group": "Jupiter",
+        "rent": [
+          25,
+          35,
+          55,
+          85,
+          125,
+          190,
+          285,
+          430,
+          645,
+          970,
+          1455
+        ],
+        "fuel": [
+          10,
+          10,
+          15,
+          15,
+          20,
+          25,
+          30,
+          35,
+          45,
+          55,
+          65
+        ]
+      }
+    },
+    {
+      "id": "Jupiter_Ganymede",
+      "name": "Ganymede",
+      "kind": "body",
+      "next": [
+        "Jupiter_Sinope",
+        "Lab_Jupiter"
+      ],
+      "start": false,
+      "deed": {
+        "price": 260,
+        "group": "Jupiter",
+        "rent": [
+          125,
+          190,
+          285,
+          430,
+          645,
+          970,
+          1460,
+          2190,
+          3290,
+          4935,
+          7400
+        ],
+        "fuel": [
+          15,
+          20,
+          25,
+          30,
+          35,
+          45,
+          50,
+          60,
+          75,
+          90,
+          110
+        ]
+      }
+    },
+    {
+      "id": "Jupiter_Sinope",
+      "name": "Sinope",
+      "kind": "body",
+      "next": [
+        "Well_Jupiter_1"
+      ],
+      "start": false,
+      "deed": {
+        "price": 45,
+        "group": "Jupiter",
+        "rent": [
+          20,
+          30,
+          50,
+          75,
+          110,
+          170,
+          255,
+          380,
+          570,
+          860,
+          1290
+        ],
+        "fuel": [
+          10,
+          10,
+          15,
+          15,
+          20,
+          25,
+          30,
+          35,
+          45,
+          50,
+          65
+        ]
+      },
+      "arrivalMinFuel": 5
+    },
+    {
+      "id": "Well_Jupiter_1",
+      "name": "Jupiter Gravity Well 1",
+      "kind": "well_orbit",
+      "next": [
+        "Well_Jupiter_2"
+      ],
+      "start": false
+    },
+    {
+      "id": "Well_Jupiter_2",
+      "name": "Jupiter Gravity Well 2",
+      "kind": "well_orbit",
+      "next": [
+        "Well_Jupiter_3"
+      ],
+      "start": false
+    },
+    {
+      "id": "Well_Jupiter_3",
+      "name": "Jupiter Gravity Well 3",
+      "kind": "well_orbit",
+      "next": [
+        "Well_Jupiter_4"
+      ],
+      "start": false
+    },
+    {
+      "id": "Well_Jupiter_4",
+      "name": "Jupiter Gravity Well 4",
+      "kind": "well_orbit",
+      "next": [
+        "Station_3"
+      ],
+      "start": false
+    },
+    {
+      "id": "Station_3",
+      "name": "Trader Station III",
+      "kind": "station",
+      "next": [
+        "Space_Jupiter_Uranus_1"
+      ],
+      "start": false,
+      "bonus": {
+        "type": "credits",
+        "amount": 600
+      }
+    },
+    {
+      "id": "Space_Jupiter_Uranus_1",
+      "name": "Jupiter-Uranus Lane",
+      "kind": "space",
+      "next": [
+        "Uranus_Miranda"
+      ],
+      "start": false
+    },
+    {
+      "id": "Uranus_Miranda",
+      "name": "Miranda",
+      "kind": "body",
+      "next": [
+        "Dock_Uranus"
+      ],
+      "start": false,
+      "deed": {
+        "price": 120,
+        "group": "Uranus",
+        "rent": [
+          80,
+          160,
+          310,
+          595,
+          1140,
+          2190
+        ],
+        "fuel": [
+          15,
+          20,
+          30,
+          40,
+          55,
+          75
+        ]
+      }
+    },
+    {
+      "id": "Dock_Uranus",
+      "name": "Uranus Space Dock",
+      "kind": "dock",
+      "next": [
+        "Uranus_Umbriel"
+      ],
+      "start": false,
+      "deed": {
+        "price": 175,
+        "group": "Docks",
+        "rent": [
+          45,
+          90,
+          225,
+          675,
+          2360
+        ],
+        "fuel": [
+          5,
+          10,
+          10,
+          20,
+          25
+        ]
+      }
+    },
+    {
+      "id": "Uranus_Umbriel",
+      "name": "Umbriel",
+      "kind": "body",
+      "next": [
+        "Uranus_Oberon"
+      ],
+      "start": false,
+      "deed": {
+        "price": 160,
+        "group": "Uranus",
+        "rent": [
+          110,
+          220,
+          420,
+          805,
+          1545,
+          2965
+        ],
+        "fuel": [
+          15,
+          20,
+          30,
+          40,
+          60,
+          80
+        ]
+      }
+    },
+    {
+      "id": "Uranus_Oberon",
+      "name": "Oberon",
+      "kind": "body",
+      "next": [
+        "Uranus_Puck"
+      ],
+      "start": false,
+      "deed": {
+        "price": 175,
+        "group": "Uranus",
+        "rent": [
+          125,
+          240,
+          460,
+          880,
+          1690,
+          3240
+        ],
+        "fuel": [
+          15,
+          20,
+          30,
+          45,
+          60,
+          85
+        ]
+      }
+    },
+    {
+      "id": "Uranus_Puck",
+      "name": "1985 U1",
+      "kind": "body",
+      "next": [
+        "Lab_Uranus"
+      ],
+      "start": false,
+      "deed": {
+        "price": 80,
+        "group": "Uranus",
+        "rent": [
+          55,
+          110,
+          215,
+          415,
+          800,
+          1535
+        ],
+        "fuel": [
+          10,
+          20,
+          25,
+          35,
+          50,
+          70
+        ]
+      }
+    },
+    {
+      "id": "Lab_Uranus",
+      "name": "Uranus Research Lab",
+      "kind": "lab",
+      "next": [
+        "Space_Uranus_1"
+      ],
+      "start": false,
+      "deed": {
+        "price": 325,
+        "group": "Labs",
+        "rent": [
+          125,
+          240,
+          460,
+          890,
+          1705,
+          3265
+        ],
+        "fuel": []
+      }
+    },
+    {
+      "id": "Space_Uranus_1",
+      "name": "Uranus Lane",
+      "kind": "space",
+      "next": [
+        "Uranus_Ariel"
+      ],
+      "start": false
+    },
+    {
+      "id": "Uranus_Ariel",
+      "name": "Ariel",
+      "kind": "body",
+      "next": [
+        "Well_Uranus_1",
+        "Station_4"
+      ],
+      "start": false,
+      "deed": {
+        "price": 160,
+        "group": "Uranus",
+        "rent": [
+          110,
+          215,
+          415,
+          800,
+          1540,
+          2950
+        ],
+        "fuel": [
+          15,
+          20,
+          30,
+          40,
+          60,
+          80
+        ]
+      }
+    },
+    {
+      "id": "Well_Uranus_1",
+      "name": "Uranus Gravity Well 1",
+      "kind": "well_orbit",
+      "next": [
+        "Well_Uranus_2"
+      ],
+      "start": false
+    },
+    {
+      "id": "Well_Uranus_2",
+      "name": "Uranus Gravity Well 2",
+      "kind": "well_orbit",
+      "next": [
+        "Well_Uranus_3"
+      ],
+      "start": false
+    },
+    {
+      "id": "Well_Uranus_3",
+      "name": "Uranus Gravity Well 3",
+      "kind": "well_orbit",
+      "next": [
+        "Pluto"
+      ],
+      "start": false
+    },
+    {
+      "id": "Pluto",
+      "name": "Pluto",
+      "kind": "body",
+      "next": [
+        "Pluto_Charon"
+      ],
+      "start": false,
+      "deed": {
+        "price": 325,
+        "group": "Pluto",
+        "rent": [
+          415,
+          1570
+        ],
+        "fuel": [
+          20,
+          45
+        ]
+      }
+    },
+    {
+      "id": "Pluto_Charon",
+      "name": "Charon",
+      "kind": "body",
+      "next": [
+        "Space_Pluto_Mars_1"
+      ],
+      "start": false,
+      "deed": {
+        "price": 160,
+        "group": "Pluto",
+        "rent": [
+          315,
+          1185
+        ],
+        "fuel": [
+          20,
+          45
+        ]
+      }
+    },
+    {
+      "id": "Space_Pluto_Mars_1",
+      "name": "Pluto-Mars Lane 1",
+      "kind": "space",
+      "next": [
+        "Station_5"
+      ],
+      "start": false
+    },
+    {
+      "id": "Station_5",
+      "name": "Trader Station V",
+      "kind": "station",
+      "next": [
+        "Space_Pluto_Mars_2"
+      ],
+      "start": false,
+      "bonus": {
+        "type": "credits",
+        "amount": 400
+      }
+    },
+    {
+      "id": "Space_Pluto_Mars_2",
+      "name": "Pluto-Mars Lane 2",
+      "kind": "space",
+      "next": [
+        "Space_Pluto_Mars_3"
+      ],
+      "start": false
+    },
+    {
+      "id": "Space_Pluto_Mars_3",
+      "name": "Pluto-Mars Lane 3",
+      "kind": "space",
+      "next": [
+        "Mars_Phobos"
+      ],
+      "start": false
+    },
+    {
+      "id": "Mars_Phobos",
+      "name": "Phobos",
+      "kind": "body",
+      "next": [
+        "Mars"
+      ],
+      "start": false,
+      "deed": {
+        "price": 45,
+        "group": "Mars",
+        "rent": [
+          115,
+          330,
+          935
+        ],
+        "fuel": [
+          10,
+          25,
+          40
+        ]
+      }
+    },
+    {
+      "id": "Mars",
+      "name": "Mars",
+      "kind": "body",
+      "next": [
+        "Mars_Deimos"
+      ],
+      "start": false,
+      "deed": {
+        "price": 295,
+        "group": "Mars",
+        "rent": [
+          365,
+          1040,
+          2955
+        ],
+        "fuel": [
+          20,
+          35,
+          65
+        ]
+      }
+    },
+    {
+      "id": "Mars_Deimos",
+      "name": "Deimos",
+      "kind": "body",
+      "next": [
+        "Space_Mars_Venus_1"
+      ],
+      "start": false,
+      "deed": {
+        "price": 35,
+        "group": "Mars",
+        "rent": [
+          85,
+          250,
+          715
+        ],
+        "fuel": [
+          10,
+          20,
+          40
+        ]
+      }
+    },
+    {
+      "id": "Space_Mars_Venus_1",
+      "name": "Mars-Venus Lane",
+      "kind": "space",
+      "next": [
+        "Lab_Venus"
+      ],
+      "start": false
+    },
+    {
+      "id": "Lab_Venus",
+      "name": "Venus Research Lab",
+      "kind": "lab",
+      "next": [
+        "Venus"
+      ],
+      "start": false,
+      "deed": {
+        "price": 275,
+        "group": "Labs",
+        "rent": [
+          115,
+          220,
+          425,
+          820,
+          1575,
+          3025
+        ],
+        "fuel": []
+      }
+    },
+    {
+      "id": "Venus",
+      "name": "Venus",
+      "kind": "body",
+      "next": [
+        "Well_Venus_1"
+      ],
+      "start": false,
+      "deed": {
+        "price": 475,
+        "group": "Venus",
+        "rent": [
+          1400
+        ],
+        "fuel": [
+          25
+        ]
+      }
+    },
+    {
+      "id": "Well_Venus_1",
+      "name": "Venus Gravity Well",
+      "kind": "well_pull",
+      "next": [
+        "Saturn_Phoebe"
+      ],
+      "start": false
+    },
+    {
+      "id": "Saturn_Phoebe",
+      "name": "Phoebe",
+      "kind": "body",
+      "next": [
+        "Saturn_Mimas"
+      ],
+      "start": false,
+      "deed": {
+        "price": 90,
+        "group": "Saturn",
+        "rent": [
+          45,
+          70,
+          110,
+          170,
+          270,
+          415,
+          650,
+          1005,
+          1560,
+          2420
+        ],
+        "fuel": [
+          10,
+          15,
+          20,
+          20,
+          30,
+          35,
+          45,
+          55,
+          65,
+          80
+        ]
+      }
+    },
+    {
+      "id": "Saturn_Mimas",
+      "name": "Mimas",
+      "kind": "body",
+      "next": [
+        "Dock_Saturn"
+      ],
+      "start": false,
+      "deed": {
+        "price": 110,
+        "group": "Saturn",
+        "rent": [
+          55,
+          85,
+          135,
+          210,
+          325,
+          505,
+          785,
+          1220,
+          1890,
+          2930
+        ],
+        "fuel": [
+          10,
+          15,
+          20,
+          25,
+          30,
+          35,
+          45,
+          55,
+          70,
+          85
+        ]
+      }
+    },
+    {
+      "id": "Dock_Saturn",
+      "name": "Saturn Space Dock",
+      "kind": "dock",
+      "next": [
+        "Saturn_Dione"
+      ],
+      "start": false,
+      "deed": {
+        "price": 200,
+        "group": "Docks",
+        "rent": [
+          55,
+          110,
+          275,
+          825,
+          2890
+        ],
+        "fuel": [
+          5,
+          10,
+          15,
+          20,
+          30
+        ]
+      }
+    },
+    {
+      "id": "Saturn_Dione",
+      "name": "Dione",
+      "kind": "body",
+      "next": [
+        "Space_Saturn_1"
+      ],
+      "start": false,
+      "deed": {
+        "price": 150,
+        "group": "Saturn",
+        "rent": [
+          80,
+          125,
+          190,
+          300,
+          465,
+          720,
+          1115,
+          1735,
+          2685,
+          4165
+        ],
+        "fuel": [
+          15,
+          15,
+          20,
+          25,
+          35,
+          40,
+          50,
+          60,
+          75,
+          95
+        ]
+      }
+    },
+    {
+      "id": "Space_Saturn_1",
+      "name": "Saturn Lane",
+      "kind": "space",
+      "next": [
+        "Saturn_Iapetus"
+      ],
+      "start": false
+    },
+    {
+      "id": "Saturn_Iapetus",
+      "name": "Iapetus",
+      "kind": "body",
+      "next": [
+        "Saturn_Rhea"
+      ],
+      "start": false,
+      "deed": {
+        "price": 170,
+        "group": "Saturn",
+        "rent": [
+          85,
+          135,
+          210,
+          325,
+          505,
+          785,
+          1220,
+          1895,
+          2935,
+          4550
+        ],
+        "fuel": [
+          15,
+          20,
+          20,
+          25,
+          35,
+          40,
+          50,
+          65,
+          80,
+          95
+        ]
+      }
+    },
+    {
+      "id": "Saturn_Rhea",
+      "name": "Rhea",
+      "kind": "body",
+      "next": [
+        "Saturn_Tethys"
+      ],
+      "start": false,
+      "deed": {
+        "price": 175,
+        "group": "Saturn",
+        "rent": [
+          85,
+          135,
+          215,
+          330,
+          515,
+          800,
+          1240,
+          1925,
+          2980,
+          4625
+        ],
+        "fuel": [
+          15,
+          20,
+          20,
+          30,
+          35,
+          40,
+          50,
+          65,
+          80,
+          95
+        ]
+      }
+    },
+    {
+      "id": "Saturn_Tethys",
+      "name": "Tethys",
+      "kind": "body",
+      "next": [
+        "Station_6"
+      ],
+      "start": false,
+      "deed": {
+        "price": 150,
+        "group": "Saturn",
+        "rent": [
+          75,
+          120,
+          190,
+          295,
+          455,
+          705,
+          1095,
+          1700,
+          2640,
+          4090
+        ],
+        "fuel": [
+          15,
+          15,
+          20,
+          25,
+          35,
+          40,
+          50,
+          60,
+          75,
+          90
+        ]
+      }
+    },
+    {
+      "id": "Station_6",
+      "name": "Trader Station VI",
+      "kind": "station",
+      "next": [
+        "Saturn_Janus"
+      ],
+      "start": false,
+      "bonus": {
+        "type": "credits",
+        "amount": 250
+      }
+    },
+    {
+      "id": "Saturn_Janus",
+      "name": "Janus",
+      "kind": "body",
+      "next": [
+        "Saturn_Enceladus"
+      ],
+      "start": false,
+      "deed": {
+        "price": 85,
+        "group": "Saturn",
+        "rent": [
+          40,
+          65,
+          105,
+          165,
+          255,
+          395,
+          615,
+          960,
+          1485,
+          2305
+        ],
+        "fuel": [
+          10,
+          15,
+          20,
+          20,
+          25,
+          35,
+          40,
+          50,
+          65,
+          80
+        ]
+      }
+    },
+    {
+      "id": "Saturn_Enceladus",
+      "name": "Enceladus",
+      "kind": "body",
+      "next": [
+        "Lab_Saturn"
+      ],
+      "start": false,
+      "deed": {
+        "price": 120,
+        "group": "Saturn",
+        "rent": [
+          60,
+          95,
+          145,
+          225,
+          355,
+          550,
+          855,
+          1325,
+          2055,
+          3185
+        ],
+        "fuel": [
+          10,
+          15,
+          20,
+          25,
+          30,
+          40,
+          45,
+          55,
+          70,
+          85
+        ]
+      }
+    },
+    {
+      "id": "Lab_Saturn",
+      "name": "Saturn Research Lab",
+      "kind": "lab",
+      "next": [
+        "Saturn_Hyperion"
+      ],
+      "start": false,
+      "deed": {
+        "price": 250,
+        "group": "Labs",
+        "rent": [
+          105,
+          205,
+          395,
+          760,
+          1460,
+          2800
+        ],
+        "fuel": []
+      }
+    },
+    {
+      "id": "Saturn_Hyperion",
+      "name": "Hyperion",
+      "kind": "body",
+      "next": [
+        "Well_Saturn_1",
+        "Saturn_Titan"
+      ],
+      "start": false,
+      "deed": {
+        "price": 95,
+        "group": "Saturn",
+        "rent": [
+          45,
+          75,
+          115,
+          180,
+          280,
+          440,
+          680,
+          1055,
+          1640,
+          2545
+        ],
+        "fuel": [
+          10,
+          15,
+          20,
+          25,
+          30,
+          35,
+          45,
+          55,
+          65,
+          80
+        ]
+      }
+    },
+    {
+      "id": "Well_Saturn_1",
+      "name": "Saturn Gravity Well 1",
+      "kind": "well_orbit",
+      "next": [
+        "Well_Saturn_2"
+      ],
+      "start": false
+    },
+    {
+      "id": "Well_Saturn_2",
+      "name": "Saturn Gravity Well 2",
+      "kind": "well_orbit",
+      "next": [
+        "Well_Saturn_3"
+      ],
+      "start": false
+    },
+    {
+      "id": "Well_Saturn_3",
+      "name": "Saturn Gravity Well 3",
+      "kind": "well_orbit",
+      "next": [
+        "Well_Saturn_4"
+      ],
+      "start": false
+    },
+    {
+      "id": "Well_Saturn_4",
+      "name": "Saturn Gravity Well 4",
+      "kind": "well_orbit",
+      "next": [
+        "Station_8"
+      ],
+      "start": false
+    },
+    {
+      "id": "Station_8",
+      "name": "Trader Station VIII",
+      "kind": "station",
+      "next": [
+        "Space_Saturn_Neptune_1"
+      ],
+      "start": false,
+      "bonus": {
+        "type": "credits",
+        "amount": 500
+      }
+    },
+    {
+      "id": "Space_Saturn_Neptune_1",
+      "name": "Saturn-Neptune Lane",
+      "kind": "space",
+      "next": [
+        "Neptune_Nereid"
+      ],
+      "start": false
+    },
+    {
+      "id": "Neptune_Nereid",
+      "name": "Nereid",
+      "kind": "body",
+      "next": [
+        "Space_Neptune_1"
+      ],
+      "start": false,
+      "deed": {
+        "price": 110,
+        "group": "Neptune",
+        "rent": [
+          190,
+          725
+        ],
+        "fuel": [
+          15,
+          40
+        ]
+      }
+    },
+    {
+      "id": "Space_Neptune_1",
+      "name": "Neptune Lane 1",
+      "kind": "space",
+      "next": [
+        "Dock_Neptune"
+      ],
+      "start": false
+    },
+    {
+      "id": "Dock_Neptune",
+      "name": "Neptune Space Dock",
+      "kind": "dock",
+      "next": [
+        "Space_Neptune_2"
+      ],
+      "start": false,
+      "deed": {
+        "price": 225,
+        "group": "Docks",
+        "rent": [
+          65,
+          130,
+          325,
+          935,
+          3410
+        ],
+        "fuel": [
+          5,
+          10,
+          15,
+          25,
+          35
+        ]
+      }
+    },
+    {
+      "id": "Space_Neptune_2",
+      "name": "Neptune Lane 2",
+      "kind": "space",
+      "next": [
+        "Lab_Neptune"
+      ],
+      "start": false
+    },
+    {
+      "id": "Lab_Neptune",
+      "name": "Neptune Research Lab",
+      "kind": "lab",
+      "next": [
+        "Space_Neptune_3"
+      ],
+      "start": false,
+      "deed": {
+        "price": 350,
+        "group": "Labs",
+        "rent": [
+          140,
+          275,
+          530,
+          1015,
+          1945,
+          3735
+        ],
+        "fuel": []
+      }
+    },
+    {
+      "id": "Space_Neptune_3",
+      "name": "Neptune Lane 3",
+      "kind": "space",
+      "next": [
+        "Neptune_Triton"
+      ],
+      "start": false
+    },
+    {
+      "id": "Neptune_Triton",
+      "name": "Triton",
+      "kind": "body",
+      "next": [
+        "Station_9"
+      ],
+      "start": false,
+      "deed": {
+        "price": 230,
+        "group": "Neptune",
+        "rent": [
+          450,
+          1695
+        ],
+        "fuel": [
+          20,
+          45
+        ]
+      }
+    },
+    {
+      "id": "Station_9",
+      "name": "Trader Station IX",
+      "kind": "station",
+      "next": [
+        "Space_Neptune_4"
+      ],
+      "start": false,
+      "bonus": {
+        "type": "credits",
+        "amount": 300
+      }
+    },
+    {
+      "id": "Space_Neptune_4",
+      "name": "Neptune Lane 4",
+      "kind": "space",
+      "next": [
+        "Well_Neptune_1",
+        "Space_Neptune_5"
+      ],
+      "start": false
+    },
+    {
+      "id": "Well_Neptune_1",
+      "name": "Neptune Gravity Well 1",
+      "kind": "well_orbit",
+      "next": [
+        "Well_Neptune_2"
+      ],
+      "start": false
+    },
+    {
+      "id": "Well_Neptune_2",
+      "name": "Neptune Gravity Well 2",
+      "kind": "well_orbit",
+      "next": [
+        "Well_Neptune_3"
+      ],
+      "start": false
+    },
+    {
+      "id": "Well_Neptune_3",
+      "name": "Neptune Gravity Well 3",
+      "kind": "well_orbit",
+      "next": [
+        "Lab_Earth"
+      ],
+      "start": false
+    },
+    {
+      "id": "Lab_Earth",
+      "name": "Earth Research Lab",
+      "kind": "lab",
+      "next": [
+        "Earth"
+      ],
+      "start": false,
+      "deed": {
+        "price": 400,
+        "group": "Labs",
+        "rent": [
+          180,
+          345,
+          660,
+          1270,
+          2435,
+          4670
+        ],
+        "fuel": []
+      }
+    },
+    {
+      "id": "Lab_Jupiter",
+      "name": "Jupiter Research Lab",
+      "kind": "lab",
+      "next": [
+        "Jupiter_Himalia"
+      ],
+      "start": false,
+      "deed": {
+        "price": 250,
+        "group": "Labs",
+        "rent": [
+          70,
+          135,
+          265,
+          505,
+          970,
+          1865
+        ],
+        "fuel": []
+      }
+    },
+    {
+      "id": "Jupiter_Himalia",
+      "name": "Himalia",
+      "kind": "body",
+      "next": [
+        "Jupiter_Europa"
+      ],
+      "start": false,
+      "deed": {
+        "price": 85,
+        "group": "Jupiter",
+        "rent": [
+          40,
+          60,
+          90,
+          135,
+          205,
+          310,
+          465,
+          695,
+          1045,
+          1570,
+          2355
+        ],
+        "fuel": [
+          10,
+          15,
+          15,
+          20,
+          25,
+          30,
+          35,
+          45,
+          55,
+          65,
+          80
+        ]
+      }
+    },
+    {
+      "id": "Jupiter_Europa",
+      "name": "Europa",
+      "kind": "body",
+      "next": [
+        "Jupiter_Amalthea"
+      ],
+      "start": false,
+      "deed": {
+        "price": 220,
+        "group": "Jupiter",
+        "rent": [
+          105,
+          160,
+          240,
+          360,
+          545,
+          820,
+          1230,
+          1845,
+          2765,
+          4150,
+          6225
+        ],
+        "fuel": [
+          15,
+          20,
+          20,
+          25,
+          35,
+          40,
+          50,
+          60,
+          70,
+          85,
+          105
+        ]
+      }
+    },
+    {
+      "id": "Jupiter_Amalthea",
+      "name": "Amalthea",
+      "kind": "body",
+      "next": [
+        "Jupiter_Adrastea"
+      ],
+      "start": false,
+      "deed": {
+        "price": 85,
+        "group": "Jupiter",
+        "rent": [
+          40,
+          60,
+          90,
+          135,
+          205,
+          310,
+          465,
+          695,
+          1045,
+          1570,
+          2355
+        ],
+        "fuel": [
+          10,
+          15,
+          15,
+          20,
+          25,
+          30,
+          35,
+          45,
+          55,
+          65,
+          80
+        ]
+      }
+    },
+    {
+      "id": "Jupiter_Adrastea",
+      "name": "Adrastea",
+      "kind": "body",
+      "next": [
+        "Jupiter_Io"
+      ],
+      "start": false,
+      "deed": {
+        "price": 45,
+        "group": "Jupiter",
+        "rent": [
+          20,
+          30,
+          45,
+          70,
+          105,
+          160,
+          245,
+          365,
+          550,
+          825,
+          1240
+        ],
+        "fuel": [
+          10,
+          10,
+          10,
+          15,
+          20,
+          25,
+          30,
+          35,
+          40,
+          50,
+          60
+        ]
+      }
+    },
+    {
+      "id": "Station_4",
+      "name": "Trader Station IV",
+      "kind": "station",
+      "next": [
+        "Uranus_Titania"
+      ],
+      "start": false,
+      "bonus": {
+        "type": "free_station",
+        "amount": 1
+      }
+    },
+    {
+      "id": "Uranus_Titania",
+      "name": "Titania",
+      "kind": "body",
+      "next": [
+        "Uranus_Miranda"
+      ],
+      "start": false,
+      "deed": {
+        "price": 175,
+        "group": "Uranus",
+        "rent": [
+          125,
+          240,
+          460,
+          890,
+          1705,
+          3270
+        ],
+        "fuel": [
+          15,
+          20,
+          30,
+          45,
+          60,
+          85
+        ]
+      }
+    },
+    {
+      "id": "Saturn_Titan",
+      "name": "Titan",
+      "kind": "body",
+      "next": [
+        "Station_7"
+      ],
+      "start": false,
+      "deed": {
+        "price": 260,
+        "group": "Saturn",
+        "rent": [
+          130,
+          205,
+          320,
+          495,
+          770,
+          1200,
+          1860,
+          2885,
+          4470,
+          6930
+        ],
+        "fuel": [
+          15,
+          20,
+          25,
+          30,
+          40,
+          45,
+          60,
+          70,
+          85,
+          105
+        ]
+      }
+    },
+    {
+      "id": "Station_7",
+      "name": "Trader Station VII",
+      "kind": "station",
+      "next": [
+        "Saturn_Mimas"
+      ],
+      "start": false,
+      "bonus": {
+        "type": "credits",
+        "amount": 350
+      }
+    },
+    {
+      "id": "Space_Neptune_5",
+      "name": "Neptune Lane 5",
+      "kind": "space",
+      "next": [
+        "Neptune_Nereid"
+      ],
+      "start": false
+    }
+  ]
+}

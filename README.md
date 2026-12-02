@@ -30,6 +30,29 @@ step-by-step instructions for your AWS account, the authentication model
   only a real turn change returns the full state. See DEPLOYMENT.md for the
   configuration model.
 
+## Board and movement
+
+The flight map is [`backend/data/board.json`](backend/data/board.json). That
+file is the only copy: the Lambda package includes it with the rest of
+`backend/`, and the front end imports the same file. Names in the file use
+this game's words — Credits, Fusion pellets, Trader Stations, and The
+Syndicate. [`frontend/src/game/board.ts`](frontend/src/game/board.ts) is the
+TypeScript shape; the Python loader is `backend/board.py`.
+
+Where a roll lands, including orbit exits, gravity wells, and the pellet
+cost of leaving a planet or moon, is `backend/movement.py`. It is a pure
+function of the map, a distance, and (when the caller knows it) the pellet
+tank. There is one rule set, the 1986 printing. Nothing in this layer
+switches rules.
+
+Graph checks and movement tests run with the Python suite. The front end
+checks that the JSON still matches its types.
+
+```bash
+PYTHONPATH=backend python3 -m unittest discover py-tests -b
+cd frontend && npm test && npm run check
+```
+
 ## Local development
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for tests, the dev loop, and code
