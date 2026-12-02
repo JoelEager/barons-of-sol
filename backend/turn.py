@@ -6,19 +6,21 @@ Fusion pellets, and fuel-station tokens. `roll` then either moves, asks
 for a destination, or stops on a hook this slice does not resolve:
 
 - `solar_flare` — doubles. The ship stays put. The deck is a later step.
-- `debt` — rent the tank of Credits cannot cover. No partial payment and
-  no liquidation.
+- `debt` — rent the Credits in hand cannot cover. Sell unplaced tokens,
+  then deeds, back to The Syndicate. Whatever is still owed after that is
+  bankruptcy: the creditor takes what remains.
 - `stranded` — on a body, under `min_fuel_to_depart`, and this space cannot
-  sell enough pellets to close the gap. Assets stay where they are. If the
-  space can, `roll` refuses and the ship stays in `pre_roll` to refuel.
+  sell enough pellets to close the gap. Resolving it removes the ship.
+  If the space can sell them, `roll` refuses and stays in `pre_roll`.
 - `takeover` — landed on another player's planet or moon with no fuel
   station and a tank in the gray band. The visitor may buy that deed from
   the owner instead of paying rent.
 
 `pre_roll` and `post_roll` are the free-action windows: refuel where pellets
-are sold, buy fuel-station tokens on a Trader Station, and place a token on
-a planet or moon you own. Selling tokens back, and buy-back of deeds, wait
-on the debt slice.
+are sold, buy fuel-station tokens on a Trader Station, place a token on a
+planet or moon you own, and sell a deed back to The Syndicate from any
+space. Unplaced tokens are sold at a Trader Station, or from anywhere
+while a debt is being settled.
 
 Landing order, which matters when a bonus has to fund the rent or a takeover:
 
@@ -431,6 +433,130 @@ def decline_takeover(state, *, board=None):
     )])
 
 
+def sell_tokens(state, count=1, *, board=None):
+    """Sell unplaced fuel-station tokens back to The Syndicate for `station_price` each.
+
+    During a debt this is allowed from any space. Otherwise the ship has to
+    be on a Trader Station. The tokens return to the supply.
+    """
+    board = get_board() if board is None else board
+    count = _require_count(count, "tokens")
+    player = current_player(state)
+    if state.phase == DEBT:
+        pass
+    elif state.phase in _FREE_ACTIONS:
+        if _node(board, player.node_id).kind != "station":
+            raise TurnError("unplaced fuel stations are sold at a Trader Station")
+    else:
+        raise TurnError(f"tokens cannot be sold during {state.phase}")
+    if count > player.unplaced_stations:
+        raise TurnError("not enough unplaced fuel stations")
+    proceeds = board.rules.station_price * count
+    player = replace(
+        player,
+        credits=player.credits + proceeds,
+        unplaced_stations=player.unplaced_stations - count,
+    )
+    state = _put_player(state, player)
+    state = replace(state, station_supply=state.station_supply + count)
+    state = _with_log(state, Event(
+        kind="sold_tokens", player_id=player.id, amount=count, detail=str(proceeds),
+    ))
+    return _settle_debt_if_paid(state)
+
+
+def sell_deed(state, node_id, *, board=None):
+    """Sell a deed back to The Syndicate. Allowed from any space.
+
+    A fuel station on the deed stays there and adds `station_price` to the
+    refund. During a debt, unplaced tokens have to be sold first.
+    """
+    board = get_board() if board is None else board
+    if state.phase not in _FREE_ACTIONS and state.phase != DEBT:
+        raise TurnError(f"deeds cannot be sold during {state.phase}")
+    player = current_player(state)
+    if state.phase == DEBT and player.unplaced_stations:
+        raise TurnError("sell unplaced fuel stations before deeds")
+    held = state.deeds.get(node_id)
+    if held is None or held.owner_id != player.id:
+        raise TurnError("you do not own that deed")
+    price = buyback_price(state, node_id, board)
+    deeds = dict(state.deeds)
+    deeds[node_id] = DeedState(owner_id=None, has_station=held.has_station)
+    player = replace(player, credits=player.credits + price)
+    state = _put_player(replace(state, deeds=deeds), player)
+    state = _with_log(state, Event(
+        kind="sold_deed", player_id=player.id, node_id=node_id, amount=price,
+    ))
+    return _settle_debt_if_paid(state)
+
+
+def declare_bankruptcy(state, *, board=None):
+    """Hand everything still held to the creditor and leave the game.
+
+    Placed fuel stations stay on their deeds. Credits, unplaced tokens, and
+    the deeds themselves go to the creditor. The debt is not paid on top of
+    that. Call this when selling to The Syndicate cannot cover the debt, or
+    when the player would rather the creditor take the deeds than the Syndicate.
+    """
+    del board
+    _require_phase(state, DEBT)
+    pending = state.pending
+    if not isinstance(pending, DebtDue):
+        raise TurnError("no debt is owed")
+    player = current_player(state)
+    if player.credits >= pending.amount:
+        raise TurnError("the debt can be paid")
+    creditor = _player(state, pending.creditor_id)
+    deeds = dict(state.deeds)
+    for node_id, held in deeds.items():
+        if held.owner_id == player.id:
+            deeds[node_id] = DeedState(owner_id=creditor.id, has_station=held.has_station)
+    creditor = replace(
+        creditor,
+        credits=creditor.credits + player.credits,
+        unplaced_stations=creditor.unplaced_stations + player.unplaced_stations,
+    )
+    player = replace(player, credits=0, unplaced_stations=0, eliminated=True, node_id="")
+    state = _put_player(replace(state, deeds=deeds), creditor)
+    state = _put_player(state, player)
+    state = _with_log(state, Event(
+        kind="bankrupt",
+        player_id=player.id,
+        other_id=creditor.id,
+        amount=pending.amount,
+        node_id=pending.node_id,
+    ))
+    return _finish_elimination(state, player.id)
+
+
+def resolve_stranded(state, *, board=None):
+    """Remove a stranded ship.
+
+    Deeds return to The Syndicate with any fuel station still on them.
+    Unplaced tokens return to the supply. Credits return to The Syndicate,
+    which means they leave play. The player is eliminated.
+    """
+    del board
+    _require_phase(state, STRANDED)
+    pending = state.pending
+    if not isinstance(pending, StrandedPending):
+        raise TurnError("no ship is stranded")
+    player = _player(state, pending.player_id)
+    deeds = dict(state.deeds)
+    for node_id, held in deeds.items():
+        if held.owner_id == player.id:
+            deeds[node_id] = DeedState(owner_id=None, has_station=held.has_station)
+    returned = player.unplaced_stations
+    player = replace(player, credits=0, unplaced_stations=0, eliminated=True, node_id="")
+    state = _put_player(
+        replace(state, deeds=deeds, station_supply=state.station_supply + returned),
+        player,
+    )
+    state = _with_log(state, Event(kind="eliminated", player_id=player.id, detail="stranded"))
+    return _finish_elimination(state, player.id)
+
+
 def end_turn(state, *, board=None):
     """Hand the turn to the next player who is still in the game.
 
@@ -465,6 +591,25 @@ def rent_due(state, node_id, payer_id, board=None):
     if count < 1 or count > len(node.deed.rent):
         raise TurnError(f"rent table does not cover {count} deeds in {node.deed.group}")
     return node.deed.rent[count - 1]
+
+
+def buyback_price(state, node_id, board=None):
+    """What The Syndicate pays to take a deed back.
+
+    The deed price, plus `station_price` when a fuel station is still on it.
+    The station stays on the deed.
+    """
+    board = get_board() if board is None else board
+    node = _node(board, node_id)
+    held = state.deeds.get(node_id)
+    if node.deed is None or held is None:
+        raise TurnError(f"{node_id} is not a deed")
+    if held.owner_id is None:
+        raise TurnError(f"{node_id} is already held by The Syndicate")
+    price = node.deed.price
+    if held.has_station:
+        price += board.rules.station_price
+    return price
 
 
 def purchase_price(state, node_id, board=None):
@@ -675,6 +820,45 @@ def _advance(state):
 
 def _enter_post(state, events):
     return _with_log(replace(state, phase=POST_ROLL, pending=None), *events)
+
+
+def _settle_debt_if_paid(state):
+    if state.phase != DEBT or not isinstance(state.pending, DebtDue):
+        return state
+    pending = state.pending
+    player = current_player(state)
+    if player.credits < pending.amount:
+        return state
+    creditor = _player(state, pending.creditor_id)
+    player = replace(player, credits=player.credits - pending.amount)
+    creditor = replace(creditor, credits=creditor.credits + pending.amount)
+    state = _put_player(state, player)
+    state = _put_player(state, creditor)
+    state = _with_log(state, Event(
+        kind="debt_paid",
+        player_id=player.id,
+        other_id=creditor.id,
+        node_id=pending.node_id,
+        amount=pending.amount,
+    ))
+    return _enter_post(state, [])
+
+
+def _finish_elimination(state, player_id):
+    active = [index for index, player in enumerate(state.players) if not player.eliminated]
+    if len(active) < 2:
+        winner = active[0] if active else state.turn_index
+        return _with_log(
+            replace(state, phase=GAME_OVER, pending=None, turn_index=winner),
+            Event(kind="game_over", player_id=state.players[winner].id),
+        )
+    nxt = (state.turn_index + 1) % len(state.players)
+    while state.players[nxt].eliminated:
+        nxt = (nxt + 1) % len(state.players)
+    return _with_log(
+        replace(state, turn_index=nxt, phase=PRE_ROLL, pending=None, last_roll=None),
+        Event(kind="turn_ended", player_id=player_id, other_id=state.players[nxt].id),
+    )
 
 
 def _with_log(state, *events):
