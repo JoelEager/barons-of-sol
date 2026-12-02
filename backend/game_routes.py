@@ -3,18 +3,8 @@
 import json
 
 from auth import AuthError, get_player
-from state_store import (
-    ConflictError,
-    ForbiddenError,
-    NotFoundError,
-    StoreError,
-    create_game,
-    join_game,
-    load_game,
-    perform_action,
-    public_view,
-    reset_memory_store,
-)
+import state_store
+from state_store import ConflictError, ForbiddenError, NotFoundError, StoreError
 
 _PLAYER_HEADER = "x-player-token"
 
@@ -34,15 +24,23 @@ def _lower_headers(event):
     return {key.lower(): value for key, value in (event.get("headers") or {}).items()}
 
 
-def handle_games(method, path, event, cfg, client):
+def handle_games(method, path, event, cfg, client, *, store=None, create_extras=None):
+    store = store or state_store
     if path == "/api/games" and method == "POST":
         body = _parse_body(event)
         players = body.get("players")
         if not isinstance(players, list) or len(players) < 2:
             raise StoreError("players must be a list of at least two ids")
         names = body.get("names") if isinstance(body.get("names"), dict) else None
-        record, seats = create_game(cfg["table_name"], client, tuple(players), names=names)
-        payload = public_view(record)
+        extras = create_extras(body) if create_extras else {}
+        record, seats = store.create_game(
+            cfg["table_name"],
+            client,
+            tuple(players),
+            names=names,
+            **extras,
+        )
+        payload = store.public_view(record)
         payload["seats"] = seats
         return 201, payload
 
@@ -57,15 +55,15 @@ def handle_games(method, path, event, cfg, client):
         raise StoreError("missing game id")
 
     if len(parts) == 1 and method == "GET":
-        record = load_game(cfg["table_name"], client, game_id)
-        return 200, public_view(record)
+        record = store.load_game(cfg["table_name"], client, game_id)
+        return 200, store.public_view(record)
 
     if len(parts) == 2 and parts[1] == "join" and method == "POST":
         body = _parse_body(event)
         player_id = body.get("playerId")
         if not isinstance(player_id, str) or not player_id:
             raise StoreError("playerId is required")
-        payload = join_game(cfg["table_name"], client, game_id, player_id)
+        payload = store.join_game(cfg["table_name"], client, game_id, player_id)
         payload["gameId"] = game_id
         return 200, payload
 
@@ -88,7 +86,7 @@ def handle_games(method, path, event, cfg, client):
             if identity["auth"] != "token":
                 raise ForbiddenError("x-player-token required")
             token = identity["id"].removeprefix("player:")
-        new_version, state = perform_action(
+        new_version, state = store.perform_action(
             cfg["table_name"], client, game_id, token, version, action, args
         )
         return 200, {"gameId": game_id, "version": new_version, "state": state}

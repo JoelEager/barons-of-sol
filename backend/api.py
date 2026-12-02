@@ -41,6 +41,7 @@ def route(event, cfg):
             "stage": cfg["stage"],
             "cognitoIssuer": cfg["cognito_issuer"],
             "cognitoAudience": cfg["cognito_audience"],
+            "devDiceOverride": False,
         })
     if path == "/api/state" and method == "GET":
         return _response(410, {
@@ -48,14 +49,12 @@ def route(event, cfg):
             "code": "deprecated",
         })
     try:
-        from state_store import use_memory_store
-
-        client = None if use_memory_store(cfg["table_name"]) else get_client()
+        client = get_client()
         game_result = game_routes.handle_games(method, path, event, cfg, client)
         if game_result is not None:
             status, body = game_result
             return _response(status, body)
-    except Exception as exc:  # routed through game_routes.map_error
+    except Exception as exc:
         status, body = game_routes.map_error(exc)
         return _response(status, body)
     return _response(404, {"error": "not found", "path": path})

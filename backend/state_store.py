@@ -8,8 +8,6 @@ from game_actions import ActionError, apply_action, assert_can_act
 from state_codec import state_from_document, state_to_document, state_to_public
 from turn import TurnError, new_game
 
-_MEMORY: dict[str, dict] = {}
-
 
 class StoreError(Exception):
     status = 400
@@ -35,20 +33,6 @@ class GameRecord:
     tokens: dict
 
 
-def use_memory_store(table_name: str) -> bool:
-    return table_name in (":memory:", "memory")
-
-
-def _use_memory(table_name: str) -> bool:
-    return use_memory_store(table_name)
-
-
-def _table(client, table_name: str):
-    if _use_memory(table_name):
-        return None
-    return table_name
-
-
 def create_game(table_name, client, player_ids, *, names=None) -> tuple[GameRecord, list[dict]]:
     game_id = secrets.token_urlsafe(12)
     tokens = {secrets.token_urlsafe(18): pid for pid in player_ids}
@@ -60,16 +44,11 @@ def create_game(table_name, client, player_ids, *, names=None) -> tuple[GameReco
         "state": json.dumps(state_to_document(state)),
         "tokens": tokens,
     }
-    if _use_memory(table_name):
-        if game_id in _MEMORY:
-            raise StoreError("game id collision")
-        _MEMORY[game_id] = item
-    else:
-        client.put_item(
-            TableName=table_name,
-            Item=_marshal_item(item),
-            ConditionExpression="attribute_not_exists(pk)",
-        )
+    client.put_item(
+        TableName=table_name,
+        Item=_marshal_item(item),
+        ConditionExpression="attribute_not_exists(pk)",
+    )
     record = GameRecord(game_id=game_id, version=version, state=state, tokens=tokens)
     seats = [{"playerId": pid, "token": token} for token, pid in tokens.items()]
     seats.sort(key=lambda row: player_ids.index(row["playerId"]))
@@ -99,21 +78,7 @@ def join_game(table_name, client, game_id: str, player_id: str) -> dict:
 
 def save_state(table_name, client, game_id: str, expected_version: int, state) -> int:
     new_version = expected_version + 1
-    item = {
-        "pk": game_id,
-        "version": new_version,
-        "state": json.dumps(state_to_document(state)),
-    }
-    if _use_memory(table_name):
-        current = _MEMORY.get(game_id)
-        if current is None:
-            raise NotFoundError("game not found")
-        if int(current["version"]) != expected_version:
-            raise ConflictError("version mismatch")
-        merged = dict(current)
-        merged.update(item)
-        _MEMORY[game_id] = merged
-        return new_version
+    state_json = json.dumps(state_to_document(state))
     try:
         client.update_item(
             TableName=table_name,
@@ -125,7 +90,7 @@ def save_state(table_name, client, game_id: str, expected_version: int, state) -
                 {
                     ":expected": expected_version,
                     ":newv": new_version,
-                    ":state": item["state"],
+                    ":state": state_json,
                 }
             ),
         )
@@ -162,8 +127,6 @@ def public_view(record: GameRecord) -> dict:
 
 
 def _get_item(table_name, client, game_id):
-    if _use_memory(table_name):
-        return _MEMORY.get(game_id)
     response = client.get_item(TableName=table_name, Key=_marshal_key(game_id))
     item = response.get("Item")
     if not item:
@@ -202,7 +165,3 @@ def _marshal_values(values):
         else:
             out[key] = {"S": value}
     return out
-
-
-def reset_memory_store():
-    _MEMORY.clear()

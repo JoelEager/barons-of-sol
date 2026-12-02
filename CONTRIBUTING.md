@@ -18,7 +18,7 @@ Run from the repo root (Python uses the `venv/` virtual environment):
 
 ```bash
 python3 -m venv venv && venv/bin/pip install -r dev/requirements.txt
-PYTHONPATH=backend venv/bin/python -m unittest discover py-tests -b
+PYTHONPATH=backend:. venv/bin/python -m unittest discover py-tests -b
 
 cd frontend && npm install && npm test && npm run check
 ```
@@ -34,6 +34,18 @@ stations, and the low-tank takeover. `py-tests/test_debt.py` checks
 buy-back, debt settlement, bankruptcy, and stranding. The board tests read `backend/data/board.json`, which is
 also what `frontend/src/game/board.ts` imports. `frontend/tests/board.test.ts`
 checks that file against the TypeScript types, so the two sides cannot drift.
+
+## Local playtest (recommended)
+
+From the repo root:
+
+```bash
+npm install
+npm run dev
+```
+
+See the README **Local playtesting** section. The default dev config uses an
+in-memory store (no AWS).
 
 ## Running it locally (two terminals)
 

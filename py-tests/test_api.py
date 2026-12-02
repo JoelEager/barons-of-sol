@@ -3,23 +3,37 @@ import os
 import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "backend"))
+_ROOT = os.path.join(os.path.dirname(__file__), "..")
+sys.path.insert(0, os.path.join(_ROOT, "backend"))
+sys.path.insert(0, _ROOT)
 
 
-def _env_memory():
+def _env_local():
     os.environ["TABLE_NAME"] = ":memory:"
+    os.environ["STAGE"] = "local"
+
+
+def _reload_local_api():
     import importlib
 
-    import config
+    import game_actions
+    import dev.local_api as local_api
+    from dev.memory_store import reset_memory_store
+    from dev.playtest_actions import register_playtest_actions
 
-    importlib.reload(config)
+    reset_memory_store()
+    importlib.reload(game_actions)
+    importlib.reload(local_api)
+    register_playtest_actions()
+    return local_api.lambda_handler
 
 
 class TestApi(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls._old_table = os.environ.get("TABLE_NAME")
-        _env_memory()
+        cls._old_stage = os.environ.get("STAGE")
+        _env_local()
 
     @classmethod
     def tearDownClass(cls):
@@ -27,20 +41,13 @@ class TestApi(unittest.TestCase):
             os.environ.pop("TABLE_NAME", None)
         else:
             os.environ["TABLE_NAME"] = cls._old_table
-        import importlib
-        import config
-
-        importlib.reload(config)
+        if cls._old_stage is None:
+            os.environ.pop("STAGE", None)
+        else:
+            os.environ["STAGE"] = cls._old_stage
 
     def setUp(self):
-        from state_store import reset_memory_store
-
-        reset_memory_store()
-        import importlib
-        import api
-
-        importlib.reload(api)
-        self.invoke = api.lambda_handler
+        self.invoke = _reload_local_api()
 
     def _call(self, method="GET", path="/", body=None, headers=None):
         event = {
@@ -57,6 +64,11 @@ class TestApi(unittest.TestCase):
         self.assertEqual(result["statusCode"], 200)
         body = json.loads(result["body"])
         self.assertTrue(body["ok"])
+
+    def test_config_dev_flag(self):
+        result = self._call(path="/api/config")
+        body = json.loads(result["body"])
+        self.assertTrue(body.get("devDiceOverride"))
 
     def test_create_join_and_action(self):
         created = self._call(

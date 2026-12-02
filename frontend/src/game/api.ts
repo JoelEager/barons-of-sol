@@ -10,6 +10,16 @@ export interface GameSnapshot {
   seats?: Seat[];
 }
 
+export interface GameEvent {
+  kind: string;
+  player_id: string;
+  node_id?: string | null;
+  amount?: number | null;
+  other_id?: string | null;
+  dice?: number[] | null;
+  detail?: string | null;
+}
+
 export interface PublicState {
   phase: string;
   currentPlayerId: string;
@@ -18,6 +28,8 @@ export interface PublicState {
   pending?: Pending;
   last_roll?: number[] | null;
   deck?: string[];
+  log?: GameEvent[];
+  station_supply?: number;
 }
 
 export interface PlayerRow {
@@ -62,6 +74,20 @@ export async function joinGame(gameId: string, playerId: string): Promise<{ toke
     body: JSON.stringify({ playerId }),
   });
   return parseJson(res);
+}
+
+export interface ApiConfig {
+  stage: string;
+  devDiceOverride: boolean;
+}
+
+export async function fetchConfig(): Promise<ApiConfig> {
+  const res = await fetch("/api/config");
+  const body = await parseJson(res);
+  return {
+    stage: body.stage,
+    devDiceOverride: Boolean(body.devDiceOverride),
+  };
 }
 
 export async function fetchGame(gameId: string): Promise<GameSnapshot> {
