@@ -306,6 +306,20 @@
     padding: 0 0.45rem;
     font-size: 0.72rem;
   }
+  @media (max-width: 900px) {
+    .zoom-btn {
+      width: 2.35rem;
+      height: 2.35rem;
+      font-size: 1.1rem;
+    }
+    .zoom-btn.wide {
+      min-height: 2.35rem;
+      padding: 0 0.6rem;
+    }
+    .board {
+      max-height: min(52vh, 24rem);
+    }
+  }
   .board {
     width: 100%;
     height: auto;

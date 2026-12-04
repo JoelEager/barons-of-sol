@@ -57,6 +57,16 @@
     margin-top: 0.65rem;
     align-items: start;
   }
+  @media (max-width: 600px) {
+    .columns {
+      grid-template-columns: repeat(auto-fit, minmax(6.75rem, 1fr));
+    }
+    summary {
+      min-height: 2.75rem;
+      display: flex;
+      align-items: center;
+    }
+  }
   .owner-col {
     min-width: 0;
     padding: 0.35rem 0.45rem;
