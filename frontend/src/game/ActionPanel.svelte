@@ -158,19 +158,23 @@
     </div>
   {/if}
 {:else if gameState.phase === "choose_move"}
-  <div class="row">
-    <select bind:value={destination}>
-      <option value="">Pick landing</option>
-      {#each chooseDestinations as dest}
-        <option value={dest}>{nodeLabel(dest)}</option>
-      {/each}
-    </select>
-    <button
-      type="button"
-      disabled={!destination}
-      onclick={() => act("choose_destination", { destination_id: destination })}
-    >Land</button>
-  </div>
+  <p class="label">Click a highlighted space on the board to land.</p>
+  <details class="fallback">
+    <summary>Or pick from list</summary>
+    <div class="row">
+      <select bind:value={destination}>
+        <option value="">Pick landing</option>
+        {#each chooseDestinations as dest}
+          <option value={dest}>{nodeLabel(dest)}</option>
+        {/each}
+      </select>
+      <button
+        type="button"
+        disabled={!destination}
+        onclick={() => act("choose_destination", { destination_id: destination })}
+      >Land</button>
+    </div>
+  </details>
 {:else if gameState.phase === "buy"}
   <div class="row">
     <button type="button" onclick={() => act("buy_deed")}>Buy deed</button>
@@ -320,6 +324,14 @@
     font-size: 0.8rem;
     color: #667085;
     max-width: 14rem;
+  }
+  .fallback {
+    margin-top: 0.5rem;
+    font-size: 0.85rem;
+  }
+  .fallback summary {
+    cursor: pointer;
+    color: #475467;
   }
   label {
     display: flex;
