@@ -33,19 +33,33 @@ Resources:
   HttpApi:
     Type: AWS::Serverless::HttpApi
     Properties:
-      # Auth exists only when a Cognito pool is configured; otherwise the
-      # Auth property is removed and the API stays open behind CloudFront.
-      Auth: !If
-        - UseCognito
-        - DefaultAuthorizer: CognitoAuthorizer
-          Authorizers:
-            CognitoAuthorizer:
-              IdentitySource: "$request.header.Authorization"
-              JwtConfiguration:
-                issuer: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${CognitoPoolId}"
-                audience:
-                  - !Ref CognitoAudience
-        - !Ref AWS::NoValue
+      # SAM rejects Fn::If for HttpApi Auth, so JWT auth is expressed in the
+      # OpenAPI body instead. The API stays open when no Cognito pool is set.
+      DefinitionBody:
+        openapi: 3.0.1
+        info:
+          title: !Sub "barons-of-sol-${Stage}"
+          version: "1.0"
+        paths: {}
+        components:
+          securitySchemes:
+            !If
+              - UseCognito
+              - CognitoAuthorizer:
+                  type: oauth2
+                  x-amazon-apigateway-authorizer:
+                    type: jwt
+                    identitySource: "$request.header.Authorization"
+                    jwtConfiguration:
+                      issuer: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${CognitoPoolId}"
+                      audience:
+                        - !Ref CognitoAudience
+              - {}
+        security:
+          !If
+            - UseCognito
+            - - CognitoAuthorizer: []
+            - []
       DefaultRouteSettings:
         ThrottlingBurstLimit: 100
         ThrottlingRateLimit: 50
@@ -91,6 +105,7 @@ Resources:
         ApiEvent:
           Type: HttpApi
           Properties:
+            ApiId: !Ref HttpApi
             Path: /api/{proxy+}
             Method: ANY
 
