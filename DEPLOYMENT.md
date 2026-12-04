@@ -90,7 +90,7 @@ Local setup, tests, and the two-terminal dev loop live in
 Values arrive as SAM parameters, in this order of authority:
 
 1. CI overrides (SSM-fed, see `deploy.yaml`)
-2. `samconfig.toml` defaults per environment
+2. `samconfig.toml` shared settings and production defaults
 3. Template defaults (zero-setup `sam build`)
 
 The Lambda sees them as environment variables via `backend/config.py`.
