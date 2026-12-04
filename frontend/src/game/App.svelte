@@ -5,8 +5,8 @@
   import EventLog from "./EventLog.svelte";
   import DeedHoldings from "./DeedHoldings.svelte";
   import PlayersPanel from "./PlayersPanel.svelte";
-  import { loadSession, saveSession } from "./session";
-  import { activateSeat, saveHostSeatTokens, syncSeatInUrl } from "./seatSwitch";
+  import { clearSession, loadSession, saveSession } from "./session";
+  import { activateSeat, clearGameFromUrl, saveHostSeatTokens, syncSeatInUrl } from "./seatSwitch";
   import { aiSeatIds, lobbySeats, setSeatAi } from "./lobby";
   import {
     createGame,
@@ -172,6 +172,22 @@
   function stopPoll() {
     if (pollTimer) clearInterval(pollTimer);
     pollTimer = undefined;
+  }
+
+  function quitGame() {
+    stopPoll();
+    clearSession(localStorage, gameId, playerId);
+    try {
+      localStorage.removeItem(LAST_SEAT_KEY);
+    } catch {
+      // The lobby can still be reset when browser storage is blocked.
+    }
+    snapshot = null;
+    token = "";
+    gameId = "";
+    error = "";
+    copyHint = "";
+    clearGameFromUrl();
   }
 
   async function copyJoinLink() {
@@ -376,7 +392,11 @@
             Game <code>{gameId}</code> · v{snapshot.version} · phase <code>{snapshot.state.phase}</code>
           </p>
           <code class="link">{joinUrl || gameId}</code>
-          <button type="button" class="small linkish" onclick={copyJoinLink}>Copy join link</button>
+          <div class="session-actions">
+            <button type="button" class="small linkish" onclick={copyJoinLink}>Copy join link</button>
+            <button type="button" class="small linkish" disabled={busy} onclick={quitGame}>Quit game</button>
+          </div>
+          <p class="hint">Quit clears this seat on this device; the server game continues.</p>
           {#if copyHint}<p class="hint">{copyHint}</p>{/if}
           {#if !token}
             <p class="warn">Join as {playerId} to take actions for this seat.</p>
@@ -572,9 +592,14 @@
     font-size: 0.8rem;
   }
   button.linkish {
-    margin-top: 0.35rem;
     background: transparent;
     border: 1px solid #d0d5dd;
+  }
+  .session-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.35rem;
   }
   .link {
     display: block;

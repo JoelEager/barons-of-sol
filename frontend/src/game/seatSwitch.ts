@@ -36,3 +36,14 @@ export function syncSeatInUrl(seat: string, href = ""): string {
   }
   return url.toString();
 }
+
+export function clearGameFromUrl(href = ""): string {
+  const base = href || (typeof window !== "undefined" ? window.location.href : "http://local/");
+  const url = new URL(base);
+  url.searchParams.delete("game");
+  url.searchParams.delete("seat");
+  if (typeof window !== "undefined") {
+    window.history.replaceState({}, "", url);
+  }
+  return url.toString();
+}

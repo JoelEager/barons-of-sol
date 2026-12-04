@@ -37,3 +37,11 @@ export function saveSession(storage: Storage, session: GameSession): void {
     // A blocked or full storage area should not stop play in this tab.
   }
 }
+
+export function clearSession(storage: Storage, gameId: string, playerId: string): void {
+  try {
+    storage.removeItem(sessionKey(gameId, playerId));
+  } catch {
+    // The caller still clears its in-memory credentials when storage is blocked.
+  }
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { loadSession } from "../src/game/session";
-import { activateSeat, saveHostSeatTokens, syncSeatInUrl } from "../src/game/seatSwitch";
+import { activateSeat, clearGameFromUrl, saveHostSeatTokens, syncSeatInUrl } from "../src/game/seatSwitch";
 
 function storage(): Storage {
   const data = new Map<string, string>();
@@ -56,5 +56,10 @@ describe("local seat switching", () => {
     const url = syncSeatInUrl("bea", "https://example.test/play?game=abc&seat=ada");
     expect(url).toContain("seat=bea");
     expect(url).toContain("game=abc");
+  });
+
+  it("removes the saved game and seat from the URL when quitting", () => {
+    const url = clearGameFromUrl("https://example.test/play?game=abc&seat=ada&keep=yes");
+    expect(url).toBe("https://example.test/play?keep=yes");
   });
 });

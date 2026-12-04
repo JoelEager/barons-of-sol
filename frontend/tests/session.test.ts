@@ -1,5 +1,73 @@
-import { describe, expect, it } from "vitest";
-import { loadSession, saveSession } from "../src/game/session";
+// @vitest-environment jsdom
+import { flushSync, mount, unmount } from "svelte";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { clearSession, loadSession, saveSession } from "../src/game/session";
+import type { GameSnapshot } from "../src/game/api";
+
+const api = vi.hoisted(() => ({
+  createGame: vi.fn(),
+  fetchConfig: vi.fn(),
+  fetchGame: vi.fn(),
+  joinGame: vi.fn(),
+  sendAction: vi.fn(),
+}));
+
+vi.mock("../src/game/api", () => api);
+
+let rendered: ReturnType<typeof mount> | undefined;
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  localStorage.clear();
+  history.replaceState({}, "", "/");
+  api.createGame.mockReset();
+  api.fetchConfig.mockReset().mockResolvedValue({ stage: "local", devDiceOverride: false });
+  api.fetchGame.mockReset();
+  api.joinGame.mockReset();
+  api.sendAction.mockReset();
+});
+
+afterEach(() => {
+  if (rendered) unmount(rendered);
+  rendered = undefined;
+  vi.clearAllTimers();
+  vi.useRealTimers();
+  document.body.innerHTML = "";
+});
+
+function hostedGame(): GameSnapshot {
+  return {
+    gameId: "game-1",
+    version: 1,
+    seats: [{ playerId: "ada", token: "ada-token" }],
+    state: {
+      phase: "pre_roll",
+      currentPlayerId: "ada",
+      players: [
+        {
+          id: "ada",
+          name: "Ada",
+          node_id: "Earth",
+          credits: 1995,
+          fuel: 25,
+          unplaced_stations: 3,
+          eliminated: false,
+        },
+        {
+          id: "bea",
+          name: "Bea",
+          node_id: "Earth",
+          credits: 1995,
+          fuel: 25,
+          unplaced_stations: 3,
+          eliminated: false,
+        },
+      ],
+      deeds: {},
+      log: [],
+    },
+  };
+}
 
 function storage(): Storage {
   const data = new Map<string, string>();
@@ -28,6 +96,19 @@ describe("game sessions", () => {
     expect(loadSession(store, "game-1", "cy")).toBeNull();
   });
 
+  it("clears only the selected game and seat", () => {
+    const store = storage();
+    saveSession(store, { gameId: "game-1", playerId: "ada", token: "ada-token" });
+    saveSession(store, { gameId: "game-1", playerId: "bea", token: "bea-token" });
+    saveSession(store, { gameId: "game-2", playerId: "ada", token: "other-token" });
+
+    clearSession(store, "game-1", "ada");
+
+    expect(loadSession(store, "game-1", "ada")).toBeNull();
+    expect(loadSession(store, "game-1", "bea")?.token).toBe("bea-token");
+    expect(loadSession(store, "game-2", "ada")?.token).toBe("other-token");
+  });
+
   it("ignores a malformed or mismatched stored session", () => {
     const store = storage();
     store.setItem("barons-of-sol-session:game-1:ada", "not json");
@@ -37,5 +118,46 @@ describe("game sessions", () => {
       JSON.stringify({ gameId: "game-1", playerId: "bea", token: "wrong-seat" }),
     );
     expect(loadSession(store, "game-1", "ada")).toBeNull();
+  });
+
+  it("quits the current seat and returns to a fresh lobby", async () => {
+    const { default: App } = await import("../src/game/App.svelte");
+    saveSession(localStorage, { gameId: "game-1", playerId: "bea", token: "bea-token" });
+    api.createGame.mockResolvedValue(hostedGame());
+    api.fetchGame.mockResolvedValue(hostedGame());
+    rendered = mount(App, { target: document.body });
+    await vi.advanceTimersByTimeAsync(0);
+    flushSync();
+
+    const hostButton = [...document.querySelectorAll("button")]
+      .find((button) => button.textContent === "Host new game")!;
+    hostButton.click();
+    await vi.advanceTimersByTimeAsync(0);
+    flushSync();
+    expect(loadSession(localStorage, "game-1", "ada")?.token).toBe("ada-token");
+
+    const quitButton = [...document.querySelectorAll("button")]
+      .find((button) => button.textContent === "Quit game")!;
+    quitButton.click();
+    await vi.advanceTimersByTimeAsync(0);
+    flushSync();
+
+    expect(document.body.textContent).toContain("Start or join");
+    expect(document.body.textContent).not.toContain("Event log");
+    expect(loadSession(localStorage, "game-1", "ada")).toBeNull();
+    expect(loadSession(localStorage, "game-1", "bea")?.token).toBe("bea-token");
+    expect(localStorage.getItem("barons-of-sol-last-seat")).toBeNull();
+    expect(location.search).toBe("");
+    expect(api.fetchGame).not.toHaveBeenCalled();
+
+    api.createGame.mockResolvedValue({ ...hostedGame(), gameId: "game-2" });
+    const newGameButton = [...document.querySelectorAll("button")]
+      .find((button) => button.textContent === "Host new game") as HTMLButtonElement;
+    expect(newGameButton.disabled).toBe(false);
+    newGameButton.click();
+    await vi.advanceTimersByTimeAsync(0);
+    flushSync();
+    expect(api.createGame).toHaveBeenCalledTimes(2);
+    expect(document.body.textContent).toContain("Game game-2");
   });
 });
