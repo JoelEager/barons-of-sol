@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   canBuyStationTokens,
   canRefuel,
+  canRoll,
   canSellDeed,
   canSellTokens,
+  deedsGroupedByPlayer,
   ownedDeedIds,
   placeStationTargets,
   placedStationCount,
@@ -66,6 +68,40 @@ describe("game action affordances", () => {
     expect(canSellDeed("post_roll", player()).ok).toBe(true);
     expect(canSellDeed("debt", player({ unplaced_stations: 1 })).ok).toBe(false);
     expect(canSellDeed("debt", player({ unplaced_stations: 0 })).ok).toBe(true);
+  });
+
+  it("gates rolling to pre_roll on your turn with a token", () => {
+    expect(
+      canRoll("pre_roll", player(), deeds, { myTurn: true, hasToken: true }).ok,
+    ).toBe(true);
+    const postRoll = canRoll("post_roll", player(), deeds, { myTurn: true, hasToken: true });
+    expect(postRoll.ok).toBe(false);
+    expect(postRoll.ok === false && postRoll.reason).toMatch(/start of your turn/i);
+    expect(
+      canRoll("pre_roll", player(), deeds, { myTurn: false, hasToken: true }).ok,
+    ).toBe(false);
+    expect(
+      canRoll("pre_roll", player(), deeds, { myTurn: true, hasToken: false }).ok,
+    ).toBe(false);
+  });
+
+  it("groups owned deeds by player", () => {
+    const rows = deedsGroupedByPlayer(
+      [
+        player(),
+        { ...player({ id: "bea", name: "Bea" }), node_id: "Earth" },
+      ],
+      deeds,
+    );
+    expect(rows).toHaveLength(2);
+    expect(rows[0].nodeIds).toContain("Mars");
+    expect(rows[1].nodeIds).toEqual(["Jupiter_Io"]);
+    const withEmpty = deedsGroupedByPlayer(
+      [player(), { ...player({ id: "cy", name: "Cy" }), node_id: "Earth" }],
+      deeds,
+    );
+    expect(withEmpty).toHaveLength(2);
+    expect(withEmpty[1].nodeIds).toEqual([]);
   });
 
   it("lists place targets and deed helpers", () => {

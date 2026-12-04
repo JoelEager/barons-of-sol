@@ -1,5 +1,5 @@
 import type { DeedRow, PlayerRow } from "./api";
-import { board, nodesById } from "./board";
+import { board, consumesFuel, nodesById } from "./board";
 
 export type Affordance = { ok: true } | { ok: false; reason: string };
 
@@ -153,4 +153,48 @@ export function placedStationCount(
   return Object.values(deeds).filter(
     (held) => held.owner_id === playerId && held.has_station,
   ).length;
+}
+
+export interface RollContext {
+  myTurn: boolean;
+  hasToken: boolean;
+}
+
+export function canRoll(
+  phase: string,
+  player: PlayerRow,
+  deeds: Record<string, DeedRow>,
+  context: RollContext,
+): Affordance {
+  if (!context.hasToken) return { ok: false, reason: "Join this seat to roll" };
+  if (!context.myTurn) return { ok: false, reason: "Not your turn" };
+  if (phase !== "pre_roll") return { ok: false, reason: "Roll only at the start of your turn" };
+  if (player.eliminated) return { ok: false, reason: "You are eliminated" };
+  const node = nodesById().get(player.node_id);
+  if (
+    node &&
+    consumesFuel(node.kind) &&
+    player.fuel < board.rules.minFuelToDepart &&
+    canRefuel(player, deeds).ok
+  ) {
+    return { ok: false, reason: "Refuel before rolling" };
+  }
+  return { ok: true };
+}
+
+export interface PlayerDeedGroup {
+  playerId: string;
+  playerName: string;
+  nodeIds: string[];
+}
+
+export function deedsGroupedByPlayer(
+  players: PlayerRow[],
+  deeds: Record<string, DeedRow>,
+): PlayerDeedGroup[] {
+  return players.map((player) => ({
+    playerId: player.id,
+    playerName: player.name,
+    nodeIds: ownedDeedIds(player.id, deeds),
+  }));
 }

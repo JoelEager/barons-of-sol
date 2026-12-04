@@ -16,6 +16,15 @@
 
   let { events, names }: Props = $props();
 
+  let logRoot: HTMLElement | undefined = $state();
+
+  $effect(() => {
+    const count = events.length;
+    if (!logRoot || count < 1) return;
+    void count;
+    logRoot.scrollTop = logRoot.scrollHeight;
+  });
+
   function label(id: string): string {
     return names[id] ?? id;
   }
@@ -71,7 +80,7 @@
   }
 </script>
 
-<section class="log">
+<section class="log" bind:this={logRoot}>
   <h3>Event log</h3>
   <ol>
     {#each events as event, index (index)}
