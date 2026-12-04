@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { nodeLabel } from "./actions";
   import { shouldScrollToNewEvents } from "./eventLogScroll";
 
   interface GameEvent {
@@ -18,6 +19,7 @@
 
   let { events, names }: Props = $props();
 
+  let previousPlayerNodes: Record<string, string> = {};
   let logRoot: HTMLElement | undefined = $state();
   let previousEventCount = 0;
 
@@ -36,6 +38,10 @@
   }
 
   function describe(event: GameEvent): string {
+    const previousNode = previousPlayerNodes[event.player_id];
+    if (event.kind === "moved" || event.kind === "flare_advance") {
+      previousPlayerNodes[event.player_id] = event.node_id ?? "";
+    }
     const who = label(event.player_id);
     switch (event.kind) {
       case "game_started":
@@ -49,9 +55,28 @@
       case "solar_flare":
         return `${who} rolled doubles ${event.dice?.join(" + ") ?? ""}`.trim();
       case "flare_drawn":
-        return `${who} drew a Solar Flare card`;
+        return `${who} drew Solar Flare: ${event.node_id ?? event.detail ?? "unknown card"}`;
+      case "flare_advance": {
+        const destination = nodeLabel(event.node_id ?? "?");
+        const stayed = previousNode === event.node_id ? "; already there" : "";
+        return `${who} advanced to ${destination}${stayed}; cost ${event.amount ?? 0} Fusion pellets`;
+      }
       case "flare_discover":
         return `${who} discovered ${event.amount ?? 0} Credits`;
+      case "flare_meteor":
+        return event.amount === null || event.amount === undefined
+          ? `${who} could not pay the meteor's fuel cost`
+          : `${who} weathered a meteor; cost ${event.amount} Fusion pellets`;
+      case "flare_fuel_short":
+        return `${who} could not pay the Solar Flare's ${event.amount ?? 0}-pellet cost`;
+      case "flare_lost_deed":
+        return `${who} returned ${nodeLabel(event.node_id ?? "?")} to The Syndicate`;
+      case "flare_won_deed":
+        return `${who} claimed ${nodeLabel(event.node_id ?? "?")} from The Syndicate`;
+      case "flare_stole_deed":
+        return `${who} took ${nodeLabel(event.node_id ?? "?")} from ${label(event.other_id ?? "?")}`;
+      case "flare_no_effect":
+        return `${who}'s Solar Flare had no effect`;
       case "rent_paid":
         return `${who} paid ${event.amount ?? 0} Credits rent to ${label(event.other_id ?? "?")}`;
       case "debt":
@@ -75,8 +100,9 @@
       case "auto_roll":
         return `${who} auto-rolled ${event.dice?.join(" + ") ?? ""}`.trim();
       case "flare_multiplier_stay":
+        return `${who} rolled flare × move ${event.dice?.join(" + ") ?? "?"}; could not move`;
       case "flare_multiplier_choice":
-        return `${who} rolled flare × move ${event.dice?.join(" + ") ?? "?"}`;
+        return `${who} rolled flare × move ${event.dice?.join(" + ") ?? "?"}; choose a landing`;
       case "auto_land":
         return `${who} auto-landed on ${event.node_id ?? "?"}`;
       case "auto_flare_draw":

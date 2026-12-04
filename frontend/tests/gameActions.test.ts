@@ -47,12 +47,13 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
-function renderActionPanel(phase: string): void {
+function renderActionPanel(phase: string, pending?: PublicState["pending"]): void {
   const state: PublicState = {
     phase,
     currentPlayerId: "ada",
     players: [player({ fuel: 11, unplaced_stations: 1 })],
     deeds,
+    pending,
     station_supply: 10,
   };
   rendered = mount(ActionPanel, {
@@ -163,6 +164,13 @@ describe("game action affordances", () => {
     const enabledEndTurn = [...document.querySelectorAll("button")]
       .find((button) => button.textContent === "End turn");
     expect(enabledEndTurn?.disabled).toBe(false);
+  });
+
+  it("shows the offered price on the buy deed button", () => {
+    renderActionPanel("buy", { kind: "buy", node_id: "Mercury", price: 375 });
+    const buyButton = [...document.querySelectorAll("button")]
+      .find((button) => button.textContent?.includes("Buy deed"));
+    expect(buyButton?.textContent).toBe("Buy deed (375 Credits)");
   });
 
   it("groups owned deeds by player", () => {
