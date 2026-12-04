@@ -3,7 +3,8 @@
 import json
 import secrets
 
-from game_actions import ActionError, apply_action, assert_can_act
+from action_request import apply_player_action
+from game_actions import ActionError
 from state_codec import state_from_document, state_to_document, state_to_public
 from state_store import (
     ConflictError,
@@ -113,8 +114,7 @@ def perform_action(table_name, client, game_id, token, expected_version, action,
     if record.version != expected_version:
         raise ConflictError("version mismatch")
     try:
-        assert_can_act(record.state, player_id)
-        new_state = apply_action(record.state, action, args)
+        new_state = apply_player_action(record.state, player_id, action, args)
     except (TurnError, ActionError, ValueError) as exc:
         raise StoreError(str(exc)) from exc
     version = save_state(table_name, client, game_id, expected_version, new_state)

@@ -1,0 +1,326 @@
+<script lang="ts">
+  import type { Pending, PublicState } from "./api";
+  import {
+    canBuyStationTokens,
+    canSellDeed,
+    canSellTokens,
+    nodeLabel,
+    ownedDeedIds,
+    parseStealKey,
+    placeStationTargets,
+    stealKey,
+    stealTargets,
+    unownedDeedIds,
+    type Affordance,
+  } from "./actions";
+
+  interface Props {
+    gameState: PublicState;
+    playerId: string;
+    myTurn: boolean;
+    showDiceInputs: boolean;
+    dieA: number;
+    dieB: number;
+    pickDice: () => [number, number];
+    act: (action: string, args?: Record<string, unknown>) => void | Promise<void>;
+  }
+
+  let {
+    gameState,
+    playerId,
+    myTurn,
+    showDiceInputs,
+    dieA = $bindable(),
+    dieB = $bindable(),
+    pickDice,
+    act,
+  }: Props = $props();
+
+  let destination = $state("");
+  let placeNode = $state("");
+  let sellDeedNode = $state("");
+  let flareLoseNode = $state("");
+  let flareWinNode = $state("");
+  let stealPick = $state("");
+
+  const pending = $derived((gameState.pending ?? null) as Pending | null);
+  const me = $derived(gameState.players.find((p) => p.id === playerId) ?? null);
+  const supply = $derived(gameState.station_supply ?? 0);
+
+  const chooseDestinations = $derived(
+    pending?.kind === "choose_move" && Array.isArray(pending.destinations)
+      ? (pending.destinations as string[])
+      : [],
+  );
+
+  const buyTokens = $derived(
+    me ? canBuyStationTokens(me, supply) : ({ ok: false, reason: "—" } as Affordance),
+  );
+  const sellTokensRule = $derived(
+    me ? canSellTokens(gameState.phase, me) : ({ ok: false, reason: "—" } as Affordance),
+  );
+  const sellDeedRule = $derived(
+    me ? canSellDeed(gameState.phase, me) : ({ ok: false, reason: "—" } as Affordance),
+  );
+
+  const placeTargets = $derived(
+    me && myTurn ? placeStationTargets(playerId, gameState.deeds) : [],
+  );
+  const myDeeds = $derived(ownedDeedIds(playerId, gameState.deeds));
+  const stealList = $derived(stealTargets(playerId, gameState.deeds));
+  const claimable = $derived(unownedDeedIds(gameState.deeds));
+
+  function disabledHint(rule: Affordance): string | undefined {
+    return rule.ok ? undefined : rule.reason;
+  }
+</script>
+
+{#if !myTurn}
+  <p>Waiting for {gameState.currentPlayerId}.</p>
+{:else if gameState.phase === "pre_roll" || gameState.phase === "post_roll"}
+  <div class="row">
+    {#if showDiceInputs}
+      <label>Die <input type="number" min="1" max="6" bind:value={dieA} /></label>
+      <label>Die <input type="number" min="1" max="6" bind:value={dieB} /></label>
+    {/if}
+    <button
+      type="button"
+      onclick={() => {
+        void act("roll", { dice: pickDice() });
+      }}>Roll</button>
+    <button type="button" onclick={() => act("end_turn")}>End turn</button>
+  </div>
+  <div class="sub"></div>
+  <div class="row">
+    <button type="button" onclick={() => act("refuel", { pellets: 1 })}>Buy 1 pellet</button>
+    <button
+      type="button"
+      disabled={!buyTokens.ok}
+      title={disabledHint(buyTokens)}
+      onclick={() => act("buy_stations", { count: 1 })}
+    >Buy station token</button>
+    {#if !buyTokens.ok}<span class="hint">{buyTokens.reason}</span>{/if}
+  </div>
+  <div class="row">
+    <button
+      type="button"
+      disabled={!sellTokensRule.ok}
+      title={disabledHint(sellTokensRule)}
+      onclick={() => act("sell_tokens", { count: 1 })}
+    >Sell 1 token</button>
+    {#if !sellTokensRule.ok && me && me.unplaced_stations > 0}<span class="hint">{sellTokensRule.reason}</span>{/if}
+  </div>
+  {#if me && me.unplaced_stations >= 1}
+    <div class="sub"></div>
+    <p class="label">Place a fuel station (remote):</p>
+    <div class="row">
+      <select bind:value={placeNode}>
+        <option value="">Pick planet/moon</option>
+        {#each placeTargets as nodeId}
+          <option value={nodeId}>{nodeLabel(nodeId)}</option>
+        {/each}
+      </select>
+      <button
+        type="button"
+        disabled={!placeNode}
+        onclick={() => act("place_station", { node_id: placeNode })}
+      >Place station</button>
+    </div>
+    {#if placeTargets.length === 0}
+      <p class="hint">No owned bodies without a station.</p>
+    {/if}
+  {/if}
+  {#if myDeeds.length > 0}
+    <div class="sub"></div>
+    <p class="label">Sell a deed to The Syndicate:</p>
+    <div class="row">
+      <select bind:value={sellDeedNode}>
+        <option value="">Pick deed</option>
+        {#each myDeeds as nodeId}
+          <option value={nodeId}>{nodeLabel(nodeId)}</option>
+        {/each}
+      </select>
+      <button
+        type="button"
+        disabled={!sellDeedNode || !sellDeedRule.ok}
+        title={disabledHint(sellDeedRule)}
+        onclick={() => act("sell_deed", { node_id: sellDeedNode })}
+      >Sell deed</button>
+    </div>
+  {/if}
+{:else if gameState.phase === "choose_move"}
+  <div class="row">
+    <select bind:value={destination}>
+      <option value="">Pick landing</option>
+      {#each chooseDestinations as dest}
+        <option value={dest}>{nodeLabel(dest)}</option>
+      {/each}
+    </select>
+    <button
+      type="button"
+      disabled={!destination}
+      onclick={() => act("choose_destination", { destination_id: destination })}
+    >Land</button>
+  </div>
+{:else if gameState.phase === "buy"}
+  <div class="row">
+    <button type="button" onclick={() => act("buy_deed")}>Buy deed</button>
+    <button type="button" onclick={() => act("decline_buy")}>Decline</button>
+  </div>
+{:else if gameState.phase === "takeover"}
+  {#if pending?.kind === "takeover"}
+    <p>
+      Takeover offer: {nodeLabel(pending.node_id as string)} for {(pending.price as number) ?? 0} Credits
+      from {pending.owner_id as string} (instead of rent).
+    </p>
+    <div class="row">
+      <button type="button" onclick={() => act("accept_takeover")}>Accept takeover</button>
+      <button type="button" onclick={() => act("decline_takeover")}>Decline (pay rent)</button>
+    </div>
+  {/if}
+{:else if gameState.phase === "debt"}
+  {#if pending?.kind === "debt"}
+    <p>
+      Debt: {(pending.amount as number) ?? 0} Credits to {pending.creditor_id as string}
+      after landing on {nodeLabel((pending.node_id as string) ?? "")}.
+    </p>
+  {/if}
+  <div class="row">
+    <button
+      type="button"
+      disabled={!sellTokensRule.ok}
+      title={disabledHint(sellTokensRule)}
+      onclick={() => act("sell_tokens", { count: 1 })}
+    >Sell 1 token to Syndicate</button>
+    {#if me && me.unplaced_stations > 0}
+      <span class="hint">Sell unplaced tokens before deeds.</span>
+    {/if}
+  </div>
+  {#if myDeeds.length > 0}
+    <div class="sub"></div>
+    <div class="row">
+      <select bind:value={sellDeedNode}>
+        <option value="">Pick deed to sell</option>
+        {#each myDeeds as nodeId}
+          <option value={nodeId}>{nodeLabel(nodeId)}</option>
+        {/each}
+      </select>
+      <button
+        type="button"
+        disabled={!sellDeedNode || !sellDeedRule.ok}
+        title={disabledHint(sellDeedRule)}
+        onclick={() => act("sell_deed", { node_id: sellDeedNode })}
+      >Sell deed</button>
+    </div>
+  {/if}
+  <div class="row">
+    <button type="button" onclick={() => act("declare_bankruptcy")}>Declare bankruptcy</button>
+  </div>
+{:else if gameState.phase === "stranded"}
+  <p>Ship stranded — remove from play.</p>
+  <button type="button" onclick={() => act("resolve_stranded")}>Resolve stranding</button>
+{:else if gameState.phase === "solar_flare"}
+  <button type="button" onclick={() => act("play_solar_flare")}>Draw Solar Flare</button>
+{:else if gameState.phase === "flare_multiplier"}
+  <div class="row">
+    {#if showDiceInputs}
+      <label>Die <input type="number" min="1" max="6" bind:value={dieA} /></label>
+      <label>Die <input type="number" min="1" max="6" bind:value={dieB} /></label>
+    {/if}
+    <button
+      type="button"
+      onclick={() => {
+        void act("complete_flare_multiplier", { dice: pickDice() });
+      }}>Roll × move</button>
+  </div>
+{:else if gameState.phase === "choose_flare_lose"}
+  <p>Return one of your deeds to The Syndicate.</p>
+  <div class="row">
+    <select bind:value={flareLoseNode}>
+      <option value="">Pick deed</option>
+      {#each myDeeds as nodeId}
+        <option value={nodeId}>{nodeLabel(nodeId)}</option>
+      {/each}
+    </select>
+    <button
+      type="button"
+      disabled={!flareLoseNode}
+      onclick={() => act("flare_return_deed", { node_id: flareLoseNode })}
+    >Return deed</button>
+  </div>
+{:else if gameState.phase === "choose_flare_win"}
+  <p>Claim an unowned deed for free.</p>
+  <div class="row">
+    <select bind:value={flareWinNode}>
+      <option value="">Pick deed</option>
+      {#each claimable as nodeId}
+        <option value={nodeId}>{nodeLabel(nodeId)}</option>
+      {/each}
+    </select>
+    <button
+      type="button"
+      disabled={!flareWinNode}
+      onclick={() => act("flare_claim_deed", { node_id: flareWinNode })}
+    >Claim deed</button>
+  </div>
+{:else if gameState.phase === "choose_flare_steal"}
+  <p>Steal a deed from another player.</p>
+  <div class="row">
+    <select bind:value={stealPick}>
+      <option value="">Pick victim / deed</option>
+      {#each stealList as row}
+        <option value={stealKey(row)}>{row.victimId} — {nodeLabel(row.nodeId)}</option>
+      {/each}
+    </select>
+    <button
+      type="button"
+      disabled={!stealPick}
+      onclick={() => {
+        const target = parseStealKey(stealPick);
+        if (target) {
+          void act("flare_steal_deed", {
+            victim_id: target.victimId,
+            node_id: target.nodeId,
+          });
+        }
+      }}>Steal deed</button>
+  </div>
+{:else if gameState.phase === "game_over"}
+  <p>Game over.</p>
+{:else}
+  <p>Phase <code>{gameState.phase}</code> — no actions mapped.</p>
+{/if}
+
+<style>
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    align-items: end;
+    margin-top: 0.5rem;
+  }
+  .sub {
+    margin-top: 0.75rem;
+  }
+  .label {
+    margin: 0.5rem 0 0;
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+  .hint {
+    font-size: 0.8rem;
+    color: #667085;
+    max-width: 14rem;
+  }
+  label {
+    display: flex;
+    flex-direction: column;
+    font-size: 0.85rem;
+    gap: 0.15rem;
+  }
+  select,
+  button {
+    font: inherit;
+    padding: 0.35rem 0.5rem;
+  }
+</style>

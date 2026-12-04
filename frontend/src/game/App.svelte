@@ -1,7 +1,9 @@
 <script lang="ts">
   import { onDestroy, onMount } from "svelte";
+  import ActionPanel from "./ActionPanel.svelte";
   import BoardMap from "./BoardMap.svelte";
   import EventLog from "./EventLog.svelte";
+  import { placedStationCount } from "./actions";
   import {
     createGame,
     fetchConfig,
@@ -9,7 +11,6 @@
     joinGame,
     sendAction,
     type GameSnapshot,
-    type Pending,
   } from "./api";
 
   const STORAGE_KEY = "barons-of-sol-session";
@@ -25,7 +26,6 @@
   let busy = $state(false);
   let dieA = $state(1);
   let dieB = $state(1);
-  let destination = $state("");
   let hostCount = $state(2);
   let devDiceAvailable = $state(false);
   let diceOverride = $state(false);
@@ -165,6 +165,10 @@
     }
   }
 
+  async function setAutoRoll(enabled: boolean) {
+    await act("set_auto_roll", { enabled });
+  }
+
   async function act(action: string, args?: Record<string, unknown>) {
     if (!snapshot || !token) return;
     busy = true;
@@ -185,15 +189,15 @@
       snapshot?.state.phase !== "game_over",
   );
 
-  const pending = $derived((snapshot?.state.pending ?? null) as Pending | null);
+  const showDiceInputs = $derived(devDiceAvailable && diceOverride);
 
-  const chooseDestinations = $derived(
-    pending?.kind === "choose_move" && Array.isArray(pending.destinations)
-      ? (pending.destinations as string[])
-      : [],
+  const myPlayer = $derived(
+    snapshot?.state.players.find((p) => p.id === playerId) ?? null,
   );
 
-  const showDiceInputs = $derived(devDiceAvailable && diceOverride);
+  const myPlacedStations = $derived(
+    snapshot ? placedStationCount(playerId, snapshot.state.deeds) : 0,
+  );
 
   onMount(() => {
     loadSession();
@@ -268,6 +272,19 @@
         Dev dice override (local play only)
       </label>
     {/if}
+    {#if snapshot && token && myPlayer && !myPlayer.eliminated}
+      <label class="inline">
+        <input
+          type="checkbox"
+          checked={myPlayer.auto_roll ?? false}
+          disabled={busy}
+          onchange={(event) => {
+            void setAutoRoll((event.currentTarget as HTMLInputElement).checked);
+          }}
+        />
+        Auto-roll my dice (server-side; skips optional buys and sells)
+      </label>
+    {/if}
     {#if snapshot}
       <p class="meta">
         Version {snapshot.version} · phase <code>{snapshot.state.phase}</code> · turn{" "}
@@ -278,75 +295,30 @@
     {#if error}<p class="error">{error}</p>{/if}
   </section>
 
+  {#if snapshot && myPlayer}
+    <section class="panel stats">
+      <h2>Your holdings</h2>
+      <p class="meta">
+        <strong>{myPlayer.name}</strong>: {myPlayer.credits} Credits · {myPlayer.fuel} pellets ·
+        {myPlayer.unplaced_stations} unplaced token{myPlayer.unplaced_stations === 1 ? "" : "s"} ·
+        {myPlacedStations} placed station{myPlacedStations === 1 ? "" : "s"}
+      </p>
+    </section>
+  {/if}
+
   {#if snapshot && snapshot.state.phase !== "game_over"}
-    <section class="panel">
+  <section class="panel">
       <h2>Your turn</h2>
-      {#if !myTurn}
-        <p>Waiting for {snapshot.state.currentPlayerId}.</p>
-      {:else if snapshot.state.phase === "pre_roll" || snapshot.state.phase === "post_roll"}
-        <div class="row">
-          {#if showDiceInputs}
-            <label>Die <input type="number" min="1" max="6" bind:value={dieA} /></label>
-            <label>Die <input type="number" min="1" max="6" bind:value={dieB} /></label>
-          {/if}
-          <button
-            type="button"
-            onclick={() => {
-              const dice = pickDice();
-              void act("roll", { dice });
-            }}
-          >Roll</button>
-          <button type="button" onclick={() => act("end_turn")}>End turn</button>
-        </div>
-        <div class="row">
-          <button type="button" onclick={() => act("refuel", { pellets: 1 })}>Buy 1 pellet</button>
-          <button type="button" onclick={() => act("buy_stations", { count: 1 })}>Buy station token</button>
-        </div>
-      {:else if snapshot.state.phase === "choose_move"}
-        <div class="row">
-          <select bind:value={destination}>
-            <option value="">Pick landing</option>
-            {#each chooseDestinations as dest}
-              <option value={dest}>{dest}</option>
-            {/each}
-          </select>
-          <button type="button" disabled={!destination} onclick={() => act("choose_destination", { destination_id: destination })}>
-            Land
-          </button>
-        </div>
-      {:else if snapshot.state.phase === "buy"}
-        <div class="row">
-          <button type="button" onclick={() => act("buy_deed")}>Buy deed</button>
-          <button type="button" onclick={() => act("decline_buy")}>Decline</button>
-        </div>
-      {:else if snapshot.state.phase === "debt"}
-        <p>Debt: {(pending?.amount as number) ?? 0} Credits to {(pending?.creditor_id as string) ?? "?"}.</p>
-        <div class="row">
-          <button type="button" onclick={() => act("sell_tokens", { count: 1 })}>Sell token</button>
-          <button type="button" onclick={() => act("declare_bankruptcy")}>Bankruptcy</button>
-        </div>
-      {:else if snapshot.state.phase === "stranded"}
-        <p>Ship stranded — remove from play.</p>
-        <button type="button" onclick={() => act("resolve_stranded")}>Resolve stranding</button>
-      {:else if snapshot.state.phase === "solar_flare"}
-        <button type="button" onclick={() => act("play_solar_flare")}>Draw Solar Flare</button>
-      {:else if snapshot.state.phase === "flare_multiplier"}
-        <div class="row">
-          {#if showDiceInputs}
-            <label>Die <input type="number" min="1" max="6" bind:value={dieA} /></label>
-            <label>Die <input type="number" min="1" max="6" bind:value={dieB} /></label>
-          {/if}
-          <button
-            type="button"
-            onclick={() => {
-              const dice = pickDice();
-              void act("complete_flare_multiplier", { dice });
-            }}
-          >Roll × move</button>
-        </div>
-      {:else}
-        <p>Phase <code>{snapshot.state.phase}</code>.</p>
-      {/if}
+      <ActionPanel
+        gameState={snapshot.state}
+        {playerId}
+        {myTurn}
+        {showDiceInputs}
+        bind:dieA
+        bind:dieB
+        {pickDice}
+        {act}
+      />
     </section>
   {/if}
 
