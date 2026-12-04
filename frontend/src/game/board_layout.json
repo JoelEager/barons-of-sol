@@ -1,0 +1,460 @@
+{
+ "source": "node coordinates from the GPL fan implementation view_1985.xml; layout only",
+ "nodes": [
+  {
+   "id": "Earth",
+   "x": 708,
+   "y": 860
+  },
+  {
+   "id": "Well_Earth_1",
+   "x": 716,
+   "y": 778
+  },
+  {
+   "id": "Earth_Moon",
+   "x": 731,
+   "y": 731
+  },
+  {
+   "id": "Dock_Solar",
+   "x": 747,
+   "y": 672
+  },
+  {
+   "id": "Mercury",
+   "x": 787,
+   "y": 610
+  },
+  {
+   "id": "Station_1",
+   "x": 824,
+   "y": 549
+  },
+  {
+   "id": "Space_Earth_Jupiter_1",
+   "x": 859,
+   "y": 511
+  },
+  {
+   "id": "Space_Earth_Jupiter_2",
+   "x": 911,
+   "y": 474
+  },
+  {
+   "id": "Jupiter_Io",
+   "x": 989,
+   "y": 449
+  },
+  {
+   "id": "Dock_Jupiter",
+   "x": 1077,
+   "y": 426
+  },
+  {
+   "id": "Space_Jupiter_1",
+   "x": 1138,
+   "y": 391
+  },
+  {
+   "id": "Jupiter_Elara",
+   "x": 1184,
+   "y": 339
+  },
+  {
+   "id": "Jupiter_Callisto",
+   "x": 1201,
+   "y": 251
+  },
+  {
+   "id": "Station_2",
+   "x": 1170,
+   "y": 169
+  },
+  {
+   "id": "Jupiter_Thebe",
+   "x": 1104,
+   "y": 106
+  },
+  {
+   "id": "Space_Jupiter_2",
+   "x": 1028,
+   "y": 76
+  },
+  {
+   "id": "Jupiter_Metis",
+   "x": 944,
+   "y": 70
+  },
+  {
+   "id": "Jupiter_Ganymede",
+   "x": 836,
+   "y": 97
+  },
+  {
+   "id": "Lab_Jupiter",
+   "x": 749,
+   "y": 168
+  },
+  {
+   "id": "Jupiter_Himalia",
+   "x": 720,
+   "y": 233
+  },
+  {
+   "id": "Jupiter_Europa",
+   "x": 725,
+   "y": 315
+  },
+  {
+   "id": "Jupiter_Amalthea",
+   "x": 785,
+   "y": 401
+  },
+  {
+   "id": "Jupiter_Adrastea",
+   "x": 873,
+   "y": 440
+  },
+  {
+   "id": "Jupiter_Sinope",
+   "x": 750,
+   "y": 110
+  },
+  {
+   "id": "Well_Jupiter_1",
+   "x": 690,
+   "y": 110
+  },
+  {
+   "id": "Well_Jupiter_2",
+   "x": 636,
+   "y": 99
+  },
+  {
+   "id": "Well_Jupiter_3",
+   "x": 585,
+   "y": 82
+  },
+  {
+   "id": "Well_Jupiter_4",
+   "x": 531,
+   "y": 59
+  },
+  {
+   "id": "Station_3",
+   "x": 469,
+   "y": 59
+  },
+  {
+   "id": "Space_Jupiter_Uranus_1",
+   "x": 417,
+   "y": 90
+  },
+  {
+   "id": "Uranus_Miranda",
+   "x": 409,
+   "y": 161
+  },
+  {
+   "id": "Dock_Uranus",
+   "x": 424,
+   "y": 237
+  },
+  {
+   "id": "Uranus_Umbriel",
+   "x": 409,
+   "y": 330
+  },
+  {
+   "id": "Uranus_Oberon",
+   "x": 328,
+   "y": 392
+  },
+  {
+   "id": "Uranus_Puck",
+   "x": 256,
+   "y": 362
+  },
+  {
+   "id": "Lab_Uranus",
+   "x": 219,
+   "y": 302
+  },
+  {
+   "id": "Space_Uranus_1",
+   "x": 203,
+   "y": 241
+  },
+  {
+   "id": "Uranus_Ariel",
+   "x": 196,
+   "y": 158
+  },
+  {
+   "id": "Station_4",
+   "x": 231,
+   "y": 64
+  },
+  {
+   "id": "Uranus_Titania",
+   "x": 368,
+   "y": 66
+  },
+  {
+   "id": "Well_Uranus_1",
+   "x": 175,
+   "y": 97
+  },
+  {
+   "id": "Well_Uranus_2",
+   "x": 124,
+   "y": 71
+  },
+  {
+   "id": "Well_Uranus_3",
+   "x": 81,
+   "y": 119
+  },
+  {
+   "id": "Pluto",
+   "x": 64,
+   "y": 192
+  },
+  {
+   "id": "Pluto_Charon",
+   "x": 57,
+   "y": 262
+  },
+  {
+   "id": "Space_Pluto_Mars_1",
+   "x": 58,
+   "y": 329
+  },
+  {
+   "id": "Station_5",
+   "x": 67,
+   "y": 387
+  },
+  {
+   "id": "Space_Pluto_Mars_2",
+   "x": 86,
+   "y": 448
+  },
+  {
+   "id": "Space_Pluto_Mars_3",
+   "x": 134,
+   "y": 495
+  },
+  {
+   "id": "Mars_Phobos",
+   "x": 208,
+   "y": 496
+  },
+  {
+   "id": "Mars",
+   "x": 304,
+   "y": 512
+  },
+  {
+   "id": "Mars_Deimos",
+   "x": 364,
+   "y": 586
+  },
+  {
+   "id": "Space_Mars_Venus_1",
+   "x": 390,
+   "y": 636
+  },
+  {
+   "id": "Lab_Venus",
+   "x": 411,
+   "y": 693
+  },
+  {
+   "id": "Venus",
+   "x": 471,
+   "y": 778
+  },
+  {
+   "id": "Well_Venus_1",
+   "x": 524,
+   "y": 871
+  },
+  {
+   "id": "Saturn_Phoebe",
+   "x": 510,
+   "y": 944
+  },
+  {
+   "id": "Saturn_Mimas",
+   "x": 412,
+   "y": 954
+  },
+  {
+   "id": "Dock_Saturn",
+   "x": 331,
+   "y": 921
+  },
+  {
+   "id": "Saturn_Dione",
+   "x": 242,
+   "y": 898
+  },
+  {
+   "id": "Space_Saturn_1",
+   "x": 149,
+   "y": 893
+  },
+  {
+   "id": "Saturn_Iapetus",
+   "x": 76,
+   "y": 945
+  },
+  {
+   "id": "Saturn_Rhea",
+   "x": 82,
+   "y": 1032
+  },
+  {
+   "id": "Saturn_Tethys",
+   "x": 136,
+   "y": 1098
+  },
+  {
+   "id": "Station_6",
+   "x": 208,
+   "y": 1156
+  },
+  {
+   "id": "Saturn_Janus",
+   "x": 288,
+   "y": 1190
+  },
+  {
+   "id": "Saturn_Enceladus",
+   "x": 381,
+   "y": 1218
+  },
+  {
+   "id": "Lab_Saturn",
+   "x": 486,
+   "y": 1218
+  },
+  {
+   "id": "Saturn_Hyperion",
+   "x": 564,
+   "y": 1180
+  },
+  {
+   "id": "Saturn_Titan",
+   "x": 561,
+   "y": 1091
+  },
+  {
+   "id": "Station_7",
+   "x": 505,
+   "y": 1014
+  },
+  {
+   "id": "Well_Saturn_1",
+   "x": 597,
+   "y": 1139
+  },
+  {
+   "id": "Well_Saturn_2",
+   "x": 641,
+   "y": 1097
+  },
+  {
+   "id": "Well_Saturn_3",
+   "x": 694,
+   "y": 1069
+  },
+  {
+   "id": "Well_Saturn_4",
+   "x": 751,
+   "y": 1055
+  },
+  {
+   "id": "Station_8",
+   "x": 814,
+   "y": 1062
+  },
+  {
+   "id": "Space_Saturn_Neptune_1",
+   "x": 868,
+   "y": 1080
+  },
+  {
+   "id": "Neptune_Nereid",
+   "x": 936,
+   "y": 1129
+  },
+  {
+   "id": "Space_Neptune_1",
+   "x": 1017,
+   "y": 1186
+  },
+  {
+   "id": "Dock_Neptune",
+   "x": 1108,
+   "y": 1184
+  },
+  {
+   "id": "Space_Neptune_2",
+   "x": 1181,
+   "y": 1131
+  },
+  {
+   "id": "Lab_Neptune",
+   "x": 1208,
+   "y": 1061
+  },
+  {
+   "id": "Space_Neptune_3",
+   "x": 1194,
+   "y": 977
+  },
+  {
+   "id": "Neptune_Triton",
+   "x": 1133,
+   "y": 914
+  },
+  {
+   "id": "Station_9",
+   "x": 1020,
+   "y": 904
+  },
+  {
+   "id": "Space_Neptune_4",
+   "x": 952,
+   "y": 940
+  },
+  {
+   "id": "Space_Neptune_5",
+   "x": 909,
+   "y": 1032
+  },
+  {
+   "id": "Well_Neptune_1",
+   "x": 879,
+   "y": 976
+  },
+  {
+   "id": "Well_Neptune_2",
+   "x": 826,
+   "y": 993
+  },
+  {
+   "id": "Well_Neptune_3",
+   "x": 775,
+   "y": 992
+  },
+  {
+   "id": "Lab_Earth",
+   "x": 722,
+   "y": 958
+  }
+ ]
+}

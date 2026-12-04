@@ -3,7 +3,7 @@
   import ActionPanel from "./ActionPanel.svelte";
   import BoardMap from "./BoardMap.svelte";
   import EventLog from "./EventLog.svelte";
-  import { placedStationCount } from "./actions";
+  import PlayersPanel from "./PlayersPanel.svelte";
   import { loadSession, saveSession } from "./session";
   import {
     createGame,
@@ -51,6 +51,15 @@
     if (snapshot?.state.phase !== "game_over" || !snapshot?.state.players) return null;
     const alive = snapshot.state.players.filter((p) => !p.eliminated);
     return alive.length === 1 ? alive[0] : null;
+  });
+
+  const landingChoices = $derived.by(() => {
+    if (!snapshot || snapshot.state.phase !== "choose_move") return [];
+    const pending = snapshot.state.pending;
+    if (pending?.kind === "choose_move" && Array.isArray(pending.destinations)) {
+      return pending.destinations as string[];
+    }
+    return [];
   });
 
   function restoreSession() {
@@ -201,20 +210,24 @@
     }
   }
 
+  function pickLanding(nodeId: string) {
+    void act("choose_destination", { destination_id: nodeId });
+  }
+
   const myTurn = $derived(
     snapshot?.state.currentPlayerId === playerId &&
       !busy &&
       snapshot?.state.phase !== "game_over",
   );
 
+  const canPickOnBoard = $derived(
+    Boolean(token && myTurn && snapshot?.state.phase === "choose_move" && landingChoices.length > 0),
+  );
+
   const showDiceInputs = $derived(devDiceAvailable && diceOverride);
 
   const myPlayer = $derived(
     snapshot?.state.players.find((p) => p.id === playerId) ?? null,
-  );
-
-  const myPlacedStations = $derived(
-    snapshot ? placedStationCount(playerId, snapshot.state.deeds) : 0,
   );
 
   onMount(() => {
@@ -244,154 +257,184 @@
     </section>
   {/if}
 
-  <section class="panel">
-    <h2>Lobby</h2>
-    <div class="row">
-      <label>
-        Players
-        <select bind:value={hostCount}>
-          <option value={2}>2</option>
-          <option value={3}>3</option>
-          <option value={4}>4</option>
-        </select>
-      </label>
-      <button type="button" disabled={busy} onclick={hostGame}>Host new game</button>
-    </div>
-    <div class="row">
-      <label>
-        Game code
-        <input bind:value={gameId} autocomplete="off" />
-      </label>
-      <label>
-        Seat
-        <select
-          value={playerId}
-          onchange={(event) => changeSeat(event.currentTarget.value)}
-        >
-          {#each ALL_SEATS as seat}
-            <option value={seat}>{seat}</option>
-          {/each}
-        </select>
-      </label>
-      <button type="button" disabled={busy || !gameId} onclick={resumeGame}>Join / resume</button>
-    </div>
-    {#if gameId}
-      <div class="invite">
-        <p class="meta">Share this link so another seat can join in a new tab:</p>
-        <code class="link">{joinUrl || gameId}</code>
-        <button type="button" class="small" onclick={copyJoinLink}>Copy join link</button>
-        {#if copyHint}<p class="hint">{copyHint}</p>{/if}
+  {#if !snapshot}
+    <section class="panel lobby">
+      <h2>Start or join</h2>
+      <div class="row">
+        <label>
+          Players
+          <select bind:value={hostCount}>
+            <option value={2}>2</option>
+            <option value={3}>3</option>
+            <option value={4}>4</option>
+          </select>
+        </label>
+        <button type="button" disabled={busy} onclick={hostGame}>Host new game</button>
       </div>
-    {/if}
-    {#if devDiceAvailable}
-      <label class="inline">
-        <input
-          type="checkbox"
-          checked={diceOverride}
-          onchange={(event) => setDiceOverride((event.currentTarget as HTMLInputElement).checked)}
-        />
-        Dev dice override (local play only)
-      </label>
-    {/if}
-    {#if snapshot && myPlayer && !myPlayer.eliminated}
-      <label class="inline">
-        <input
-          type="checkbox"
-          checked={myPlayer.auto_roll ?? false}
-          disabled={busy}
-          onchange={(event) => {
-            void setAutoRoll((event.currentTarget as HTMLInputElement).checked);
-          }}
-        />
-        Auto-roll my dice (pauses for refueling and other decisions)
-      </label>
-    {/if}
-    {#if snapshot}
-      <p class="meta">
-        Version {snapshot.version} · phase <code>{snapshot.state.phase}</code> · turn{" "}
-        <strong>{snapshot.state.currentPlayerId}</strong>
-        {#if myTurn}(your move){/if}
-      </p>
-      {#if !token}
-        <p class="hint">Join as {playerId} to take actions for this seat.</p>
-      {/if}
-    {/if}
-    {#if error}<p class="error">{error}</p>{/if}
-  </section>
-
-  {#if snapshot && myPlayer}
-    <section class="panel stats">
-      <h2>Your holdings</h2>
-      <p class="meta">
-        <strong>{myPlayer.name}</strong>: {myPlayer.credits} Credits · {myPlayer.fuel} pellets ·
-        {myPlayer.unplaced_stations} unplaced token{myPlayer.unplaced_stations === 1 ? "" : "s"} ·
-        {myPlacedStations} placed station{myPlacedStations === 1 ? "" : "s"}
-      </p>
+      <div class="row">
+        <label>
+          Game code
+          <input bind:value={gameId} autocomplete="off" />
+        </label>
+        <label>
+          Seat
+          <select
+            value={playerId}
+            onchange={(event) => changeSeat(event.currentTarget.value)}
+          >
+            {#each ALL_SEATS as seat}
+              <option value={seat}>{seat}</option>
+            {/each}
+          </select>
+        </label>
+        <button type="button" disabled={busy || !gameId} onclick={resumeGame}>Join / resume</button>
+      </div>
+      {#if error}<p class="error">{error}</p>{/if}
     </section>
-  {/if}
+  {:else}
+    <div class="game-shell">
+      <div class="board-column">
+        <BoardMap
+          players={snapshot.state.players}
+          deeds={snapshot.state.deeds}
+          landingChoices={landingChoices}
+          canPickLanding={canPickOnBoard}
+          onPickLanding={pickLanding}
+        />
+      </div>
+      <aside class="side-panel">
+        <div class="panel compact">
+          <p class="meta">
+            Game <code>{gameId}</code> · v{snapshot.version} · phase <code>{snapshot.state.phase}</code>
+          </p>
+          <code class="link">{joinUrl || gameId}</code>
+          <button type="button" class="small linkish" onclick={copyJoinLink}>Copy join link</button>
+          {#if copyHint}<p class="hint">{copyHint}</p>{/if}
+          {#if !token}
+            <p class="warn">Join as {playerId} to take actions for this seat.</p>
+          {/if}
+        </div>
 
-  {#if snapshot && snapshot.state.phase !== "game_over"}
-  <section class="panel">
-      <h2>Your turn</h2>
-      <ActionPanel
-        gameState={snapshot.state}
-        {playerId}
-        {myTurn}
-        {showDiceInputs}
-        bind:dieA
-        bind:dieB
-        {pickDice}
-        {act}
-      />
-    </section>
-  {/if}
+        <PlayersPanel state={snapshot.state} viewerId={playerId} />
 
-  {#if snapshot}
-    <EventLog events={snapshot.state.log ?? []} names={nameMap} />
-    <BoardMap players={snapshot.state.players} deeds={snapshot.state.deeds} />
+        {#if devDiceAvailable}
+          <div class="panel compact toggles">
+            <label class="inline">
+              <input
+                type="checkbox"
+                checked={diceOverride}
+                onchange={(event) => setDiceOverride((event.currentTarget as HTMLInputElement).checked)}
+              />
+              Dev dice override (local only)
+            </label>
+          </div>
+        {/if}
+        {#if token && myPlayer && !myPlayer.eliminated}
+          <div class="panel compact toggles">
+            <label class="inline">
+              <input
+                type="checkbox"
+                checked={myPlayer.auto_roll ?? false}
+                disabled={busy}
+                onchange={(event) => {
+                  void setAutoRoll((event.currentTarget as HTMLInputElement).checked);
+                }}
+              />
+              Auto-roll my dice (pauses for refueling and other decisions)
+            </label>
+          </div>
+        {/if}
+
+        {#if snapshot.state.phase !== "game_over"}
+          <section class="panel actions">
+            <h2>Actions</h2>
+            <p class="meta turn-line">
+              Turn: <strong>{snapshot.state.currentPlayerId}</strong>
+              {#if myTurn}(your move){/if}
+            </p>
+            <ActionPanel
+              gameState={snapshot.state}
+              {playerId}
+              {myTurn}
+              {showDiceInputs}
+              bind:dieA
+              bind:dieB
+              {pickDice}
+              {act}
+            />
+          </section>
+        {/if}
+
+        <EventLog events={snapshot.state.log ?? []} names={nameMap} />
+        {#if error}<p class="error">{error}</p>{/if}
+      </aside>
+    </div>
   {/if}
 </main>
 
 <style>
   main {
     font-family: system-ui, sans-serif;
-    max-width: 52rem;
+    max-width: 120rem;
     margin: 0 auto;
-    padding: 1rem 1.25rem 3rem;
+    padding: 0.75rem 1rem 2rem;
     color: #101828;
   }
+  .hero {
+    margin-bottom: 0.75rem;
+  }
   .hero h1 {
-    margin-bottom: 0.25rem;
+    margin-bottom: 0.15rem;
+    font-size: 1.35rem;
+  }
+  .hero p {
+    margin: 0;
+    font-size: 0.85rem;
+    color: #475467;
+  }
+  .game-shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(17rem, 22rem);
+    gap: 1rem;
+    align-items: start;
+  }
+  @media (max-width: 900px) {
+    .game-shell {
+      grid-template-columns: 1fr;
+    }
+  }
+  .board-column {
+    min-width: 0;
+  }
+  .side-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    max-height: calc(100vh - 5rem);
+    overflow: auto;
   }
   .panel {
-    margin: 1.25rem 0;
-    padding: 1rem;
+    padding: 0.75rem;
     border: 1px solid #d0d5dd;
     border-radius: 0.75rem;
     background: #f9fafb;
   }
+  .panel.compact {
+    padding: 0.5rem 0.65rem;
+  }
+  .panel.actions h2 {
+    margin: 0 0 0.35rem;
+    font-size: 1rem;
+  }
+  .lobby h2 {
+    margin-top: 0;
+  }
   .game-over {
-    margin: 1rem 0;
-    padding: 1rem 1.25rem;
+    margin: 0.75rem 0;
+    padding: 0.75rem 1rem;
     border-radius: 0.75rem;
     background: #ecfdf3;
     border: 1px solid #12b76a;
-  }
-  .invite {
-    margin-top: 0.75rem;
-  }
-  .link {
-    display: block;
-    word-break: break-all;
-    font-size: 0.8rem;
-    margin: 0.35rem 0;
-    padding: 0.35rem;
-    background: #fff;
-    border-radius: 0.35rem;
-  }
-  .hint {
-    font-size: 0.8rem;
-    color: #027a48;
   }
   .row {
     display: flex;
@@ -410,7 +453,8 @@
     flex-direction: row;
     align-items: center;
     gap: 0.5rem;
-    margin-top: 0.75rem;
+    margin: 0;
+    font-size: 0.82rem;
   }
   input,
   select,
@@ -419,12 +463,45 @@
     padding: 0.35rem 0.5rem;
   }
   button.small {
-    font-size: 0.85rem;
+    font-size: 0.8rem;
+  }
+  button.linkish {
+    margin-top: 0.35rem;
+    background: transparent;
+    border: 1px solid #d0d5dd;
+  }
+  .link {
+    display: block;
+    word-break: break-all;
+    font-size: 0.72rem;
+    margin: 0.35rem 0 0;
+    padding: 0.25rem;
+    background: #fff;
+    border-radius: 0.35rem;
   }
   .meta {
-    font-size: 0.9rem;
+    font-size: 0.82rem;
+    margin: 0;
+  }
+  .turn-line {
+    margin-bottom: 0.35rem;
+  }
+  .hint {
+    font-size: 0.75rem;
+    color: #027a48;
+    margin: 0.25rem 0 0;
+  }
+  .warn {
+    font-size: 0.8rem;
+    color: #b54708;
+    margin: 0.35rem 0 0;
   }
   .error {
     color: #b42318;
+    font-size: 0.85rem;
+    margin: 0;
+  }
+  .toggles {
+    background: #fff;
   }
 </style>
