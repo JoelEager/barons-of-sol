@@ -4,6 +4,7 @@
     canBuyStationTokens,
     canRefuel,
     canSellDeed,
+    canRoll,
     canSellTokens,
     nodeLabel,
     ownedDeedIds,
@@ -19,6 +20,7 @@
     gameState: PublicState;
     playerId: string;
     myTurn: boolean;
+    hasToken: boolean;
     showDiceInputs: boolean;
     dieA: number;
     dieB: number;
@@ -30,6 +32,7 @@
     gameState,
     playerId,
     myTurn,
+    hasToken,
     showDiceInputs,
     dieA = $bindable(),
     dieB = $bindable(),
@@ -66,6 +69,11 @@
   const sellDeedRule = $derived(
     me ? canSellDeed(gameState.phase, me) : ({ ok: false, reason: "—" } as Affordance),
   );
+  const rollRule = $derived(
+    me
+      ? canRoll(gameState.phase, me, gameState.deeds, { myTurn, hasToken })
+      : ({ ok: false, reason: "—" } as Affordance),
+  );
 
   const placeTargets = $derived(
     me && myTurn ? placeStationTargets(playerId, gameState.deeds) : [],
@@ -89,6 +97,8 @@
     {/if}
     <button
       type="button"
+      disabled={!rollRule.ok}
+      title={disabledHint(rollRule)}
       onclick={() => {
         void act("roll", { dice: pickDice() });
       }}>Roll</button>

@@ -3,6 +3,7 @@
   import ActionPanel from "./ActionPanel.svelte";
   import BoardMap from "./BoardMap.svelte";
   import EventLog from "./EventLog.svelte";
+  import DeedHoldings from "./DeedHoldings.svelte";
   import PlayersPanel from "./PlayersPanel.svelte";
   import { loadSession, saveSession } from "./session";
   import { activateSeat, saveHostSeatTokens, syncSeatInUrl } from "./seatSwitch";
@@ -271,7 +272,6 @@
 <main>
   <header class="hero">
     <h1>Barons of Sol</h1>
-    <p>1986 rules · Credits · Fusion pellets · The Syndicate</p>
   </header>
 
   {#if winner}
@@ -325,6 +325,7 @@
           canPickLanding={canPickOnBoard}
           onPickLanding={pickLanding}
         />
+        <DeedHoldings players={snapshot.state.players} deeds={snapshot.state.deeds} />
       </div>
       <aside class="side-panel">
         <div class="panel compact">
@@ -394,6 +395,7 @@
               gameState={snapshot.state}
               {playerId}
               {myTurn}
+              hasToken={Boolean(token)}
               {showDiceInputs}
               bind:dieA
               bind:dieB
@@ -424,11 +426,6 @@
   .hero h1 {
     margin-bottom: 0.15rem;
     font-size: 1.35rem;
-  }
-  .hero p {
-    margin: 0;
-    font-size: 0.85rem;
-    color: #475467;
   }
   .game-shell {
     display: grid;
