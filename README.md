@@ -1,60 +1,39 @@
-# barons-of-sol
-A web-based multiplayer solar system property trading game. Ues a scale-to-zero serverless architecture optimized for AWS.
+# Barons of Sol
+**Become a space-age land baron charging rent across the solar system.** A turn-based, 
+Monopoly-style real estate game. [Click here to play](https://sol.joeleager.me).
 
-Turn-based, Monopoly-style property trading across a fictional solar system.
-Multiplayer, with all game state stored in DynamoDB.
+*Currently in an early stage, work in progress state.* Development notes in 
+[CONTRIBUTING.md](CONTRIBUTING.md). The architecture is a simple AWS serverless 
+stack optimized for low cost and easy setup. See [DEPLOYMENT.md](DEPLOYMENT.md) 
+for details.
 
-## Stack
+## Repository structure
 
-| Path | Contents |
-|---|---|
-| `backend/` | Python 3.14 Lambda: `api.py` (routing), `config.py` (deployment-time config), `auth.py` (player identity) |
-| `frontend/` | Svelte 5 + TypeScript front end, built by Vite |
-| `py-tests/` | Python unit tests; JS tests live in `frontend/tests/` |
-| `aws-template.yaml` | SAM template: HTTP API, Lambda, DynamoDB game-state table, S3 bucket + CloudFront distribution |
-| `.github/workflows/` | `ci.yaml` (tests on every PR), `deploy.yaml` (deploy on push to `prod`) |
+- `backend/` - Python 3.14 Lambda: `api.py` (routing), `config.py` (deployment-time 
+  config), `auth.py` (player identity)
+- `frontend/` - Svelte 5 + TypeScript front end, built by Vite
+- `dev/` - Development scripts and utilities
+- `py-tests/` - Python tests; JS tests live in `frontend/tests/`
+- `aws-template.yaml` - SAM template: HTTP API, Lambda, DynamoDB game-state table, 
+  S3 bucket + CloudFront distribution
 
-## Deploy to your AWS account
-
-Prerequisites: [AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) configured, [SAM CLI](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/install-sam-cli.html).
-
-```bash
-sam build
-sam deploy --guided
-# Stack: barons-of-sol — leave Cognito* empty for token-only play.
-
-cd frontend && npm install && npm run build && cd ..
-BUCKET=$(aws cloudformation describe-stacks --stack-name barons-of-sol \
-  --query "Stacks[0].Outputs[?OutputKey=='StaticBucketName'].OutputValue" --output text)
-aws s3 sync frontend/dist "s3://${BUCKET}"
-
-aws cloudformation describe-stacks --stack-name barons-of-sol \
-  --query "Stacks[0].Outputs[?OutputKey=='DistributionDomain'].OutputValue" --output text
-```
-
-Open the `DistributionDomain` URL. Host a table from the UI or share a game id
-and seat names; each browser keeps its `x-player-token` in local storage. For
-Cognito, CI deploys, and cost notes see [DEPLOYMENT.md](DEPLOYMENT.md).
-
-## Design notes
+## Architecture notes
 
 - **Scale to zero.** No warmers, no always-on compute. The static front end
   is served from S3 through CloudFront; `/api/*` routes through the same
-  CloudFront domain to a Lambda. A small instance typically costs $0–1/month.
+  CloudFront domain to Lambda.
 - **Identity, not accounts.** Players join with a game code and hold a
   player token; that token decides whose turn it is. Cognito is an optional
   upgrade for persistent accounts.
 - **Turn updates.** The front end polls a version-stamped state endpoint;
-  only a real turn change returns the full state. See DEPLOYMENT.md for the
-  configuration model.
+  only a real turn change returns the full state.
 
 ## Board and movement
 
 The flight map is [`backend/data/board.json`](backend/data/board.json). That
 file is the only copy: the Lambda package includes it with the rest of
-`backend/`, and the front end imports the same file. Names in the file use
-this game's words — Credits, Fusion pellets, Trader Stations, and The
-Syndicate. [`frontend/src/game/board.ts`](frontend/src/game/board.ts) is the
+`backend/`, and the front end imports the same file.
+[`frontend/src/game/board.ts`](frontend/src/game/board.ts) is the
 TypeScript shape; the Python loader is `backend/board.py`.
 
 Where a roll lands, including orbit exits, gravity wells, and the pellet
@@ -116,8 +95,3 @@ npm run dev
 `predev` copies `dev/config.example.json` to `dev/config.json` when needed. Stop
 both processes with Ctrl+C (`concurrently` shuts down the API and Vite together).
 Works on Windows Git Bash, macOS, and Linux.
-
-## Local development
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for tests, the dev loop, and code
-conventions.
