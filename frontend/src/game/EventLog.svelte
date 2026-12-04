@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { shouldScrollToNewEvents } from "./eventLogScroll";
+
   interface GameEvent {
     kind: string;
     player_id: string;
@@ -17,11 +19,15 @@
   let { events, names }: Props = $props();
 
   let logRoot: HTMLElement | undefined = $state();
+  let previousEventCount = 0;
 
   $effect(() => {
     const count = events.length;
-    if (!logRoot || count < 1) return;
-    void count;
+    if (!logRoot || !shouldScrollToNewEvents(previousEventCount, count)) {
+      previousEventCount = count;
+      return;
+    }
+    previousEventCount = count;
     logRoot.scrollTop = logRoot.scrollHeight;
   });
 
@@ -91,17 +97,23 @@
 
 <style>
   .log {
-    margin: 1rem 0;
+    margin: 0;
     padding: 0.75rem 1rem;
     border: 1px solid #d0d5dd;
     border-radius: 0.75rem;
     background: #fff;
+    flex-shrink: 0;
+    min-height: 7.5rem;
     max-height: 16rem;
-    overflow: auto;
+    overflow-y: auto;
   }
   h3 {
     margin: 0 0 0.5rem;
     font-size: 0.95rem;
+    position: sticky;
+    top: 0;
+    background: #fff;
+    z-index: 1;
   }
   ol {
     margin: 0;

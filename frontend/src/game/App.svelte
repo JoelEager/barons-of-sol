@@ -445,8 +445,17 @@
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
-    max-height: calc(100vh - 5rem);
-    overflow: auto;
+    min-width: 0;
+  }
+  .side-panel > :global(.log),
+  .side-panel > .panel {
+    flex-shrink: 0;
+  }
+  @media (min-width: 901px) {
+    .side-panel {
+      max-height: calc(100vh - 5rem);
+      overflow: auto;
+    }
   }
   .panel {
     padding: 0.75rem;
@@ -496,6 +505,13 @@
   button {
     font: inherit;
     padding: 0.35rem 0.5rem;
+  }
+  @media (max-width: 900px) {
+    input,
+    select,
+    button {
+      min-height: 2.5rem;
+    }
   }
   button.small {
     font-size: 0.8rem;
