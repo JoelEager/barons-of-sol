@@ -24,12 +24,12 @@ sam deploy --guided
 cd frontend && npm install && npm run build && cd ..
 aws s3 sync frontend/dist "s3://$(aws cloudformation describe-stacks \
   --stack-name barons-of-sol \
-  --query "stacks[0].outputs[?OutputKey=='StaticBucketName'].OutputValue" \
+  --query "Stacks[0].Outputs[?OutputKey=='StaticBucketName'].OutputValue" \
   --output text)"
 
 # 3. Open the game
 aws cloudformation describe-stacks --stack-name barons-of-sol \
-  --query "stacks[0].outputs[?OutputKey=='DistributionDomain'].OutputValue" \
+  --query "Stacks[0].Outputs[?OutputKey=='DistributionDomain'].OutputValue" \
   --output text
 ```
 

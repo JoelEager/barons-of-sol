@@ -87,11 +87,11 @@ jobs:
       - name: Sync front end to S3
         run: |
           bucket=$(aws cloudformation describe-stacks --stack-name barons-of-sol \
-            --query "stacks[0].outputs[?OutputKey=='StaticBucketName'].OutputValue" --output text)
+            --query "Stacks[0].Outputs[?OutputKey=='StaticBucketName'].OutputValue" --output text)
           aws s3 sync frontend/dist "s3://$bucket" --delete
 
       - name: Invalidate CloudFront
         run: |
           dist_id=$(aws cloudformation describe-stacks --stack-name barons-of-sol \
-            --query "stacks[0].outputs[?OutputKey=='DistributionId'].OutputValue" --output text)
+            --query "Stacks[0].Outputs[?OutputKey=='DistributionId'].OutputValue" --output text)
           aws cloudfront create-invalidation --distribution-id "$dist_id" --paths "/*"
