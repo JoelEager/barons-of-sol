@@ -39,24 +39,50 @@ jobs:
 
       - name: Read deployment-time values from SSM
         id: ssm
+        shell: bash
         run: |
+          set -euo pipefail
           prefix="/barons-of-sol/prod"
-          pool=$(aws ssm get-parameter --name "$prefix/cognito-pool-id" --query Parameter.Value --output text 2>/dev/null || echo "")
-          audience=$(aws ssm get-parameter --name "$prefix/cognito-audience" --query Parameter.Value --output text 2>/dev/null || echo "")
-          echo "pool=$pool" >> "$GITHUB_OUTPUT"
-          echo "audience=$audience" >> "$GITHUB_OUTPUT"
+          read_optional_parameter() {
+            local name="$1" output="$2" value error
+            if error=$(mktemp); value=$(aws ssm get-parameter \
+              --name "$name" --query Parameter.Value --output text 2>"$error"); then
+              echo "$output=$value" >> "$GITHUB_OUTPUT"
+            elif grep -q 'ParameterNotFound' "$error"; then
+              echo "$output=" >> "$GITHUB_OUTPUT"
+            else
+              cat "$error" >&2
+              rm "$error"
+              return 1
+            fi
+            rm "$error"
+          }
+          read_optional_parameter "$prefix/cognito-pool-id" pool
+          read_optional_parameter "$prefix/cognito-audience" audience
 
       - name: Build SAM application
         run: sam build
 
       - name: Deploy SAM application
+        env:
+          COGNITO_POOL_ID: ${{ steps.ssm.outputs.pool }}
+          COGNITO_AUDIENCE: ${{ steps.ssm.outputs.audience }}
         run: |
+          set -euo pipefail
+          overrides=(Stage=prod)
+          if [[ -n "$COGNITO_POOL_ID" || -n "$COGNITO_AUDIENCE" ]]; then
+            if [[ -z "$COGNITO_POOL_ID" || -z "$COGNITO_AUDIENCE" ]]; then
+              echo "CognitoPoolId and CognitoAudience must both be set or both be absent." >&2
+              exit 1
+            fi
+            overrides+=(
+              "CognitoPoolId=$COGNITO_POOL_ID"
+              "CognitoAudience=$COGNITO_AUDIENCE"
+            )
+          fi
           sam deploy --stack-name barons-of-sol \
             --no-confirm-changeset --no-fail-on-empty-changeset \
-            --parameter-overrides \
-            Stage=prod \
-            "CognitoPoolId=${{ steps.ssm.outputs.pool }}" \
-            "CognitoAudience=${{ steps.ssm.outputs.audience }}"
+            --parameter-overrides "${overrides[@]}"
 
       - name: Sync front end to S3
         run: |
