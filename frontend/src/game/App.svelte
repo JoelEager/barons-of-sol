@@ -8,6 +8,7 @@
   import { clearSession, loadSession, saveSession } from "./session";
   import { activateSeat, clearGameFromUrl, saveHostSeatTokens, syncSeatInUrl } from "./seatSwitch";
   import { aiSeatIds, lobbySeats, setSeatAi } from "./lobby";
+  import { shouldPollGame } from "./polling";
   import {
     createGame,
     fetchConfig,
@@ -35,6 +36,7 @@
   let devDiceAvailable = $state(false);
   let diceOverride = $state(false);
   let copyHint = $state("");
+  let refreshFailed = $state(false);
   let pollTimer: ReturnType<typeof setInterval> | undefined;
 
   const nameMap = $derived(
@@ -148,17 +150,26 @@
   }
 
   async function refresh() {
-    if (!gameId) return;
+    const requestedGame = gameId;
+    const requestedSeat = playerId;
+    if (!requestedGame) return;
     try {
-      snapshot = await fetchGame(gameId);
+      const next = await fetchGame(requestedGame);
+      // A seat switch or quit while pending must not restore stale state.
+      if (gameId !== requestedGame || playerId !== requestedSeat) return;
+      snapshot = next;
       if (snapshot.state.players.find((player) => player.id === playerId)?.is_ai) {
         playerId = snapshot.state.players.find((player) => !player.is_ai)?.id ?? playerId;
         token = "";
         syncSeatInUrl(playerId);
       }
       error = "";
+      refreshFailed = false;
     } catch (err) {
-      error = err instanceof Error ? err.message : "poll failed";
+      if (gameId === requestedGame && playerId === requestedSeat) {
+        error = err instanceof Error ? err.message : "poll failed";
+        refreshFailed = true;
+      }
     }
   }
 
@@ -187,6 +198,7 @@
     gameId = "";
     error = "";
     copyHint = "";
+    refreshFailed = false;
     clearGameFromUrl();
   }
 
@@ -221,9 +233,9 @@
       playerId = first;
       token = created.seats?.find((seat) => seat.playerId === first)?.token ?? "";
       snapshot = created;
+      refreshFailed = false;
       persistSession();
       syncSeatInUrl(playerId);
-      startPoll();
     } catch (err) {
       error = err instanceof Error ? err.message : "create failed";
     } finally {
@@ -240,7 +252,6 @@
       persistSession();
       syncSeatInUrl(playerId);
       await refresh();
-      startPoll();
     } catch (err) {
       error = err instanceof Error ? err.message : "join failed";
     } finally {
@@ -290,6 +301,14 @@
     snapshot?.state.players.find((p) => p.id === playerId) ?? null,
   );
 
+  $effect(() => {
+    if (shouldPollGame(snapshot, playerId, Boolean(token), refreshFailed)) {
+      startPoll();
+    } else {
+      stopPoll();
+    }
+  });
+
   onMount(() => {
     restoreSession();
     readQuery();
@@ -297,7 +316,7 @@
       devDiceAvailable = cfg.devDiceOverride;
     });
     if (gameId && token) {
-      void refresh().then(startPoll);
+      void refresh();
     }
   });
 

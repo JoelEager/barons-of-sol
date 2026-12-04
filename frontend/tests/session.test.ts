@@ -120,6 +120,83 @@ describe("game sessions", () => {
     expect(loadSession(store, "game-1", "ada")).toBeNull();
   });
 
+  it("polls only while another player can update the game", async () => {
+    const { default: App } = await import("../src/game/App.svelte");
+    api.createGame.mockResolvedValue({
+      ...hostedGame(),
+      state: { ...hostedGame().state, phase: "post_roll" },
+    });
+    rendered = mount(App, { target: document.body });
+    await vi.advanceTimersByTimeAsync(0);
+    flushSync();
+
+    const hostButton = [...document.querySelectorAll("button")]
+      .find((button) => button.textContent === "Host new game")!;
+    hostButton.click();
+    await vi.advanceTimersByTimeAsync(0);
+    flushSync();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(api.fetchGame).not.toHaveBeenCalled();
+
+    api.sendAction.mockResolvedValue({
+      ...hostedGame(),
+      version: 2,
+      state: { ...hostedGame().state, phase: "post_roll", currentPlayerId: "bea" },
+    });
+    api.fetchGame.mockResolvedValue({
+      ...hostedGame(),
+      version: 3,
+      state: { ...hostedGame().state, phase: "game_over", currentPlayerId: "bea" },
+    });
+    const endTurnButton = [...document.querySelectorAll("button")]
+      .find((button) => button.textContent === "End turn")!;
+    endTurnButton.click();
+    await vi.advanceTimersByTimeAsync(0);
+    flushSync();
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(api.fetchGame).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(api.fetchGame).toHaveBeenCalledTimes(1);
+  });
+
+  it("ignores an in-flight refresh after quitting", async () => {
+    const { default: App } = await import("../src/game/App.svelte");
+    saveSession(localStorage, { gameId: "game-1", playerId: "ada", token: "ada-token" });
+    localStorage.setItem(
+      "barons-of-sol-last-seat",
+      JSON.stringify({ gameId: "game-1", playerId: "ada" }),
+    );
+    let resolveFetch!: (snapshot: GameSnapshot) => void;
+    const waitingForBea = {
+      ...hostedGame(),
+      state: { ...hostedGame().state, currentPlayerId: "bea" },
+    };
+    api.fetchGame
+      .mockResolvedValueOnce(waitingForBea)
+      .mockReturnValueOnce(new Promise<GameSnapshot>((resolve) => {
+        resolveFetch = resolve;
+      }));
+    rendered = mount(App, { target: document.body });
+    await vi.advanceTimersByTimeAsync(0);
+    flushSync();
+    await vi.advanceTimersByTimeAsync(2000);
+    flushSync();
+    expect(api.fetchGame).toHaveBeenCalledTimes(2);
+
+    const quitButton = [...document.querySelectorAll("button")]
+      .find((button) => button.textContent === "Quit game")!;
+    quitButton.click();
+    await vi.advanceTimersByTimeAsync(0);
+    flushSync();
+    resolveFetch(hostedGame());
+    await vi.advanceTimersByTimeAsync(0);
+    flushSync();
+
+    expect(document.body.textContent).toContain("Start or join");
+    expect(document.body.textContent).not.toContain("Event log");
+    expect(api.fetchGame).toHaveBeenCalledTimes(2);
+  });
+
   it("quits the current seat and returns to a fresh lobby", async () => {
     const { default: App } = await import("../src/game/App.svelte");
     saveSession(localStorage, { gameId: "game-1", playerId: "bea", token: "bea-token" });
