@@ -53,16 +53,21 @@ export function fusionPelletPrice(
   return deed.fuel[groupCount - 1] ?? null;
 }
 
+export function pelletsToFillTank(player: PlayerRow): number {
+  return Math.max(0, board.rules.maxFuel - player.fuel);
+}
+
 export function canRefuel(
   player: PlayerRow,
   deeds: Record<string, DeedRow>,
+  pellets = 1,
 ): Affordance {
-  if (player.fuel >= board.rules.maxFuel) {
+  if (pelletsToFillTank(player) === 0) {
     return { ok: false, reason: "Fuel tank is full" };
   }
   const price = fusionPelletPrice(player, deeds);
   if (price === null) return { ok: false, reason: "Fusion pellets are not sold here" };
-  if (player.credits < price) return { ok: false, reason: "Not enough Credits" };
+  if (player.credits < price * pellets) return { ok: false, reason: "Not enough Credits" };
   return { ok: true };
 }
 

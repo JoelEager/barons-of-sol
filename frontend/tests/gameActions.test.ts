@@ -13,6 +13,7 @@ import {
   deedsGroupedByPlayer,
   fusionPelletPrice,
   ownedDeedIds,
+  pelletsToFillTank,
   placeStationTargets,
   placedStationCount,
   stealTargets,
@@ -47,12 +48,26 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
-function renderActionPanel(phase: string, pending?: PublicState["pending"]): void {
+interface ActionPanelFixture {
+  phase?: string;
+  pending?: PublicState["pending"];
+  player?: PlayerRow;
+  deeds?: Record<string, DeedRow>;
+  act?: (action: string, args?: Record<string, unknown>) => void;
+}
+
+function renderActionPanel({
+  phase = "pre_roll",
+  pending,
+  player: currentPlayer = player({ fuel: 11, unplaced_stations: 1 }),
+  deeds: currentDeeds = deeds,
+  act = () => {},
+}: ActionPanelFixture = {}): void {
   const state: PublicState = {
     phase,
     currentPlayerId: "ada",
-    players: [player({ fuel: 11, unplaced_stations: 1 })],
-    deeds,
+    players: [currentPlayer],
+    deeds: currentDeeds,
     pending,
     station_supply: 10,
   };
@@ -67,10 +82,15 @@ function renderActionPanel(phase: string, pending?: PublicState["pending"]): voi
       dieA: 1,
       dieB: 1,
       pickDice: () => [1, 1] as [number, number],
-      act: () => {},
+      act,
     },
   });
   flushSync();
+}
+
+function actionButton(label: string): HTMLButtonElement | undefined {
+  return [...document.querySelectorAll("button")]
+    .find((button) => button.textContent?.startsWith(label));
 }
 
 describe("game action affordances", () => {
@@ -103,6 +123,16 @@ describe("game action affordances", () => {
     })).toBe(25);
     expect(fusionPelletPrice(player({ node_id: "Mars" }), deeds)).toBeNull();
     expect(fusionPelletPrice(player({ node_id: "missing" }), deeds)).toBeNull();
+  });
+
+  it("enables filling the tank only when its total cost is affordable", () => {
+    const needsFuel = player({ fuel: 11, credits: 350 });
+    expect(pelletsToFillTank(needsFuel)).toBe(14);
+    expect(canRefuel(needsFuel, deeds, 14).ok).toBe(true);
+    expect(canRefuel(player({ fuel: 11, credits: 349 }), deeds, 14).ok).toBe(false);
+    expect(canRefuel(player({ fuel: 25 }), deeds, 0).ok).toBe(false);
+    expect(canRefuel(player({ fuel: 11, node_id: "Space_Earth_Jupiter_1" }), deeds, 14).ok)
+      .toBe(false);
   });
 
   it("allows ending a turn only after rolling on your joined turn", () => {
@@ -147,7 +177,7 @@ describe("game action affordances", () => {
   });
 
   it("shows the pellet price, removes remote wording, and gates end turn", () => {
-    renderActionPanel("pre_roll");
+    renderActionPanel({ phase: "pre_roll" });
     expect(document.body.textContent).toContain("Place a fuel station:");
     expect(document.body.textContent).not.toContain("Place a fuel station (remote):");
 
@@ -160,14 +190,67 @@ describe("game action affordances", () => {
 
     if (rendered) unmount(rendered);
     rendered = undefined;
-    renderActionPanel("post_roll");
+    renderActionPanel({ phase: "post_roll" });
     const enabledEndTurn = [...document.querySelectorAll("button")]
       .find((button) => button.textContent === "End turn");
     expect(enabledEndTurn?.disabled).toBe(false);
   });
 
+  it("fills the tank with the exact pellet count and displays its total cost", () => {
+    const actions: { action: string; args?: Record<string, unknown> }[] = [];
+    renderActionPanel({
+      player: player({ fuel: 11, credits: 350 }),
+      act: (action, args) => actions.push({ action, args }),
+    });
+    expect(actionButton("Buy 1 pellet")?.textContent).toBe("Buy 1 pellet (25 Credits)");
+    expect(actionButton("Buy 1 pellet")?.disabled).toBe(false);
+    expect(actionButton("Fill tank")?.textContent).toBe("Fill tank (350 Credits)");
+    expect(actionButton("Fill tank")?.disabled).toBe(false);
+
+    actionButton("Fill tank")?.click();
+    expect(actions).toEqual([{ action: "refuel", args: { pellets: 14 } }]);
+  });
+
+  it("keeps both fuel prices visible when the player cannot afford them", () => {
+    renderActionPanel({ player: player({ fuel: 11, credits: 100 }) });
+    expect(actionButton("Buy 1 pellet")?.textContent).toBe("Buy 1 pellet (25 Credits)");
+    expect(actionButton("Buy 1 pellet")?.disabled).toBe(false);
+    expect(actionButton("Fill tank")?.textContent).toBe("Fill tank (350 Credits)");
+    expect(actionButton("Fill tank")?.disabled).toBe(true);
+
+    if (rendered) unmount(rendered);
+    rendered = undefined;
+    renderActionPanel({ player: player({ fuel: 11, credits: 0 }) });
+    expect(actionButton("Buy 1 pellet")?.textContent).toBe("Buy 1 pellet (25 Credits)");
+    expect(actionButton("Buy 1 pellet")?.disabled).toBe(true);
+    expect(actionButton("Fill tank")?.textContent).toBe("Fill tank (350 Credits)");
+    expect(actionButton("Fill tank")?.disabled).toBe(true);
+  });
+
+  it("hides fuel costs only for a full tank or unavailable fuel and supports free fills", () => {
+    renderActionPanel({ player: player({ fuel: 25, credits: 0 }) });
+    expect(actionButton("Buy 1 pellet")?.textContent).toBe("Buy 1 pellet");
+    expect(actionButton("Fill tank")?.textContent).toBe("Fill tank");
+    expect(actionButton("Fill tank")?.disabled).toBe(true);
+
+    if (rendered) unmount(rendered);
+    rendered = undefined;
+    renderActionPanel({ player: player({ fuel: 11, node_id: "Space_Earth_Jupiter_1" }) });
+    expect(actionButton("Buy 1 pellet")?.textContent).toBe("Buy 1 pellet");
+    expect(actionButton("Fill tank")?.textContent).toBe("Fill tank");
+
+    if (rendered) unmount(rendered);
+    rendered = undefined;
+    renderActionPanel({ player: player({ fuel: 11, node_id: "Venus", credits: 0 }) });
+    expect(actionButton("Fill tank")?.textContent).toBe("Fill tank (0 Credits)");
+    expect(actionButton("Fill tank")?.disabled).toBe(false);
+  });
+
   it("shows the offered price on the buy deed button", () => {
-    renderActionPanel("buy", { kind: "buy", node_id: "Mercury", price: 375 });
+    renderActionPanel({
+      phase: "buy",
+      pending: { kind: "buy", node_id: "Mercury", price: 375 },
+    });
     const buyButton = [...document.querySelectorAll("button")]
       .find((button) => button.textContent?.includes("Buy deed"));
     expect(buyButton?.textContent).toBe("Buy deed (375 Credits)");

@@ -11,6 +11,7 @@
     nodeLabel,
     ownedDeedIds,
     parseStealKey,
+    pelletsToFillTank,
     placeStationTargets,
     stealKey,
     stealTargets,
@@ -66,6 +67,10 @@
     me ? canRefuel(me, gameState.deeds) : ({ ok: false, reason: "—" } as Affordance),
   );
   const pelletPrice = $derived(me ? fusionPelletPrice(me, gameState.deeds) : null);
+  const fillPellets = $derived(me ? pelletsToFillTank(me) : 0);
+  const fillRule = $derived(
+    me ? canRefuel(me, gameState.deeds, fillPellets) : ({ ok: false, reason: "—" } as Affordance),
+  );
   const endTurnRule = $derived(canEndTurn(gameState.phase, myTurn, hasToken));
   const sellTokensRule = $derived(
     me ? canSellTokens(gameState.phase, me) : ({ ok: false, reason: "—" } as Affordance),
@@ -120,7 +125,13 @@
       disabled={!refuelRule.ok}
       title={disabledHint(refuelRule)}
       onclick={() => act("refuel", { pellets: 1 })}
-    >Buy 1 pellet{pelletPrice !== null ? ` (${pelletPrice} Credits)` : ""}</button>
+    >Buy 1 pellet{pelletPrice !== null && fillPellets > 0 ? ` (${pelletPrice} Credits)` : ""}</button>
+    <button
+      type="button"
+      disabled={!fillRule.ok}
+      title={disabledHint(fillRule)}
+      onclick={() => act("refuel", { pellets: fillPellets })}
+    >Fill tank{pelletPrice !== null && fillPellets > 0 ? ` (${fillPellets * pelletPrice} Credits)` : ""}</button>
     <button
       type="button"
       disabled={!buyTokens.ok}
