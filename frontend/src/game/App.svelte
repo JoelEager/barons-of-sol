@@ -4,6 +4,7 @@
   import BoardMap from "./BoardMap.svelte";
   import EventLog from "./EventLog.svelte";
   import { placedStationCount } from "./actions";
+  import { loadSession, saveSession } from "./session";
   import {
     createGame,
     fetchConfig,
@@ -13,7 +14,7 @@
     type GameSnapshot,
   } from "./api";
 
-  const STORAGE_KEY = "barons-of-sol-session";
+  const LAST_SEAT_KEY = "barons-of-sol-last-seat";
   const DICE_OVERRIDE_KEY = "barons-dev-dice";
 
   const ALL_SEATS = ["ada", "bea", "cy", "dee"] as const;
@@ -52,21 +53,22 @@
     return alive.length === 1 ? alive[0] : null;
   });
 
-  function loadSession() {
+  function restoreSession() {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return;
-      const saved = JSON.parse(raw) as { gameId: string; playerId: string; token: string };
-      gameId = saved.gameId;
-      playerId = saved.playerId;
-      token = saved.token;
-    } catch {
-      /* ignore */
-    }
-    try {
+      const saved = JSON.parse(localStorage.getItem(LAST_SEAT_KEY) ?? "null") as {
+        gameId?: string;
+        playerId?: string;
+      } | null;
+      if (saved?.gameId && saved?.playerId) {
+        gameId = saved.gameId;
+        playerId = saved.playerId;
+      }
       diceOverride = localStorage.getItem(DICE_OVERRIDE_KEY) === "1";
     } catch {
       diceOverride = false;
+    }
+    if (gameId && playerId) {
+      token = loadSession(localStorage, gameId, playerId)?.token ?? "";
     }
   }
 
@@ -79,8 +81,20 @@
     if (seat) playerId = seat;
   }
 
-  function saveSession() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ gameId, playerId, token }));
+  function persistSession() {
+    try {
+      saveSession(localStorage, { gameId, playerId, token });
+      localStorage.setItem(LAST_SEAT_KEY, JSON.stringify({ gameId, playerId }));
+    } catch {
+      // The in-memory credentials still work when browser storage is blocked.
+    }
+  }
+
+  function changeSeat(seat: string) {
+    if (seat === playerId) return;
+    playerId = seat;
+    token = gameId ? loadSession(localStorage, gameId, seat)?.token ?? "" : "";
+    error = "";
   }
 
   function setDiceOverride(on: boolean) {
@@ -140,7 +154,7 @@
       playerId = first;
       token = created.seats?.find((seat) => seat.playerId === first)?.token ?? "";
       snapshot = created;
-      saveSession();
+      persistSession();
       startPoll();
     } catch (err) {
       error = err instanceof Error ? err.message : "create failed";
@@ -155,7 +169,7 @@
     try {
       const joined = await joinGame(gameId, playerId);
       token = joined.token;
-      saveSession();
+      persistSession();
       await refresh();
       startPoll();
     } catch (err) {
@@ -170,7 +184,11 @@
   }
 
   async function act(action: string, args?: Record<string, unknown>) {
-    if (!snapshot || !token) return;
+    if (!snapshot) return;
+    if (!token) {
+      error = `Join as ${playerId} before taking actions.`;
+      return;
+    }
     busy = true;
     error = "";
     try {
@@ -200,7 +218,7 @@
   );
 
   onMount(() => {
-    loadSession();
+    restoreSession();
     readQuery();
     void fetchConfig().then((cfg) => {
       devDiceAvailable = cfg.devDiceOverride;
@@ -246,7 +264,10 @@
       </label>
       <label>
         Seat
-        <select bind:value={playerId}>
+        <select
+          value={playerId}
+          onchange={(event) => changeSeat(event.currentTarget.value)}
+        >
           {#each ALL_SEATS as seat}
             <option value={seat}>{seat}</option>
           {/each}
@@ -272,7 +293,7 @@
         Dev dice override (local play only)
       </label>
     {/if}
-    {#if snapshot && token && myPlayer && !myPlayer.eliminated}
+    {#if snapshot && myPlayer && !myPlayer.eliminated}
       <label class="inline">
         <input
           type="checkbox"
@@ -282,7 +303,7 @@
             void setAutoRoll((event.currentTarget as HTMLInputElement).checked);
           }}
         />
-        Auto-roll my dice (server-side; skips optional buys and sells)
+        Auto-roll my dice (pauses for refueling and other decisions)
       </label>
     {/if}
     {#if snapshot}
@@ -291,6 +312,9 @@
         <strong>{snapshot.state.currentPlayerId}</strong>
         {#if myTurn}(your move){/if}
       </p>
+      {#if !token}
+        <p class="hint">Join as {playerId} to take actions for this seat.</p>
+      {/if}
     {/if}
     {#if error}<p class="error">{error}</p>{/if}
   </section>

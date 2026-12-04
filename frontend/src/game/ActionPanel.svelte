@@ -2,6 +2,7 @@
   import type { Pending, PublicState } from "./api";
   import {
     canBuyStationTokens,
+    canRefuel,
     canSellDeed,
     canSellTokens,
     nodeLabel,
@@ -56,6 +57,9 @@
   const buyTokens = $derived(
     me ? canBuyStationTokens(me, supply) : ({ ok: false, reason: "—" } as Affordance),
   );
+  const refuelRule = $derived(
+    me ? canRefuel(me, gameState.deeds) : ({ ok: false, reason: "—" } as Affordance),
+  );
   const sellTokensRule = $derived(
     me ? canSellTokens(gameState.phase, me) : ({ ok: false, reason: "—" } as Affordance),
   );
@@ -92,7 +96,12 @@
   </div>
   <div class="sub"></div>
   <div class="row">
-    <button type="button" onclick={() => act("refuel", { pellets: 1 })}>Buy 1 pellet</button>
+    <button
+      type="button"
+      disabled={!refuelRule.ok}
+      title={disabledHint(refuelRule)}
+      onclick={() => act("refuel", { pellets: 1 })}
+    >Buy 1 pellet</button>
     <button
       type="button"
       disabled={!buyTokens.ok}

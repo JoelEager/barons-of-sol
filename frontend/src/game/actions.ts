@@ -25,6 +25,43 @@ export function canBuyStationTokens(
   return { ok: true };
 }
 
+export function canRefuel(
+  player: PlayerRow,
+  deeds: Record<string, DeedRow>,
+): Affordance {
+  if (player.fuel >= board.rules.maxFuel) {
+    return { ok: false, reason: "Fuel tank is full" };
+  }
+  const node = nodesById().get(player.node_id);
+  if (!node) return { ok: false, reason: "Unknown location" };
+  let price: number;
+  if (node.start) {
+    price = board.rules.earthFuelPrice;
+  } else {
+    const held = deeds[node.id];
+    const deed = node.deed;
+    if (
+      !deed ||
+      (node.kind !== "dock" && node.kind !== "body") ||
+      (node.kind === "body" && !held?.has_station) ||
+      !held ||
+      deed.fuel.length === 0
+    ) {
+      return { ok: false, reason: "Fusion pellets are not sold here" };
+    }
+    if (held.owner_id === player.id) {
+      price = 0;
+    } else {
+      const groupCount = Object.entries(deeds).filter(([nodeId, other]) => {
+        return other.owner_id === held.owner_id && nodesById().get(nodeId)?.deed?.group === deed.group;
+      }).length;
+      price = deed.fuel[groupCount - 1];
+    }
+  }
+  if (player.credits < price) return { ok: false, reason: "Not enough Credits" };
+  return { ok: true };
+}
+
 export function canSellTokens(phase: string, player: PlayerRow): Affordance {
   if (player.unplaced_stations < 1) {
     return { ok: false, reason: "No unplaced station tokens" };

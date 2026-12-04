@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   canBuyStationTokens,
+  canRefuel,
   canSellDeed,
   canSellTokens,
   ownedDeedIds,
@@ -38,6 +39,15 @@ describe("game action affordances", () => {
       false,
     );
     expect(canBuyStationTokens(player({ node_id: "Station_1" }), 3).ok).toBe(true);
+  });
+
+  it("refuels only with tank space, a fuel seller, and sufficient credits", () => {
+    expect(canRefuel(player({ fuel: 25 }), {}).ok).toBe(false);
+    expect(canRefuel(player({ node_id: "Space_Earth_Jupiter_1" }), {}).ok).toBe(false);
+    expect(canRefuel(player({ node_id: "Venus" }), deeds).ok).toBe(true);
+    expect(canRefuel(player({ credits: 0 }), {}).ok).toBe(false);
+    expect(canRefuel(player({ node_id: "Venus" }), { Venus: { owner_id: null, has_station: true } }).ok).toBe(true);
+    expect(canRefuel(player({ node_id: "Venus" }), { Venus: { owner_id: "bea", has_station: true } }).ok).toBe(true);
   });
 
   it("sell tokens on Trader Station in free-action phases, anywhere in debt", () => {

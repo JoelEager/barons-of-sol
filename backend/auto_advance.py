@@ -6,17 +6,17 @@ import secrets
 from dataclasses import replace
 from typing import Callable
 
+from board import get_board
+from fuel import for_sale
 from turn import (
     CHOOSE_MOVE,
     FLARE_MULTIPLIER,
     POST_ROLL,
     PRE_ROLL,
     SOLAR_FLARE,
-    ChooseMove,
     Event,
     GameState,
     TurnError,
-    choose_destination,
     complete_flare_multiplier,
     current_player,
     end_turn,
@@ -25,13 +25,13 @@ from turn import (
 )
 
 AUTO_ADVANCE_MAX_STEPS = 32
-AUTO_ROLL_MIN_FUEL = 12
 
 DicePair = tuple[int, int]
 RollDice = Callable[[], DicePair]
 
 _WAIT_PHASES = frozenset(
     {
+        CHOOSE_MOVE,
         "buy",
         "takeover",
         "debt",
@@ -58,27 +58,22 @@ def set_auto_roll(state: GameState, player_id: str, enabled: bool) -> GameState:
 
 
 def plan_auto_step(state: GameState) -> tuple[str, dict] | None:
-    """Return (action, args) for the next automatic step, or None to wait."""
+    """Return the next automatic step, or None when a player decision is due."""
     if state.phase in _WAIT_PHASES:
         return None
     player = current_player(state)
     if player.eliminated or not player.auto_roll:
         return None
-    if state.phase == PRE_ROLL:
-        if player.fuel < AUTO_ROLL_MIN_FUEL:
+    if state.phase in (PRE_ROLL, POST_ROLL):
+        if _has_optional_action(state):
             return None
-        return ("roll", {})
-    if state.phase == CHOOSE_MOVE:
-        pending = state.pending
-        if isinstance(pending, ChooseMove) and len(pending.destinations) == 1:
-            return ("choose_destination", {"destination_id": pending.destinations[0]})
-        return None
+        if state.phase == PRE_ROLL:
+            return ("roll", {})
+        return ("end_turn", {})
     if state.phase == SOLAR_FLARE:
         return ("play_solar_flare", {})
     if state.phase == FLARE_MULTIPLIER:
         return ("complete_flare_multiplier", {})
-    if state.phase == POST_ROLL:
-        return ("end_turn", {})
     return None
 
 
@@ -94,17 +89,6 @@ def auto_advance(
     while steps < max_steps:
         planned = plan_auto_step(state)
         if planned is None:
-            if steps == 0 and _pre_roll_low_fuel_pause(state):
-                player = current_player(state)
-                state = _with_log(
-                    state,
-                    Event(
-                        kind="auto_fuel_pause",
-                        player_id=player.id,
-                        amount=player.fuel,
-                        detail=f"auto-roll paused below {AUTO_ROLL_MIN_FUEL} pellets",
-                    ),
-                )
             break
         action, args = planned
         try:
@@ -139,16 +123,11 @@ def _run_auto_step(
             state,
             Event(kind="auto_roll", player_id=player.id, dice=dice),
         )
-    if action == "choose_destination":
-        destination_id = args["destination_id"]
-        state = choose_destination(state, destination_id)
+    if action == "end_turn":
+        state = end_turn(state)
         return _with_log(
             state,
-            Event(
-                kind="auto_land",
-                player_id=player.id,
-                node_id=destination_id,
-            ),
+            Event(kind="auto_end_turn", player_id=player.id),
         )
     if action == "play_solar_flare":
         state = play_solar_flare(state)
@@ -163,27 +142,29 @@ def _run_auto_step(
             state,
             Event(kind="auto_flare_roll", player_id=current_player(state).id, dice=dice),
         )
-    if action == "end_turn":
-        state = end_turn(state)
-        return _with_log(
-            state,
-            Event(kind="auto_end_turn", player_id=player.id),
-        )
     raise TurnError(f"unknown auto step {action}")
+
+
+def _has_optional_action(state: GameState) -> bool:
+    """Whether a free-action phase offers a decision other than remote placement."""
+    board = get_board()
+    player = current_player(state)
+    if any(deed.owner_id == player.id for deed in state.deeds.values()):
+        return True
+    if board.node(player.node_id).kind == "station":
+        return True
+    return _can_refuel(state, player, board)
+
+
+def _can_refuel(state: GameState, player, board) -> bool:
+    if player.fuel >= board.rules.max_fuel:
+        return False
+    sale = for_sale(state.deeds, player.node_id, player.id, board)
+    return sale is not None and player.credits >= sale.price
 
 
 def _with_log(state: GameState, *events: Event) -> GameState:
     return replace(state, log=state.log + events)
-
-
-def _pre_roll_low_fuel_pause(state: GameState) -> bool:
-    player = current_player(state)
-    return (
-        state.phase == PRE_ROLL
-        and player.auto_roll
-        and not player.eliminated
-        and player.fuel < AUTO_ROLL_MIN_FUEL
-    )
 
 
 def _player(state: GameState, player_id: str):

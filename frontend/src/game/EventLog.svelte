@@ -65,8 +65,6 @@
         return `${who} auto-ended turn`;
       case "auto_cap":
         return `Auto-roll paused (${event.detail ?? "step cap"})`;
-      case "auto_fuel_pause":
-        return `${who}: auto-roll paused (${event.amount ?? "?"} pellets)`;
       default:
         return `${who}: ${event.kind}`;
     }
