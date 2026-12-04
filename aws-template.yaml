@@ -131,6 +131,7 @@ Resources:
 
   StaticBucketPolicy:
     Type: AWS::S3::BucketPolicy
+    DependsOn: Distribution
     Properties:
       Bucket: !Ref StaticBucket
       PolicyDocument:
@@ -143,7 +144,7 @@ Resources:
             Resource: !Sub "${StaticBucket.Arn}/*"
             Condition:
               StringEquals:
-                AWS:SourceArn: !Sub "arn:aws:cloudfront::${AWS::AccountId}:distribution/*"
+                AWS:SourceArn: !Sub "arn:aws:cloudfront::${AWS::AccountId}:distribution/${Distribution}"
 
   FrontendOAC:
     Type: AWS::CloudFront::OriginAccessControl
@@ -160,7 +161,7 @@ Resources:
       DistributionConfig:
         Enabled: true
         Comment: !Sub "Barons of Sol ${Stage} front end"
-        DefaultRootObject: index.html
+        DefaultRootObject: src/game/index.html
         Origins:
           - Id: static
             DomainName: !GetAtt StaticBucket.RegionalDomainName
