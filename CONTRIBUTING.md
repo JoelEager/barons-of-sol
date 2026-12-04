@@ -41,8 +41,13 @@ From the repo root:
 
 ```bash
 npm install
+npm install --prefix frontend
 npm run dev
 ```
+
+The two install commands are needed on first setup to install the root dev
+tools and frontend dependencies respectively. Open
+http://127.0.0.1:5173/src/game/index.html to play.
 
 See the README **Local playtesting** section. The default dev config uses an
 in-memory store (no AWS).
