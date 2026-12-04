@@ -1,9 +1,21 @@
-"""A naive server-controlled player.
+"""A naive server-controlled player with a fixed, short-sighted strategy.
 
-The policy is deterministic apart from dice: take the first offered choice,
-buy what it can afford, refuel for an immediate departure, and liquidate
-assets before declaring bankruptcy. It never waits for a browser decision.
+During a free-action phase, the AI buys enough tokens to hold three
+unplaced stations while at a Trader Station, limited by its Credits and
+the supply. If it needs fuel on its own station-eligible body, it first
+places a token there and then refuels for free. It otherwise refuels to
+the minimum needed to depart before rolling, or fills its tank after
+moving when it can afford the entire purchase. It never places stations
+on remote properties.
+
+It chooses randomly among offered destinations and deed claims, always
+accepts affordable purchase and takeover offers, and resolves other
+required choices without further planning. When in debt, it sells all
+unplaced station tokens, then owned deeds one at a time, before declaring
+bankruptcy. It never waits for a browser decision.
 """
+
+import secrets
 
 from board import get_board
 from fuel import for_sale
@@ -26,6 +38,8 @@ from turn import (
     current_player,
 )
 
+STATION_TOKEN_TARGET = 3
+
 
 def plan_ai_step(state: GameState) -> tuple[str, dict] | None:
     """Choose one legal action for the current AI seat, or None for a human."""
@@ -37,27 +51,32 @@ def plan_ai_step(state: GameState) -> tuple[str, dict] | None:
     if state.phase == POST_ROLL:
         return _free_action_step(state, player, pre_roll=False)
     if state.phase == CHOOSE_MOVE:
-        return ("choose_destination", {"destination_id": state.pending.destinations[0]})
+        return ("choose_destination", {"destination_id": _choice(state.pending.destinations)})
     if state.phase == BUY:
         action = "buy_deed" if player.credits >= state.pending.price else "decline_buy"
         return (action, {})
     if state.phase == TAKEOVER:
-        action = "accept_takeover" if player.credits >= state.pending.price else "decline_takeover"
+        affordable = player.credits >= state.pending.price
+        action = "accept_takeover" if affordable else "decline_takeover"
         return (action, {})
     if state.phase == SOLAR_FLARE:
         return ("play_solar_flare", {})
     if state.phase == FLARE_MULTIPLIER:
         return ("complete_flare_multiplier", {})
     if state.phase == CHOOSE_FLARE_LOSE:
-        return ("flare_return_deed", {"node_id": _owned_deeds(state, player.id)[0]})
+        return ("flare_return_deed", {"node_id": _choice(_owned_deeds(state, player.id))})
     if state.phase == CHOOSE_FLARE_WIN:
-        node_id = next(nid for nid, deed in state.deeds.items() if deed.owner_id is None)
+        node_id = _choice(
+            [nid for nid, deed in state.deeds.items() if deed.owner_id is None]
+        )
         return ("flare_claim_deed", {"node_id": node_id})
     if state.phase == CHOOSE_FLARE_STEAL:
-        node_id, deed = next(
-            (nid, deed)
-            for nid, deed in state.deeds.items()
-            if deed.owner_id not in (None, player.id)
+        node_id, deed = _choice(
+            [
+                (nid, deed)
+                for nid, deed in state.deeds.items()
+                if deed.owner_id not in (None, player.id)
+            ]
         )
         return ("flare_steal_deed", {"victim_id": deed.owner_id, "node_id": node_id})
     if state.phase == STRANDED:
@@ -67,7 +86,7 @@ def plan_ai_step(state: GameState) -> tuple[str, dict] | None:
             return ("sell_tokens", {"count": player.unplaced_stations})
         owned = _owned_deeds(state, player.id)
         if owned:
-            return ("sell_deed", {"node_id": owned[0]})
+            return ("sell_deed", {"node_id": _choice(owned)})
         return ("declare_bankruptcy", {})
     raise TurnError(f"AI cannot act during {state.phase}")
 
@@ -75,28 +94,32 @@ def plan_ai_step(state: GameState) -> tuple[str, dict] | None:
 def _free_action_step(state, player, *, pre_roll):
     board = get_board()
     target = board.rules.min_fuel_to_depart if pre_roll else board.rules.max_fuel
+    if board.node(player.node_id).kind == "station":
+        needed = max(0, STATION_TOKEN_TARGET - player.unplaced_stations)
+        count = min(needed, state.station_supply, player.credits // board.rules.station_price)
+        if count:
+            return ("buy_stations", {"count": count})
+    if (
+        player.fuel < target
+        and player.unplaced_stations
+        and _can_place_station(state, player.id, player.node_id, board)
+    ):
+        return ("place_station", {"node_id": player.node_id})
     sale = for_sale(state.deeds, player.node_id, player.id, board)
     if sale is not None and player.fuel < target:
         pellets = min(target, board.rules.max_fuel) - player.fuel
         if player.credits >= sale.price * pellets:
             return ("refuel", {"pellets": pellets})
-    if player.unplaced_stations:
-        targets = [
-            node_id
-            for node_id in state.deeds
-            if _can_place_station(state, player.id, node_id, board)
-        ]
-        if targets:
-            return ("place_station", {"node_id": targets[0]})
     return ("roll" if pre_roll else "end_turn", {})
 
 
 def _can_place_station(state, player_id, node_id, board):
     node = board.node(node_id)
-    held = state.deeds[node_id]
+    held = state.deeds.get(node_id)
     return (
         node.kind == "body"
         and node.deed is not None
+        and held is not None
         and held.owner_id == player_id
         and not held.has_station
     )
@@ -104,3 +127,7 @@ def _can_place_station(state, player_id, node_id, board):
 
 def _owned_deeds(state, player_id):
     return [node_id for node_id, deed in state.deeds.items() if deed.owner_id == player_id]
+
+
+def _choice(options):
+    return options[secrets.randbelow(len(options))]
