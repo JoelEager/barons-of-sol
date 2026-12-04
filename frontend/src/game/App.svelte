@@ -5,6 +5,7 @@
   import EventLog from "./EventLog.svelte";
   import PlayersPanel from "./PlayersPanel.svelte";
   import { loadSession, saveSession } from "./session";
+  import { activateSeat, saveHostSeatTokens, syncSeatInUrl } from "./seatSwitch";
   import {
     createGame,
     fetchConfig,
@@ -104,6 +105,24 @@
     playerId = seat;
     token = gameId ? loadSession(localStorage, gameId, seat)?.token ?? "" : "";
     error = "";
+    syncSeatInUrl(seat);
+  }
+
+  async function switchLocalSeat(seat: string) {
+    if (!devDiceAvailable || !gameId || seat === playerId) return;
+    busy = true;
+    error = "";
+    try {
+      playerId = seat;
+      token = await activateSeat(localStorage, gameId, seat, joinGame);
+      persistSession();
+      syncSeatInUrl(seat);
+    } catch (err) {
+      token = loadSession(localStorage, gameId, seat)?.token ?? "";
+      error = err instanceof Error ? err.message : "seat switch failed";
+    } finally {
+      busy = false;
+    }
   }
 
   function setDiceOverride(on: boolean) {
@@ -159,11 +178,15 @@
       const names = Object.fromEntries(players.map((id) => [id, id.charAt(0).toUpperCase() + id.slice(1)]));
       const created = await createGame(players, names);
       gameId = created.gameId;
+      const cfg = await fetchConfig();
+      devDiceAvailable = cfg.devDiceOverride;
+      saveHostSeatTokens(localStorage, cfg.devDiceOverride, gameId, created.seats);
       const first = players[0];
       playerId = first;
       token = created.seats?.find((seat) => seat.playerId === first)?.token ?? "";
       snapshot = created;
       persistSession();
+      syncSeatInUrl(playerId);
       startPoll();
     } catch (err) {
       error = err instanceof Error ? err.message : "create failed";
@@ -179,6 +202,7 @@
       const joined = await joinGame(gameId, playerId);
       token = joined.token;
       persistSession();
+      syncSeatInUrl(playerId);
       await refresh();
       startPoll();
     } catch (err) {
@@ -318,14 +342,28 @@
         <PlayersPanel state={snapshot.state} viewerId={playerId} />
 
         {#if devDiceAvailable}
-          <div class="panel compact toggles">
+          <div class="panel compact toggles dev-local">
+            <label>
+              Local test seat
+              <select
+                value={playerId}
+                disabled={busy}
+                onchange={(event) => {
+                  void switchLocalSeat(event.currentTarget.value);
+                }}
+              >
+                {#each snapshot.state.players as row (row.id)}
+                  <option value={row.id}>{row.name} ({row.id})</option>
+                {/each}
+              </select>
+            </label>
             <label class="inline">
               <input
                 type="checkbox"
                 checked={diceOverride}
                 onchange={(event) => setDiceOverride((event.currentTarget as HTMLInputElement).checked)}
               />
-              Dev dice override (local only)
+              Dev dice override
             </label>
           </div>
         {/if}
@@ -503,5 +541,12 @@
   }
   .toggles {
     background: #fff;
+  }
+  .dev-local label:first-child {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    font-size: 0.82rem;
+    margin-bottom: 0.5rem;
   }
 </style>
