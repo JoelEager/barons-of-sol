@@ -113,6 +113,8 @@
         return `${who} auto-ended turn`;
       case "auto_cap":
         return `Auto-roll paused (${event.detail ?? "step cap"})`;
+      case "ai_action":
+        return `${who} (AI): ${event.detail?.replaceAll("_", " ") ?? "acted"}`;
       default:
         return `${who}: ${event.kind}`;
     }

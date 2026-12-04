@@ -7,6 +7,7 @@
   import PlayersPanel from "./PlayersPanel.svelte";
   import { loadSession, saveSession } from "./session";
   import { activateSeat, saveHostSeatTokens, syncSeatInUrl } from "./seatSwitch";
+  import { aiSeatIds, lobbySeats, setSeatAi } from "./lobby";
   import {
     createGame,
     fetchConfig,
@@ -30,6 +31,7 @@
   let dieA = $state(1);
   let dieB = $state(1);
   let hostCount = $state(2);
+  let aiSeats = $state<string[]>([]);
   let devDiceAvailable = $state(false);
   let diceOverride = $state(false);
   let copyHint = $state("");
@@ -39,6 +41,12 @@
     Object.fromEntries(
       (snapshot?.state.players ?? []).map((row) => [row.id, row.name] as const),
     ),
+  );
+
+  const configuredSeats = $derived(lobbySeats(ALL_SEATS.slice(0, hostCount), aiSeats));
+
+  const humanSeats = $derived(
+    (snapshot?.state.players ?? []).filter((player) => !player.is_ai),
   );
 
   const joinUrl = $derived.by(() => {
@@ -143,6 +151,11 @@
     if (!gameId) return;
     try {
       snapshot = await fetchGame(gameId);
+      if (snapshot.state.players.find((player) => player.id === playerId)?.is_ai) {
+        playerId = snapshot.state.players.find((player) => !player.is_ai)?.id ?? playerId;
+        token = "";
+        syncSeatInUrl(playerId);
+      }
       error = "";
     } catch (err) {
       error = err instanceof Error ? err.message : "poll failed";
@@ -175,9 +188,15 @@
     busy = true;
     error = "";
     try {
-      const players = ALL_SEATS.slice(0, hostCount);
-      const names = Object.fromEntries(players.map((id) => [id, id.charAt(0).toUpperCase() + id.slice(1)]));
-      const created = await createGame(players, names);
+      const players = configuredSeats.map((seat) => seat.id);
+      const names = Object.fromEntries(
+        configuredSeats.map((seat) => [seat.id, seat.name]),
+      );
+      const created = await createGame(
+        players,
+        names,
+        aiSeatIds(ALL_SEATS, aiSeats, hostCount),
+      );
       gameId = created.gameId;
       const cfg = await fetchConfig();
       devDiceAvailable = cfg.devDiceOverride;
@@ -295,6 +314,30 @@
         </label>
         <button type="button" disabled={busy} onclick={hostGame}>Host new game</button>
       </div>
+      <fieldset class="seat-config">
+        <legend>Seat types</legend>
+        {#each configuredSeats as seat (seat.id)}
+          <label class="inline">
+            {seat.name}
+            <select
+              value={seat.isAi ? "ai" : "human"}
+              disabled={seat.id === ALL_SEATS[0]}
+              onchange={(event) => {
+                aiSeats = setSeatAi(
+                  ALL_SEATS,
+                  aiSeats,
+                  seat.id,
+                  event.currentTarget.value === "ai",
+                );
+              }}
+            >
+              <option value="human">Human</option>
+              <option value="ai">AI</option>
+            </select>
+          </label>
+        {/each}
+        <p class="hint">The host remains human. Configure any or all other seats as AI.</p>
+      </fieldset>
       <div class="row">
         <label>
           Game code
@@ -353,7 +396,7 @@
                   void switchLocalSeat(event.currentTarget.value);
                 }}
               >
-                {#each snapshot.state.players as row (row.id)}
+                {#each humanSeats as row (row.id)}
                   <option value={row.id}>{row.name} ({row.id})</option>
                 {/each}
               </select>
@@ -368,7 +411,7 @@
             </label>
           </div>
         {/if}
-        {#if token && myPlayer && !myPlayer.eliminated}
+        {#if token && myPlayer && !myPlayer.is_ai && !myPlayer.eliminated}
           <div class="panel compact toggles">
             <label class="inline">
               <input
@@ -472,6 +515,18 @@
   }
   .lobby h2 {
     margin-top: 0;
+  }
+  .seat-config {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1rem;
+    margin: 1rem 0;
+    padding: 0.65rem;
+    border: 1px solid #d0d5dd;
+    border-radius: 0.5rem;
+  }
+  .seat-config .hint {
+    flex-basis: 100%;
   }
   .game-over {
     margin: 0.75rem 0;

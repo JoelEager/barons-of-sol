@@ -83,6 +83,7 @@ class Player:
     unplaced_stations: int = 0
     eliminated: bool = False
     auto_roll: bool = False
+    is_ai: bool = False
 
 
 @dataclass(frozen=True)
@@ -192,7 +193,7 @@ class GameState:
     log: tuple = ()
 
 
-def new_game(player_ids, *, names=None, board=None, flare_deck=None):
+def new_game(player_ids, *, names=None, board=None, flare_deck=None, ai_players=()):
     """Deal a game. Seat order is the order of `player_ids`.
 
     The opening roll that picks who goes first is not part of this slice.
@@ -204,6 +205,11 @@ def new_game(player_ids, *, names=None, board=None, flare_deck=None):
         raise TurnError(f"a game has {_MIN_PLAYERS} to {_MAX_PLAYERS} players")
     if len(set(ids)) != len(ids) or any(not isinstance(pid, str) or not pid for pid in ids):
         raise TurnError("player ids must be unique non-empty strings")
+    ai_players = frozenset(ai_players)
+    if not ai_players <= set(ids):
+        raise TurnError("AI players must be seats in this game")
+    if len(ai_players) >= len(ids):
+        raise TurnError("at least one player must be human")
     names = {} if names is None else names
     rules = board.rules
     supply = rules.total_stations - rules.start_stations * len(ids)
@@ -217,6 +223,7 @@ def new_game(player_ids, *, names=None, board=None, flare_deck=None):
             credits=rules.start_credits,
             fuel=rules.start_fuel,
             unplaced_stations=rules.start_stations,
+            is_ai=pid in ai_players,
         )
         for pid in ids
     )

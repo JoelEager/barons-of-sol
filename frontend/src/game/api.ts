@@ -41,6 +41,7 @@ export interface PlayerRow {
   unplaced_stations: number;
   eliminated: boolean;
   auto_roll?: boolean;
+  is_ai?: boolean;
 }
 
 export interface DeedRow {
@@ -59,11 +60,15 @@ async function parseJson(res: Response) {
   return body;
 }
 
-export async function createGame(players: string[], names?: Record<string, string>): Promise<GameSnapshot> {
+export async function createGame(
+  players: string[],
+  names?: Record<string, string>,
+  aiPlayers: string[] = [],
+): Promise<GameSnapshot> {
   const res = await fetch("/api/games", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ players, names }),
+    body: JSON.stringify({ players, names, aiPlayers }),
   });
   return parseJson(res);
 }

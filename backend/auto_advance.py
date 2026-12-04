@@ -6,8 +6,10 @@ import secrets
 from dataclasses import replace
 from typing import Callable
 
+from ai_player import plan_ai_step
 from board import get_board
 from fuel import for_sale
+from game_actions import apply_action
 from turn import (
     CHOOSE_MOVE,
     FLARE_MULTIPLIER,
@@ -25,6 +27,7 @@ from turn import (
 )
 
 AUTO_ADVANCE_MAX_STEPS = 32
+AI_ADVANCE_MAX_STEPS = 1024
 
 DicePair = tuple[int, int]
 RollDice = Callable[[], DicePair]
@@ -58,7 +61,9 @@ def set_auto_roll(state: GameState, player_id: str, enabled: bool) -> GameState:
 
 
 def plan_auto_step(state: GameState) -> tuple[str, dict] | None:
-    """Return the next automatic step, or None when a player decision is due."""
+    """Return the next automatic step, or None when a human decision is due."""
+    if current_player(state).is_ai:
+        return plan_ai_step(state)
     if state.phase in _WAIT_PHASES:
         return None
     player = current_player(state)
@@ -85,18 +90,26 @@ def auto_advance(
 ) -> GameState:
     """Apply automatic steps while the current player has auto-roll enabled."""
     roll_dice = default_roll_dice if roll_dice is None else roll_dice
+    if current_player(state).is_ai:
+        max_steps = max(max_steps, AI_ADVANCE_MAX_STEPS)
     steps = 0
+    capped = False
     while steps < max_steps:
         planned = plan_auto_step(state)
         if planned is None:
             break
         action, args = planned
+        before = state
         try:
             state = _run_auto_step(state, action, args, roll_dice)
         except TurnError:
+            if before.players[before.turn_index].is_ai:
+                raise
             break
         steps += 1
-    if steps >= max_steps and plan_auto_step(state) is not None:
+    else:
+        capped = plan_auto_step(state) is not None
+    if capped:
         player = current_player(state)
         state = _with_log(
             state,
@@ -116,6 +129,16 @@ def _run_auto_step(
     roll_dice: RollDice,
 ) -> GameState:
     player = current_player(state)
+    if player.is_ai:
+        if action == "roll":
+            args = {**args, "dice": roll_dice()}
+        elif action == "complete_flare_multiplier":
+            args = {**args, "dice": roll_dice()}
+        state = apply_action(state, action, args)
+        return _with_log(
+            state,
+            Event(kind="ai_action", player_id=player.id, detail=action),
+        )
     if action == "roll":
         dice = roll_dice()
         state = roll(state, dice)

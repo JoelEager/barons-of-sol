@@ -104,6 +104,67 @@ class TestApi(unittest.TestCase):
         self.assertEqual(body["version"], 2)
         self.assertEqual(body["state"]["last_roll"], [2, 3])
 
+    def test_ai_seats_play_on_the_server(self):
+        created = self._call(
+            "POST",
+            "/api/games",
+            {
+                "players": ["ada", "bea", "cy"],
+                "aiPlayers": ["bea", "cy"],
+                "flareDeck": ["SF_DISC_400"] * 36,
+            },
+        )
+        self.assertEqual(created["statusCode"], 201)
+        game = json.loads(created["body"])
+        self.assertEqual(
+            [player["is_ai"] for player in game["state"]["players"]],
+            [False, True, True],
+        )
+        self.assertEqual([seat["playerId"] for seat in game["seats"]], ["ada"])
+        token = game["seats"][0]["token"]
+        from state_codec import state_to_public
+        from turn import new_game
+
+        seeded = state_to_public(new_game(("ada", "bea", "cy"), ai_players=("bea", "cy")))
+        seeded["phase"] = "post_roll"
+        for player in seeded["players"]:
+            player["node_id"] = "Space_Earth_Jupiter_1"
+        created = self._call(
+            "POST",
+            "/api/games",
+            {
+                "players": ["ada", "bea", "cy"],
+                "aiPlayers": ["bea", "cy"],
+                "devState": seeded,
+            },
+        )
+        game = json.loads(created["body"])
+        token = game["seats"][0]["token"]
+        ended = self._call(
+            "POST",
+            f"/api/games/{game['gameId']}/actions",
+            {"version": 1, "action": "end_turn", "args": {}},
+            headers={"x-player-token": token},
+        )
+        self.assertEqual(ended["statusCode"], 200)
+        state = json.loads(ended["body"])["state"]
+        self.assertEqual(state["currentPlayerId"], "ada")
+        self.assertTrue(any(event["kind"] == "ai_action" for event in state["log"]))
+
+        join_ai = self._call(
+            "POST", f"/api/games/{game['gameId']}/join", {"playerId": "bea"}
+        )
+        self.assertEqual(join_ai["statusCode"], 403)
+
+    def test_ai_roster_validation(self):
+        for ai_players in (["ada", "bea"], ["cy"], ["bea", "bea"], "bea"):
+            result = self._call(
+                "POST",
+                "/api/games",
+                {"players": ["ada", "bea"], "aiPlayers": ai_players},
+            )
+            self.assertEqual(result["statusCode"], 400)
+
     def test_version_conflict(self):
         created = self._call("POST", "/api/games", {"players": ["ada", "bea"]})
         game = json.loads(created["body"])

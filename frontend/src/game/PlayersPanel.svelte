@@ -26,6 +26,7 @@
           <p class="name">
             {player.name}
             {#if isTurn && state.phase !== "game_over"}<span class="badge">turn</span>{/if}
+            {#if player.is_ai}<span class="badge ai">AI</span>{/if}
             {#if player.id === viewerId}<span class="badge you">you</span>{/if}
           </p>
           {#if player.eliminated}

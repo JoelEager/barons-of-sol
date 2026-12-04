@@ -9,6 +9,8 @@ _SET_AUTO_ROLL = "set_auto_roll"
 
 def apply_player_action(state, player_id: str, action: str, args):
     args = {} if args is None else dict(args)
+    if any(player.id == player_id and player.is_ai for player in state.players):
+        raise TurnError("AI players are controlled by the server")
     try:
         if action == _SET_AUTO_ROLL:
             if "enabled" not in args:

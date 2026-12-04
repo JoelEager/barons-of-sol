@@ -32,12 +32,24 @@ def handle_games(method, path, event, cfg, client, *, store=None, create_extras=
         if not isinstance(players, list) or len(players) < 2:
             raise StoreError("players must be a list of at least two ids")
         names = body.get("names") if isinstance(body.get("names"), dict) else None
+        ai_players = body.get("aiPlayers", [])
+        if (
+            not isinstance(ai_players, list)
+            or any(not isinstance(pid, str) or not pid for pid in ai_players)
+            or len(set(ai_players)) != len(ai_players)
+            or not set(ai_players) <= set(players)
+            or len(ai_players) >= len(players)
+        ):
+            raise StoreError(
+                "aiPlayers must contain unique seat ids and leave at least one human player"
+            )
         extras = create_extras(body) if create_extras else {}
         record, seats = store.create_game(
             cfg["table_name"],
             client,
             tuple(players),
             names=names,
+            ai_players=tuple(ai_players),
             **extras,
         )
         payload = store.public_view(record)
@@ -55,7 +67,7 @@ def handle_games(method, path, event, cfg, client, *, store=None, create_extras=
         raise StoreError("missing game id")
 
     if len(parts) == 1 and method == "GET":
-        record = store.load_game(cfg["table_name"], client, game_id)
+        record = store.resume_ai(cfg["table_name"], client, game_id)
         return 200, store.public_view(record)
 
     if len(parts) == 2 and parts[1] == "join" and method == "POST":

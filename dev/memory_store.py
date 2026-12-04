@@ -4,6 +4,7 @@ import json
 import secrets
 
 from action_request import apply_player_action
+from auto_advance import auto_advance, plan_auto_step
 from game_actions import ActionError
 from state_codec import state_from_document, state_to_document, state_to_public
 from state_store import (
@@ -14,7 +15,7 @@ from state_store import (
     StoreError,
     public_view,
 )
-from turn import TurnError, new_game
+from turn import TurnError, current_player, new_game
 
 _MEMORY: dict[str, dict] = {}
 
@@ -30,6 +31,7 @@ __all__ = [
     "perform_action",
     "public_view",
     "reset_memory_store",
+    "resume_ai",
 ]
 
 
@@ -45,16 +47,27 @@ def create_game(
     names=None,
     flare_deck=None,
     dev_state=None,
+    ai_players=(),
 ) -> tuple[GameRecord, list[dict]]:
     game_id = secrets.token_urlsafe(12)
-    tokens = {secrets.token_urlsafe(18): pid for pid in player_ids}
+    ai_players = frozenset(ai_players)
+    tokens = {
+        secrets.token_urlsafe(18): pid for pid in player_ids if pid not in ai_players
+    }
     if dev_state is not None:
         state = state_from_document(dev_state)
         roster = tuple(player.id for player in state.players)
         if roster != tuple(player_ids):
             raise StoreError("devState players must match the players list")
+        if any(
+            player.id in ai_players and not player.is_ai for player in state.players
+        ):
+            raise StoreError("devState must mark every configured AI player")
     else:
-        state = new_game(tuple(player_ids), names=names, flare_deck=flare_deck)
+        state = new_game(
+            tuple(player_ids), names=names, flare_deck=flare_deck, ai_players=ai_players
+        )
+    state = auto_advance(state)
     version = 1
     item = {
         "pk": game_id,
@@ -84,8 +97,22 @@ def load_game(_table_name, _client, game_id: str) -> GameRecord:
     )
 
 
+def resume_ai(_table_name, _client, game_id: str) -> GameRecord:
+    record = load_game(_table_name, _client, game_id)
+    player = current_player(record.state)
+    if not player.is_ai or plan_auto_step(record.state) is None:
+        return record
+    new_state = auto_advance(record.state)
+    version = save_state(_table_name, _client, game_id, record.version, new_state)
+    return GameRecord(game_id, version, new_state, record.tokens)
+
+
 def join_game(table_name, client, game_id: str, player_id: str) -> dict:
     record = load_game(table_name, client, game_id)
+    if any(
+        player.id == player_id and player.is_ai for player in record.state.players
+    ):
+        raise ForbiddenError("AI players cannot be joined")
     for token, pid in record.tokens.items():
         if pid == player_id:
             return {"playerId": player_id, "token": token, "version": record.version}
@@ -111,6 +138,8 @@ def perform_action(table_name, client, game_id, token, expected_version, action,
     player_id = record.tokens.get(token)
     if player_id is None:
         raise ForbiddenError("invalid player token")
+    if any(player.id == player_id and player.is_ai for player in record.state.players):
+        raise ForbiddenError("AI players are controlled by the server")
     if record.version != expected_version:
         raise ConflictError("version mismatch")
     try:

@@ -5,9 +5,10 @@ import secrets
 from dataclasses import dataclass
 
 from action_request import apply_player_action
+from auto_advance import auto_advance, plan_auto_step
 from game_actions import ActionError
 from state_codec import state_from_document, state_to_document, state_to_public
-from turn import TurnError, new_game
+from turn import TurnError, current_player, new_game
 
 
 class StoreError(Exception):
@@ -34,10 +35,15 @@ class GameRecord:
     tokens: dict
 
 
-def create_game(table_name, client, player_ids, *, names=None) -> tuple[GameRecord, list[dict]]:
+def create_game(
+    table_name, client, player_ids, *, names=None, ai_players=()
+) -> tuple[GameRecord, list[dict]]:
     game_id = secrets.token_urlsafe(12)
-    tokens = {secrets.token_urlsafe(18): pid for pid in player_ids}
-    state = new_game(tuple(player_ids), names=names)
+    ai_players = frozenset(ai_players)
+    tokens = {
+        secrets.token_urlsafe(18): pid for pid in player_ids if pid not in ai_players
+    }
+    state = auto_advance(new_game(tuple(player_ids), names=names, ai_players=ai_players))
     version = 1
     item = {
         "pk": game_id,
@@ -69,8 +75,23 @@ def load_game(table_name, client, game_id: str) -> GameRecord:
     )
 
 
+def resume_ai(table_name, client, game_id: str) -> GameRecord:
+    """Advance a capped AI turn during polling; return the current record otherwise."""
+    record = load_game(table_name, client, game_id)
+    player = current_player(record.state)
+    if not player.is_ai or plan_auto_step(record.state) is None:
+        return record
+    new_state = auto_advance(record.state)
+    version = save_state(table_name, client, game_id, record.version, new_state)
+    return GameRecord(game_id, version, new_state, record.tokens)
+
+
 def join_game(table_name, client, game_id: str, player_id: str) -> dict:
     record = load_game(table_name, client, game_id)
+    if any(
+        player.id == player_id and player.is_ai for player in record.state.players
+    ):
+        raise ForbiddenError("AI players cannot be joined")
     for token, pid in record.tokens.items():
         if pid == player_id:
             return {"playerId": player_id, "token": token, "version": record.version}
@@ -108,6 +129,8 @@ def perform_action(table_name, client, game_id: str, token: str, expected_versio
     player_id = record.tokens.get(token)
     if player_id is None:
         raise ForbiddenError("invalid player token")
+    if any(player.id == player_id and player.is_ai for player in record.state.players):
+        raise ForbiddenError("AI players are controlled by the server")
     if record.version != expected_version:
         raise ConflictError("version mismatch")
     try:

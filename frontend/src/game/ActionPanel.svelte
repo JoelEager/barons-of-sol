@@ -96,7 +96,9 @@
   }
 </script>
 
-{#if !myTurn}
+{#if gameState.players.find((player) => player.id === gameState.currentPlayerId)?.is_ai}
+  <p>AI is taking this turn.</p>
+{:else if !myTurn}
   <p>Waiting for {gameState.currentPlayerId}.</p>
 {:else if gameState.phase === "pre_roll" || gameState.phase === "post_roll"}
   <div class="row">
