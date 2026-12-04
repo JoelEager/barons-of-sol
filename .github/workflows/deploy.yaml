@@ -50,13 +50,13 @@ jobs:
         run: sam build
 
       - name: Deploy SAM application
-        run: >
-          sam deploy --stack-name barons-of-sol
-          --no-confirm-changeset --no-fail-on-empty-changeset
-          --parameter-overrides
-          Stage=prod
-          CognitoPoolId=${{ steps.ssm.outputs.pool }}
-          CognitoAudience=${{ steps.ssm.outputs.audience }}
+        run: |
+          sam deploy --stack-name barons-of-sol \
+            --no-confirm-changeset --no-fail-on-empty-changeset \
+            --parameter-overrides \
+            Stage=prod \
+            "CognitoPoolId=${{ steps.ssm.outputs.pool }}" \
+            "CognitoAudience=${{ steps.ssm.outputs.audience }}"
 
       - name: Sync front end to S3
         run: |
