@@ -1,0 +1,38 @@
+import type { Seat } from "./api";
+import { loadSession, saveSession } from "./session";
+
+export function saveHostSeatTokens(
+  storage: Storage,
+  localPlay: boolean,
+  gameId: string,
+  seats: Seat[] | undefined,
+): void {
+  if (!localPlay || !seats?.length) return;
+  for (const seat of seats) {
+    if (!seat.playerId || typeof seat.token !== "string") continue;
+    saveSession(storage, { gameId, playerId: seat.playerId, token: seat.token });
+  }
+}
+
+export async function activateSeat(
+  storage: Storage,
+  gameId: string,
+  playerId: string,
+  joinGame: (gameId: string, playerId: string) => Promise<{ token: string }>,
+): Promise<string> {
+  const cached = loadSession(storage, gameId, playerId);
+  if (cached?.token) return cached.token;
+  const joined = await joinGame(gameId, playerId);
+  saveSession(storage, { gameId, playerId, token: joined.token });
+  return joined.token;
+}
+
+export function syncSeatInUrl(seat: string, href = ""): string {
+  const base = href || (typeof window !== "undefined" ? window.location.href : "http://local/");
+  const url = new URL(base);
+  url.searchParams.set("seat", seat);
+  if (typeof window !== "undefined") {
+    window.history.replaceState({}, "", url);
+  }
+  return url.toString();
+}
