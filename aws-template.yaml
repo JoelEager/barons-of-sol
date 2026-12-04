@@ -131,7 +131,6 @@ Resources:
 
   StaticBucketPolicy:
     Type: AWS::S3::BucketPolicy
-    DependsOn: Distribution
     Properties:
       Bucket: !Ref StaticBucket
       PolicyDocument:
