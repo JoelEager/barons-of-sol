@@ -2,10 +2,12 @@
   import type { Pending, PublicState } from "./api";
   import {
     canBuyStationTokens,
+    canEndTurn,
     canRefuel,
     canSellDeed,
     canRoll,
     canSellTokens,
+    fusionPelletPrice,
     nodeLabel,
     ownedDeedIds,
     parseStealKey,
@@ -63,6 +65,8 @@
   const refuelRule = $derived(
     me ? canRefuel(me, gameState.deeds) : ({ ok: false, reason: "—" } as Affordance),
   );
+  const pelletPrice = $derived(me ? fusionPelletPrice(me, gameState.deeds) : null);
+  const endTurnRule = $derived(canEndTurn(gameState.phase, myTurn, hasToken));
   const sellTokensRule = $derived(
     me ? canSellTokens(gameState.phase, me) : ({ ok: false, reason: "—" } as Affordance),
   );
@@ -102,7 +106,12 @@
       onclick={() => {
         void act("roll", { dice: pickDice() });
       }}>Roll</button>
-    <button type="button" onclick={() => act("end_turn")}>End turn</button>
+    <button
+      type="button"
+      disabled={!endTurnRule.ok}
+      title={disabledHint(endTurnRule)}
+      onclick={() => act("end_turn")}
+    >End turn</button>
   </div>
   <div class="sub"></div>
   <div class="row">
@@ -111,7 +120,7 @@
       disabled={!refuelRule.ok}
       title={disabledHint(refuelRule)}
       onclick={() => act("refuel", { pellets: 1 })}
-    >Buy 1 pellet</button>
+    >Buy 1 pellet{pelletPrice !== null ? ` (${pelletPrice} Credits)` : ""}</button>
     <button
       type="button"
       disabled={!buyTokens.ok}
@@ -131,7 +140,7 @@
   </div>
   {#if me && me.unplaced_stations >= 1}
     <div class="sub"></div>
-    <p class="label">Place a fuel station (remote):</p>
+    <p class="label">Place a fuel station:</p>
     <div class="row">
       <select bind:value={placeNode}>
         <option value="">Pick planet/moon</option>

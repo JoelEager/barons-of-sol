@@ -14,6 +14,10 @@ export default defineConfig({
       input: "src/game/index.html",
     },
   },
+  // Svelte's browser export supports component tests mounted in jsdom.
+  resolve: {
+    conditions: ["browser"],
+  },
   server: {
     // board.ts imports backend/data/board.json, one directory above this app.
     fs: {

@@ -25,6 +25,34 @@ export function canBuyStationTokens(
   return { ok: true };
 }
 
+export function fusionPelletPrice(
+  player: PlayerRow,
+  deeds: Record<string, DeedRow>,
+): number | null {
+  const node = nodesById().get(player.node_id);
+  if (!node) return null;
+  if (node.start) return board.rules.earthFuelPrice;
+
+  const held = deeds[node.id];
+  const deed = node.deed;
+  if (
+    !deed ||
+    (node.kind !== "dock" && node.kind !== "body") ||
+    (node.kind === "body" && !held?.has_station) ||
+    !held ||
+    deed.fuel.length === 0
+  ) {
+    return null;
+  }
+  if (held.owner_id === player.id) return 0;
+  if (held.owner_id === null) return deed.fuel[0];
+
+  const groupCount = Object.entries(deeds).filter(([nodeId, other]) => {
+    return other.owner_id === held.owner_id && nodesById().get(nodeId)?.deed?.group === deed.group;
+  }).length;
+  return deed.fuel[groupCount - 1] ?? null;
+}
+
 export function canRefuel(
   player: PlayerRow,
   deeds: Record<string, DeedRow>,
@@ -32,33 +60,16 @@ export function canRefuel(
   if (player.fuel >= board.rules.maxFuel) {
     return { ok: false, reason: "Fuel tank is full" };
   }
-  const node = nodesById().get(player.node_id);
-  if (!node) return { ok: false, reason: "Unknown location" };
-  let price: number;
-  if (node.start) {
-    price = board.rules.earthFuelPrice;
-  } else {
-    const held = deeds[node.id];
-    const deed = node.deed;
-    if (
-      !deed ||
-      (node.kind !== "dock" && node.kind !== "body") ||
-      (node.kind === "body" && !held?.has_station) ||
-      !held ||
-      deed.fuel.length === 0
-    ) {
-      return { ok: false, reason: "Fusion pellets are not sold here" };
-    }
-    if (held.owner_id === player.id) {
-      price = 0;
-    } else {
-      const groupCount = Object.entries(deeds).filter(([nodeId, other]) => {
-        return other.owner_id === held.owner_id && nodesById().get(nodeId)?.deed?.group === deed.group;
-      }).length;
-      price = deed.fuel[groupCount - 1];
-    }
-  }
+  const price = fusionPelletPrice(player, deeds);
+  if (price === null) return { ok: false, reason: "Fusion pellets are not sold here" };
   if (player.credits < price) return { ok: false, reason: "Not enough Credits" };
+  return { ok: true };
+}
+
+export function canEndTurn(phase: string, myTurn: boolean, hasToken: boolean): Affordance {
+  if (!hasToken) return { ok: false, reason: "Join this seat to end the turn" };
+  if (!myTurn) return { ok: false, reason: "Not your turn" };
+  if (phase !== "post_roll") return { ok: false, reason: "End turn after rolling" };
   return { ok: true };
 }
 

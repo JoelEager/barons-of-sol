@@ -1,11 +1,17 @@
-import { describe, expect, it } from "vitest";
+// @vitest-environment jsdom
+import { flushSync, mount, unmount } from "svelte";
+import { afterEach, describe, expect, it } from "vitest";
+import ActionPanel from "../src/game/ActionPanel.svelte";
+import type { PublicState } from "../src/game/api";
 import {
   canBuyStationTokens,
+  canEndTurn,
   canRefuel,
   canRoll,
   canSellDeed,
   canSellTokens,
   deedsGroupedByPlayer,
+  fusionPelletPrice,
   ownedDeedIds,
   placeStationTargets,
   placedStationCount,
@@ -33,6 +39,39 @@ const deeds: Record<string, DeedRow> = {
   Jupiter_Io: { owner_id: "bea", has_station: false },
 };
 
+let rendered: ReturnType<typeof mount> | undefined;
+
+afterEach(() => {
+  if (rendered) unmount(rendered);
+  rendered = undefined;
+  document.body.innerHTML = "";
+});
+
+function renderActionPanel(phase: string): void {
+  const state: PublicState = {
+    phase,
+    currentPlayerId: "ada",
+    players: [player({ fuel: 11, unplaced_stations: 1 })],
+    deeds,
+    station_supply: 10,
+  };
+  rendered = mount(ActionPanel, {
+    target: document.body,
+    props: {
+      gameState: state,
+      playerId: "ada",
+      myTurn: true,
+      hasToken: true,
+      showDiceInputs: false,
+      dieA: 1,
+      dieB: 1,
+      pickDice: () => [1, 1] as [number, number],
+      act: () => {},
+    },
+  });
+  flushSync();
+}
+
 describe("game action affordances", () => {
   it("buy tokens only on Trader Station with supply and credits", () => {
     expect(canBuyStationTokens(player({ node_id: "Earth" }), 5).ok).toBe(false);
@@ -50,6 +89,27 @@ describe("game action affordances", () => {
     expect(canRefuel(player({ credits: 0 }), {}).ok).toBe(false);
     expect(canRefuel(player({ node_id: "Venus" }), { Venus: { owner_id: null, has_station: true } }).ok).toBe(true);
     expect(canRefuel(player({ node_id: "Venus" }), { Venus: { owner_id: "bea", has_station: true } }).ok).toBe(true);
+  });
+
+  it("prices a Fusion pellet using the seller and ownership tier", () => {
+    expect(fusionPelletPrice(player({ fuel: 11 }), deeds)).toBe(25);
+    expect(fusionPelletPrice(player({ node_id: "Venus" }), deeds)).toBe(0);
+    expect(fusionPelletPrice(player({ node_id: "Venus" }), {
+      Venus: { owner_id: null, has_station: true },
+    })).toBe(25);
+    expect(fusionPelletPrice(player({ node_id: "Venus" }), {
+      Venus: { owner_id: "bea", has_station: true },
+    })).toBe(25);
+    expect(fusionPelletPrice(player({ node_id: "Mars" }), deeds)).toBeNull();
+    expect(fusionPelletPrice(player({ node_id: "missing" }), deeds)).toBeNull();
+  });
+
+  it("allows ending a turn only after rolling on your joined turn", () => {
+    expect(canEndTurn("post_roll", true, true).ok).toBe(true);
+    expect(canEndTurn("pre_roll", true, true).ok).toBe(false);
+    expect(canEndTurn("choose_move", true, true).ok).toBe(false);
+    expect(canEndTurn("post_roll", false, true).ok).toBe(false);
+    expect(canEndTurn("post_roll", true, false).ok).toBe(false);
   });
 
   it("sell tokens on Trader Station in free-action phases, anywhere in debt", () => {
@@ -83,6 +143,26 @@ describe("game action affordances", () => {
     expect(
       canRoll("pre_roll", player(), deeds, { myTurn: true, hasToken: false }).ok,
     ).toBe(false);
+  });
+
+  it("shows the pellet price, removes remote wording, and gates end turn", () => {
+    renderActionPanel("pre_roll");
+    expect(document.body.textContent).toContain("Place a fuel station:");
+    expect(document.body.textContent).not.toContain("Place a fuel station (remote):");
+
+    const buttons = [...document.querySelectorAll("button")];
+    const pelletButton = buttons.find((button) => button.textContent?.includes("Buy 1 pellet"));
+    const endTurnButton = buttons.find((button) => button.textContent === "End turn");
+    expect(pelletButton?.textContent).toBe("Buy 1 pellet (25 Credits)");
+    expect(pelletButton?.disabled).toBe(false);
+    expect(endTurnButton?.disabled).toBe(true);
+
+    if (rendered) unmount(rendered);
+    rendered = undefined;
+    renderActionPanel("post_roll");
+    const enabledEndTurn = [...document.querySelectorAll("button")]
+      .find((button) => button.textContent === "End turn");
+    expect(enabledEndTurn?.disabled).toBe(false);
   });
 
   it("groups owned deeds by player", () => {

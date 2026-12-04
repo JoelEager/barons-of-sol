@@ -41,7 +41,11 @@
       case "game_started":
         return "Game started";
       case "moved":
-        return `${who} moved to ${event.node_id ?? "?"}`;
+        return `${who} rolled ${event.dice?.join(" + ") ?? "?"}; moved to ${event.node_id ?? "?"}`;
+      case "choose_move":
+        return `${who} rolled ${event.dice?.join(" + ") ?? "?"}; choose a landing`;
+      case "stayed":
+        return `${who} rolled ${event.dice?.join(" + ") ?? "?"}; stayed at ${event.node_id ?? "?"}`;
       case "solar_flare":
         return `${who} rolled doubles ${event.dice?.join(" + ") ?? ""}`.trim();
       case "flare_drawn":
@@ -70,6 +74,9 @@
         return `Turn → ${label(event.other_id ?? "?")}`;
       case "auto_roll":
         return `${who} auto-rolled ${event.dice?.join(" + ") ?? ""}`.trim();
+      case "flare_multiplier_stay":
+      case "flare_multiplier_choice":
+        return `${who} rolled flare × move ${event.dice?.join(" + ") ?? "?"}`;
       case "auto_land":
         return `${who} auto-landed on ${event.node_id ?? "?"}`;
       case "auto_flare_draw":
@@ -110,10 +117,6 @@
   h3 {
     margin: 0 0 0.5rem;
     font-size: 0.95rem;
-    position: sticky;
-    top: 0;
-    background: #fff;
-    z-index: 1;
   }
   ol {
     margin: 0;
