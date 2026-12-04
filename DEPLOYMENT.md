@@ -71,14 +71,213 @@ sam deploy --parameter-overrides \
 
 Push to a `prod` branch with two repository secrets/SSM values set:
 
-- `DEPLOY_ROLE_ARN`: an IAM role trustable by this repo's GitHub OIDC
-  (needs S3, CloudFront, CloudFormation, DynamoDB, API Gateway, Lambda, and
-  `ssm:GetParameter` on `/barons-of-sol/*`).
+- `DEPLOY_ROLE_ARN`: an IAM role trustable by this repo's GitHub OIDC.
 - SSM parameters `/barons-of-sol/prod/cognito-pool-id` and
   `/barons-of-sol/prod/cognito-audience` (optional, empty disables auth).
 
 `deploy.yaml` then builds, tests, deploys the stack, syncs the front end,
 and invalidates the cache on every push to `prod`.
+
+### Deployment role policy
+
+Attach this inline policy to the role referenced by `DEPLOY_ROLE_ARN`.
+Replace `<ACCOUNT_ID>` with your AWS account ID. It assumes `us-east-1`, as
+configured in `deploy.yaml`; adjust the region if you deploy elsewhere.
+
+The policy covers the SAM bootstrap stack, the serverless transform, the
+CloudFormation-managed application resources, artifact uploads, frontend
+sync, and CloudFront invalidation. It intentionally does not include
+DynamoDB data-plane access: that belongs to the Lambda execution role SAM
+creates, not to the deployment role.
+
+CloudFormation's API Gateway resource providers enforce
+`apigateway:TagResource` and `apigateway:UntagResource` when tagging stages,
+even though the IAM console and Access Analyzer reject those literal action
+names. `ManageHttpApi` therefore uses `apigateway:*` so the wildcard also
+covers them. Keep its `Resource` list scoped to this deployment's API Gateway
+paths rather than using `"Resource": "*"`.
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AllowSamServerlessTransform",
+      "Effect": "Allow",
+      "Action": "cloudformation:CreateChangeSet",
+      "Resource": "arn:aws:cloudformation:us-east-1:aws:transform/Serverless-2016-10-31"
+    },
+    {
+      "Sid": "ManageApplicationAndSamBootstrapStacks",
+      "Effect": "Allow",
+      "Action": [
+        "cloudformation:CreateChangeSet",
+        "cloudformation:DeleteChangeSet",
+        "cloudformation:DescribeChangeSet",
+        "cloudformation:DescribeStackEvents",
+        "cloudformation:DescribeStacks",
+        "cloudformation:ExecuteChangeSet",
+        "cloudformation:GetTemplateSummary",
+        "cloudformation:TagResource",
+        "cloudformation:UntagResource"
+      ],
+      "Resource": [
+        "arn:aws:cloudformation:us-east-1:<ACCOUNT_ID>:stack/barons-of-sol/*",
+        "arn:aws:cloudformation:us-east-1:<ACCOUNT_ID>:stack/aws-sam-cli-managed-default/*"
+      ]
+    },
+    {
+      "Sid": "ManageDeploymentBuckets",
+      "Effect": "Allow",
+      "Action": [
+        "s3:CreateBucket",
+        "s3:DeleteBucket",
+        "s3:DeleteBucketPolicy",
+        "s3:GetBucketLocation",
+        "s3:ListBucket",
+        "s3:PutBucketPolicy",
+        "s3:PutBucketPublicAccessBlock",
+        "s3:PutBucketTagging",
+        "s3:PutEncryptionConfiguration"
+      ],
+      "Resource": [
+        "arn:aws:s3:::barons-of-sol-*",
+        "arn:aws:s3:::aws-sam-cli-managed-*"
+      ]
+    },
+    {
+      "Sid": "EnableSamArtifactBucketVersioning",
+      "Effect": "Allow",
+      "Action": "s3:PutBucketVersioning",
+      "Resource": "arn:aws:s3:::aws-sam-cli-managed-*"
+    },
+    {
+      "Sid": "UploadArtifactsAndFrontend",
+      "Effect": "Allow",
+      "Action": [
+        "s3:DeleteObject",
+        "s3:GetObject",
+        "s3:PutObject"
+      ],
+      "Resource": [
+        "arn:aws:s3:::barons-of-sol-*/*",
+        "arn:aws:s3:::aws-sam-cli-managed-*/*"
+      ]
+    },
+    {
+      "Sid": "ManageLambda",
+      "Effect": "Allow",
+      "Action": [
+        "lambda:AddPermission",
+        "lambda:CreateFunction",
+        "lambda:DeleteFunction",
+        "lambda:GetFunction",
+        "lambda:RemovePermission",
+        "lambda:TagResource",
+        "lambda:UntagResource",
+        "lambda:UpdateFunctionCode",
+        "lambda:UpdateFunctionConfiguration"
+      ],
+      "Resource": "arn:aws:lambda:us-east-1:<ACCOUNT_ID>:function:barons-of-sol-api-prod"
+    },
+    {
+      "Sid": "ManageLambdaExecutionRole",
+      "Effect": "Allow",
+      "Action": [
+        "iam:AttachRolePolicy",
+        "iam:CreateRole",
+        "iam:DeleteRole",
+        "iam:DeleteRolePolicy",
+        "iam:DetachRolePolicy",
+        "iam:GetRole",
+        "iam:PutRolePolicy",
+        "iam:TagRole",
+        "iam:UntagRole",
+        "iam:UpdateAssumeRolePolicy",
+        "iam:UpdateRole"
+      ],
+      "Resource": "arn:aws:iam::<ACCOUNT_ID>:role/barons-of-sol-ApiLambdaFunctionRole-*"
+    },
+    {
+      "Sid": "PassOnlyLambdaExecutionRole",
+      "Effect": "Allow",
+      "Action": "iam:PassRole",
+      "Resource": "arn:aws:iam::<ACCOUNT_ID>:role/barons-of-sol-ApiLambdaFunctionRole-*",
+      "Condition": {
+        "StringEquals": {
+          "iam:PassedToService": "lambda.amazonaws.com"
+        }
+      }
+    },
+    {
+      "Sid": "ManageHttpApi",
+      "Effect": "Allow",
+      "Action": "apigateway:*",
+      "Resource": [
+        "arn:aws:apigateway:us-east-1::/apis",
+        "arn:aws:apigateway:us-east-1::/apis/*",
+        "arn:aws:apigateway:us-east-1::/tags/*"
+      ]
+    },
+    {
+      "Sid": "ManageGameTable",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:CreateTable",
+        "dynamodb:DeleteTable",
+        "dynamodb:DescribeTable",
+        "dynamodb:TagResource",
+        "dynamodb:UntagResource",
+        "dynamodb:UpdateTable"
+      ],
+      "Resource": "arn:aws:dynamodb:us-east-1:<ACCOUNT_ID>:table/barons-of-sol-state"
+    },
+    {
+      "Sid": "CreateCloudFrontResources",
+      "Effect": "Allow",
+      "Action": [
+        "cloudfront:CreateDistribution",
+        "cloudfront:CreateOriginAccessControl",
+        "cloudfront:TagResource"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "ManageCloudFrontDistribution",
+      "Effect": "Allow",
+      "Action": [
+        "cloudfront:CreateInvalidation",
+        "cloudfront:DeleteDistribution",
+        "cloudfront:GetDistribution",
+        "cloudfront:GetDistributionConfig",
+        "cloudfront:UntagResource",
+        "cloudfront:UpdateDistribution"
+      ],
+      "Resource": "arn:aws:cloudfront::<ACCOUNT_ID>:distribution/*"
+    },
+    {
+      "Sid": "ManageCloudFrontOriginAccessControl",
+      "Effect": "Allow",
+      "Action": [
+        "cloudfront:DeleteOriginAccessControl",
+        "cloudfront:GetOriginAccessControl",
+        "cloudfront:GetOriginAccessControlConfig",
+        "cloudfront:UpdateOriginAccessControl"
+      ],
+      "Resource": "arn:aws:cloudfront::<ACCOUNT_ID>:origin-access-control/*"
+    },
+    {
+      "Sid": "ReadProductionConfiguration",
+      "Effect": "Allow",
+      "Action": "ssm:GetParameter",
+      "Resource": [
+        "arn:aws:ssm:us-east-1:<ACCOUNT_ID>:parameter/barons-of-sol/prod/cognito-pool-id",
+        "arn:aws:ssm:us-east-1:<ACCOUNT_ID>:parameter/barons-of-sol/prod/cognito-audience"
+      ]
+    }
+  ]
+}
+```
 
 ## Local development
 

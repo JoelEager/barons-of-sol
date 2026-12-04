@@ -89,6 +89,11 @@ Resources:
         Variables:
           TABLE_NAME: !Ref TableName
           STAGE: !Ref Stage
+          COGNITO_ISSUER: !If
+            - UseCognito
+            - !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${CognitoPoolId}"
+            - ""
+          COGNITO_AUDIENCE: !Ref CognitoAudience
       Policies:
         - Statement:
             - Effect: Allow
@@ -175,7 +180,7 @@ Resources:
             TargetOriginId: api
             ViewerProtocolPolicy: redirect-to-https
             AllowedMethods: [GET, HEAD, OPTIONS, PUT, POST, PATCH, DELETE]
-            CachePolicyId: 4135ea2d-6df8-44a3-a2ad-904876a63d1f  # Managed-CachingDisabled
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad  # Managed-CachingDisabled
         PriceClass: PriceClass_100
         HttpVersion: http2and3
 
