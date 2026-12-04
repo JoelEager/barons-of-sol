@@ -165,6 +165,10 @@
     }
   }
 
+  async function setAutoRoll(enabled: boolean) {
+    await act("set_auto_roll", { enabled });
+  }
+
   async function act(action: string, args?: Record<string, unknown>) {
     if (!snapshot || !token) return;
     busy = true;
@@ -266,6 +270,19 @@
           onchange={(event) => setDiceOverride((event.currentTarget as HTMLInputElement).checked)}
         />
         Dev dice override (local play only)
+      </label>
+    {/if}
+    {#if snapshot && token && myPlayer && !myPlayer.eliminated}
+      <label class="inline">
+        <input
+          type="checkbox"
+          checked={myPlayer.auto_roll ?? false}
+          disabled={busy}
+          onchange={(event) => {
+            void setAutoRoll((event.currentTarget as HTMLInputElement).checked);
+          }}
+        />
+        Auto-roll my dice (server-side; skips optional buys and sells)
       </label>
     {/if}
     {#if snapshot}
