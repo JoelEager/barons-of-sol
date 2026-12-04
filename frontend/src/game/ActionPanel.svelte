@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Pending, PublicState } from "./api";
   import {
+    canBuyDeed,
     canBuyStationTokens,
     canEndTurn,
     canRefuel,
@@ -70,6 +71,11 @@
   const fillPellets = $derived(me ? pelletsToFillTank(me) : 0);
   const fillRule = $derived(
     me ? canRefuel(me, gameState.deeds, fillPellets) : ({ ok: false, reason: "—" } as Affordance),
+  );
+  const buyDeedRule = $derived(
+    pending?.kind === "buy"
+      ? canBuyDeed(me?.credits ?? 0, pending.price)
+      : ({ ok: false, reason: "No deed is on offer" } as Affordance),
   );
   const endTurnRule = $derived(canEndTurn(gameState.phase, myTurn, hasToken));
   const sellTokensRule = $derived(
@@ -209,7 +215,12 @@
   </details>
 {:else if gameState.phase === "buy"}
   <div class="row">
-    <button type="button" onclick={() => act("buy_deed")}>
+    <button
+      type="button"
+      disabled={!buyDeedRule.ok}
+      title={disabledHint(buyDeedRule)}
+      onclick={() => act("buy_deed")}
+    >
       Buy deed{pending?.kind === "buy" && typeof pending.price === "number" ? ` (${pending.price} Credits)` : ""}
     </button>
     <button type="button" onclick={() => act("decline_buy")}>Decline</button>

@@ -71,6 +71,14 @@ export function canRefuel(
   return { ok: true };
 }
 
+export function canBuyDeed(credits: number, price: unknown): Affordance {
+  if (typeof price !== "number" || !Number.isInteger(price) || price < 0) {
+    return { ok: false, reason: "No deed is on offer" };
+  }
+  if (credits < price) return { ok: false, reason: "Not enough Credits" };
+  return { ok: true };
+}
+
 export function canEndTurn(phase: string, myTurn: boolean, hasToken: boolean): Affordance {
   if (!hasToken) return { ok: false, reason: "Join this seat to end the turn" };
   if (!myTurn) return { ok: false, reason: "Not your turn" };

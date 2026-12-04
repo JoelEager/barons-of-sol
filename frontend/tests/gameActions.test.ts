@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import ActionPanel from "../src/game/ActionPanel.svelte";
 import type { PublicState } from "../src/game/api";
 import {
+  canBuyDeed,
   canBuyStationTokens,
   canEndTurn,
   canRefuel,
@@ -135,6 +136,12 @@ describe("game action affordances", () => {
       .toBe(false);
   });
 
+  it("allows buying a deed only with a valid affordable offer", () => {
+    expect(canBuyDeed(375, 375).ok).toBe(true);
+    expect(canBuyDeed(374, 375).ok).toBe(false);
+    expect(canBuyDeed(10_000, undefined).ok).toBe(false);
+  });
+
   it("allows ending a turn only after rolling on your joined turn", () => {
     expect(canEndTurn("post_roll", true, true).ok).toBe(true);
     expect(canEndTurn("pre_roll", true, true).ok).toBe(false);
@@ -251,9 +258,22 @@ describe("game action affordances", () => {
       phase: "buy",
       pending: { kind: "buy", node_id: "Mercury", price: 375 },
     });
-    const buyButton = [...document.querySelectorAll("button")]
-      .find((button) => button.textContent?.includes("Buy deed"));
+    const buyButton = actionButton("Buy deed");
     expect(buyButton?.textContent).toBe("Buy deed (375 Credits)");
+    expect(buyButton?.disabled).toBe(false);
+
+    if (rendered) unmount(rendered);
+    rendered = undefined;
+    renderActionPanel({
+      phase: "buy",
+      player: player({ credits: 374 }),
+      pending: { kind: "buy", node_id: "Mercury", price: 375 },
+    });
+    const unaffordableButton = actionButton("Buy deed");
+    expect(unaffordableButton?.textContent).toBe("Buy deed (375 Credits)");
+    expect(unaffordableButton?.disabled).toBe(true);
+    expect(unaffordableButton?.title).toBe("Not enough Credits");
+    expect(actionButton("Decline")?.disabled).toBe(false);
   });
 
   it("groups owned deeds by player", () => {
