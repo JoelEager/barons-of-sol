@@ -259,10 +259,6 @@
     }
   }
 
-  async function setAutoRoll(enabled: boolean) {
-    await act("set_auto_roll", { enabled });
-  }
-
   async function act(action: string, args?: Record<string, unknown>) {
     if (!snapshot) return;
     if (!token) {
@@ -450,22 +446,6 @@
             </label>
           </div>
         {/if}
-        {#if token && myPlayer && !myPlayer.is_ai && !myPlayer.eliminated}
-          <div class="panel compact toggles">
-            <label class="inline">
-              <input
-                type="checkbox"
-                checked={myPlayer.auto_roll ?? false}
-                disabled={busy}
-                onchange={(event) => {
-                  void setAutoRoll((event.currentTarget as HTMLInputElement).checked);
-                }}
-              />
-              Auto-roll my dice (pauses for refueling and other decisions)
-            </label>
-          </div>
-        {/if}
-
         {#if snapshot.state.phase !== "game_over"}
           <section class="panel actions">
             <h2>Actions</h2>

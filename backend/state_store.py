@@ -5,10 +5,11 @@ import secrets
 from dataclasses import dataclass
 
 from action_request import apply_player_action
-from auto_advance import auto_advance, plan_auto_step
+from ai_player import plan_ai_step
+from auto_advance import auto_advance
 from game_actions import ActionError
 from state_codec import state_from_document, state_to_document, state_to_public
-from turn import TurnError, current_player, new_game
+from turn import TurnError, new_game
 
 
 class StoreError(Exception):
@@ -78,8 +79,7 @@ def load_game(table_name, client, game_id: str) -> GameRecord:
 def resume_ai(table_name, client, game_id: str) -> GameRecord:
     """Advance a capped AI turn during polling; return the current record otherwise."""
     record = load_game(table_name, client, game_id)
-    player = current_player(record.state)
-    if not player.is_ai or plan_auto_step(record.state) is None:
+    if plan_ai_step(record.state) is None:
         return record
     new_state = auto_advance(record.state)
     version = save_state(table_name, client, game_id, record.version, new_state)

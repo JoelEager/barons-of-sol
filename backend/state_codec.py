@@ -51,7 +51,12 @@ def state_to_document(state: GameState) -> dict:
 
 
 def state_from_document(doc: dict) -> GameState:
-    players = tuple(Player(**player) for player in doc["players"])
+    allowed_player_fields = {field.name for field in fields(Player)}
+    # Ignore the removed auto-roll setting when loading older saved games.
+    players = tuple(
+        Player(**{key: value for key, value in player.items() if key in allowed_player_fields})
+        for player in doc["players"]
+    )
     deeds = {node_id: DeedState(**deed) for node_id, deed in doc["deeds"].items()}
     pending = doc.get("pending")
     if pending is not None:

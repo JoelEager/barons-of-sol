@@ -97,22 +97,12 @@
         return `${label(event.player_id)} wins`;
       case "turn_ended":
         return `Turn → ${label(event.other_id ?? "?")}`;
-      case "auto_roll":
-        return `${who} auto-rolled ${event.dice?.join(" + ") ?? ""}`.trim();
       case "flare_multiplier_stay":
         return `${who} rolled flare × move ${event.dice?.join(" + ") ?? "?"}; could not move`;
       case "flare_multiplier_choice":
         return `${who} rolled flare × move ${event.dice?.join(" + ") ?? "?"}; choose a landing`;
       case "auto_land":
         return `${who} auto-landed on ${event.node_id ?? "?"}`;
-      case "auto_flare_draw":
-        return `${who} auto-drew Solar Flare`;
-      case "auto_flare_roll":
-        return `${who} auto-rolled flare × move ${event.dice?.join(" + ") ?? ""}`.trim();
-      case "auto_end_turn":
-        return `${who} auto-ended turn`;
-      case "auto_cap":
-        return `Auto-roll paused (${event.detail ?? "step cap"})`;
       case "ai_action":
         return `${who} (AI): ${event.detail?.replaceAll("_", " ") ?? "acted"}`;
       default:

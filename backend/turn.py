@@ -82,7 +82,6 @@ class Player:
     fuel: int
     unplaced_stations: int = 0
     eliminated: bool = False
-    auto_roll: bool = False
     is_ai: bool = False
 
 

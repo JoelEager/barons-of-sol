@@ -5,6 +5,7 @@ from dataclasses import replace
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "backend"))
 
+from action_request import apply_player_action
 from ai_player import plan_ai_step
 from auto_advance import auto_advance
 from board import get_board
@@ -24,6 +25,19 @@ def _ai_game():
 
 
 class TestAiPlayer(unittest.TestCase):
+    def test_human_turns_require_explicit_actions(self):
+        state = _ai_game()
+        self.assertEqual(auto_advance(state), state)
+        with self.assertRaisesRegex(ValueError, "unknown action"):
+            apply_player_action(state, "ada", "set_auto_roll", {"enabled": True})
+
+    def test_removed_auto_roll_setting_is_ignored_in_saved_games(self):
+        document = state_to_document(_ai_game())
+        document["players"][0]["auto_roll"] = True
+        restored = state_from_document(document)
+        self.assertFalse(hasattr(restored.players[0], "auto_roll"))
+        self.assertNotIn("auto_roll", state_to_document(restored)["players"][0])
+
     def test_ai_takes_turn_and_returns_to_human(self):
         state = auto_advance(replace(_ai_game(), turn_index=1), roll_dice=lambda: (2, 3))
         self.assertEqual(state.players[state.turn_index].id, "ada")
