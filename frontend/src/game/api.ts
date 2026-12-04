@@ -40,6 +40,7 @@ export interface PlayerRow {
   fuel: number;
   unplaced_stations: number;
   eliminated: boolean;
+  auto_roll?: boolean;
 }
 
 export interface DeedRow {

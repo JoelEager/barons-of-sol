@@ -82,6 +82,7 @@ class Player:
     fuel: int
     unplaced_stations: int = 0
     eliminated: bool = False
+    auto_roll: bool = False
 
 
 @dataclass(frozen=True)
