@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { layoutById } from "../src/game/boardLayout";
-import { gasGiantMarkers } from "../src/game/gasGiants";
+import { gasGiantMarkers, SOL_MARKER } from "../src/game/gasGiants";
 
 describe("gas giant markers", () => {
   const positions = layoutById();
@@ -20,6 +20,10 @@ describe("gas giant markers", () => {
     const neptune = markers.find((marker) => marker.id === "Neptune")!;
     expect(neptune.r).toBe(uranus.r);
     expect(neptune.r).toBeLessThan(markers.find((marker) => marker.id === "Saturn")!.r);
+    expect(gasGiantMarkers().find((marker) => marker.id === "Saturn")!.r).toBe(80.13548687383707);
+    const jupiter = markers.find((marker) => marker.id === "Jupiter")!;
+    expect(jupiter.r).toBeLessThan(SOL_MARKER.r);
+    expect(jupiter.r).toBeGreaterThan(markers.find((marker) => marker.id === "Saturn")!.r);
   });
 
   it("keeps each disk clear of its orbit nodes", () => {

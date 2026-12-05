@@ -91,6 +91,8 @@ const GAS_GIANT_ORBITS: GasGiantOrbit[] = [
   },
 ];
 
+export const SOL_MARKER = { cx: 580, cy: 560, r: 118 };
+
 export interface GasGiantMarker {
   id: GroupId;
   name: string;
@@ -111,7 +113,10 @@ export function gasGiantMarkers(
     const cx = points.reduce((sum, point) => sum + point.x, 0) / points.length;
     const cy = points.reduce((sum, point) => sum + point.y, 0) / points.length;
     const nearest = Math.min(...points.map((point) => Math.hypot(point.x - cx, point.y - cy)));
-    return { id: giant.id, name: giant.name, cx, cy, r: (nearest - ORBIT_CLEARANCE) * GIANT_SCALE };
+    const r = giant.id === "Jupiter"
+      ? SOL_MARKER.r * 0.78
+      : (nearest - ORBIT_CLEARANCE) * GIANT_SCALE;
+    return { id: giant.id, name: giant.name, cx, cy, r };
   }).map((marker, _index, markers) => {
     const uranus = markers.find((item) => item.id === "Uranus");
     return marker.id === "Neptune" && uranus ? { ...marker, r: uranus.r } : marker;

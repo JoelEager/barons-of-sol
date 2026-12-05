@@ -18,7 +18,7 @@
     type Viewport,
   } from "./boardViewport";
   import { shouldShowNodeLabel, showsMapLabel } from "./boardLabels";
-  import { gasGiantMarkers } from "./gasGiants";
+  import { gasGiantMarkers, SOL_MARKER } from "./gasGiants";
   import {
     LOCATION_ICON_SCALE,
     bodyDiskRadius,
@@ -89,6 +89,7 @@
   let motionPaused = $state(false);
 
   const viewBox = $derived(viewBoxString(viewport));
+  const showGiantNames = $derived(shouldShowNodeLabel(viewport, baseViewport));
 
   interface DrawnShip {
     id: string;
@@ -398,17 +399,27 @@
         {/if}
       {/each}
     </g>
+    <g class="sol" pointer-events="none">
+      <circle cx={SOL_MARKER.cx} cy={SOL_MARKER.cy} r={SOL_MARKER.r} fill="#ffd43b" />
+      <text
+        class="body-name"
+        class:visible={showGiantNames}
+        x={SOL_MARKER.cx}
+        y={SOL_MARKER.cy}
+        text-anchor="middle"
+        dominant-baseline="central"
+      >Sol</text>
+    </g>
     <g class="giants" pointer-events="none">
       {#each giants as giant (giant.id)}
         <circle cx={giant.cx} cy={giant.cy} r={giant.r} fill={groupColor(giant.id)} />
         <text
-          class="giant-name"
+          class="body-name"
+          class:visible={showGiantNames}
           x={giant.cx}
           y={giant.cy}
           text-anchor="middle"
           dominant-baseline="central"
-          font-size={giant.r * 0.28}
-          stroke-width={giant.r * 0.025}
         >{giant.name}</text>
       {/each}
     </g>
@@ -575,13 +586,20 @@
     stroke-linejoin: round;
     paint-order: stroke fill;
   }
-  .giant-name {
+  .body-name {
     font-family: var(--bos-font-display);
+    font-size: 20px;
     fill: #f8f9fa;
     stroke: #06101c;
+    stroke-width: 3px;
     paint-order: stroke fill;
     letter-spacing: 0.08em;
     user-select: none;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+  }
+  .body-name.visible {
+    opacity: 1;
   }
   .label {
     font-size: 7.5px;

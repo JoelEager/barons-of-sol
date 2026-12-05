@@ -76,6 +76,28 @@ describe("ship animation", () => {
   });
 });
 
+describe("gas giant labels", () => {
+  it("uses one font size and follows the location-label zoom threshold", () => {
+    const { svg } = renderMap();
+    const labels = Array.from(document.querySelectorAll(".giants .body-name"));
+    expect(labels).toHaveLength(4);
+    expect(labels.every((label) => !label.hasAttribute("font-size"))).toBe(true);
+    expect(labels.every((label) => !label.hasAttribute("stroke-width"))).toBe(true);
+    expect(labels.every((label) => label.classList.contains("visible"))).toBe(true);
+    expect(document.querySelector(".sol circle")?.getAttribute("fill")).toBe("#ffd43b");
+    expect(document.querySelector(".sol .body-name")?.textContent).toBe("Sol");
+
+    vi.spyOn(svg, "getBoundingClientRect").mockReturnValue({ width: 800, height: 600 } as DOMRect);
+    (rendered as unknown as { zoomOut: () => void }).zoomOut();
+    flushSync();
+    expect(labels.every((label) => !label.classList.contains("visible"))).toBe(true);
+
+    (rendered as unknown as { zoomIn: () => void }).zoomIn();
+    flushSync();
+    expect(labels.every((label) => label.classList.contains("visible"))).toBe(true);
+  });
+});
+
 describe("board destination selection", () => {
   it("keeps a stationary marker click intact instead of capturing it for panning", () => {
     const { svg, marker, onPickLanding } = renderMap();
