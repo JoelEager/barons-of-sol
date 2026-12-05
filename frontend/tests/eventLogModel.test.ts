@@ -7,6 +7,22 @@ import {
   type GameEvent,
 } from "../src/game/eventLogModel";
 
+describe("buy_offer visibility", () => {
+  it("hides offer line when followed by bought on same node", () => {
+    const raw: GameEvent[] = [
+      ev({ kind: "buy_offer", node_id: "Jupiter", amount: 250 }),
+      ev({ kind: "bought", node_id: "Jupiter", amount: 250 }),
+      ev({ kind: "buy_offer", node_id: "Mars", amount: 100 }),
+      ev({ kind: "turn_ended", player_id: "ada", other_id: "bea" }),
+    ];
+    expect(visibleEvents(raw).map((e) => e.kind)).toEqual([
+      "bought",
+      "buy_offer",
+      "turn_ended",
+    ]);
+  });
+});
+
 const labels = {
   playerName: (id: string) => ({ ada: "Ada", bea: "Bea", cy: "Cy" })[id] ?? id,
   isAi: (id: string) => id === "bea",
@@ -92,6 +108,11 @@ describe("describeEvent", () => {
     );
   });
 
+  it("omits fuel clause when zero pellets spent", () => {
+    const log: GameEvent[] = [ev({ kind: "moved", node_id: "Europa", dice: [2, 3], amount: 0 })];
+    expect(describeEvent(log[0], labels, log, 0)).toBe("Ada rolled 2 + 3; moved to Europa");
+  });
+
   it("shows fuel on moved and card title on flare_drawn", () => {
     const log: GameEvent[] = [
       ev({ kind: "moved", node_id: "Mars", dice: [3, 4], amount: 2 }),
@@ -103,7 +124,7 @@ describe("describeEvent", () => {
       }),
     ];
     expect(describeEvent(log[0], labels, log, 0)).toBe(
-      "Ada rolled 3 + 4; moved to Mars; fuel 2 Fusion pellets",
+      "Ada rolled 3 + 4; moved to Mars; spent 2 Fusion pellets",
     );
     expect(describeEvent(log[1], labels, log, 1)).toBe(
       "Bea drew Solar Flare: Morning star",

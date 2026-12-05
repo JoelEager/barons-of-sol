@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { board, type BoardData } from "./board";
+  import { onDestroy, onMount } from "svelte";
+  import { board, type BoardData, type BoardNode } from "./board";
   import {
     buildBoardEdges,
     groupColor,
@@ -17,6 +18,21 @@
     type Viewport,
   } from "./boardViewport";
   import { shouldShowNodeLabel } from "./boardLabels";
+  import {
+    LOCATION_ICON_SCALE,
+    locationIconFill,
+    locationIconPath,
+    nodeImportanceRadius,
+    usesDeedMarker,
+  } from "./nodeMarkers";
+  import RocketShip from "./RocketShip.svelte";
+  import { buildAdjacency } from "./shipGraph";
+  import {
+    detectPositionChanges,
+    hopPath,
+    HOP_MS,
+    type ShipPose,
+  } from "./shipMotion";
   import { viewportFitInArea, type MapInsets } from "./gameLayout";
   import type { DeedRow, PlayerRow } from "./api";
 
@@ -47,6 +63,7 @@
   const positions = layoutById();
   const baseViewport = parseViewBox(layoutViewBox(48));
   const edges = $derived(buildBoardEdges(data.nodes));
+  const adjacency = $derived(buildAdjacency(edges));
   const choiceSet = $derived(new Set(landingChoices));
 
   let viewport = $state<Viewport>({ ...baseViewport });
@@ -60,22 +77,113 @@
   let pinchStartViewport: Viewport | null = null;
   let hoveredNodeId = $state<string | null>(null);
 
+  let shipPoses = $state<Record<string, ShipPose>>({});
+  let knownNodes: Record<string, string> = {};
+  let animating = false;
+  let reducedMotion = $state(false);
+  let motionPaused = $state(false);
+
   const viewBox = $derived(viewBoxString(viewport));
 
-  function shipsAt(nodeId: string): PlayerRow[] {
-    return players.filter((player) => !player.eliminated && player.node_id === nodeId);
+  interface DrawnShip {
+    id: string;
+    name: string;
+    pose: ShipPose;
+    index: number;
+    total: number;
   }
+
+  const drawnShips = $derived.by(() => {
+    const byNode = new Map<string, DrawnShip[]>();
+    for (const player of players) {
+      if (player.eliminated || !player.node_id) continue;
+      const pose = shipPoses[player.id] ?? { nodeId: player.node_id, hopping: false };
+      const list = byNode.get(pose.nodeId) ?? [];
+      list.push({ id: player.id, name: player.name, pose, index: 0, total: 0 });
+      byNode.set(pose.nodeId, list);
+    }
+    const out: DrawnShip[] = [];
+    for (const [, list] of byNode) {
+      list.sort((a, b) => a.id.localeCompare(b.id));
+      list.forEach((ship, index) => {
+        ship.index = index;
+        ship.total = list.length;
+        out.push(ship);
+      });
+    }
+    return out;
+  });
+
+  function snapToPlayers() {
+    const poses: Record<string, ShipPose> = {};
+    const known: Record<string, string> = {};
+    for (const player of players) {
+      if (player.eliminated || !player.node_id) continue;
+      poses[player.id] = { nodeId: player.node_id, hopping: false };
+      known[player.id] = player.node_id;
+    }
+    shipPoses = poses;
+    knownNodes = known;
+  }
+
+  async function animateChange(playerId: string, from: string, to: string) {
+    const path = hopPath(adjacency, from, to);
+    shipPoses = { ...shipPoses, [playerId]: { nodeId: from, hopping: true } };
+    for (let i = 1; i < path.length; i++) {
+      await new Promise((resolve) => setTimeout(resolve, HOP_MS));
+      if (reducedMotion) break;
+      shipPoses = { ...shipPoses, [playerId]: { nodeId: path[i], hopping: true } };
+    }
+    shipPoses = { ...shipPoses, [playerId]: { nodeId: to, hopping: false } };
+    knownNodes[playerId] = to;
+  }
+
+  $effect(() => {
+    const list = players;
+    for (const player of list) {
+      if (player.eliminated || !player.node_id) continue;
+      if (!knownNodes[player.id]) {
+        knownNodes[player.id] = player.node_id;
+        shipPoses[player.id] = { nodeId: player.node_id, hopping: false };
+      }
+    }
+    const changes = detectPositionChanges(knownNodes, list);
+    if (changes.length === 0) return;
+
+    if (reducedMotion || changes.length > 1) {
+      snapToPlayers();
+      return;
+    }
+    if (animating) {
+      snapToPlayers();
+      return;
+    }
+
+    const change = changes[0];
+    void (async () => {
+      animating = true;
+      try {
+        await animateChange(change.playerId, change.from, change.to);
+      } finally {
+        animating = false;
+      }
+      const follow = detectPositionChanges(knownNodes, players);
+      if (follow.length > 0) snapToPlayers();
+    })();
+  });
 
   function handleNodeClick(nodeId: string) {
     if (suppressClick || !canPickLanding || !choiceSet.has(nodeId)) return;
     onPickLanding?.(nodeId);
   }
 
-  function shipOffset(index: number, total: number): { dx: number; dy: number } {
-    if (total <= 1) return { dx: 0, dy: 0 };
+  function shipRingOffset(index: number, total: number, deed: boolean): { dx: number; dy: number } {
+    if (total <= 1) {
+      return { dx: 0, dy: deed ? -24 : -20 };
+    }
     const angle = (Math.PI * 2 * index) / total - Math.PI / 2;
-    const r = 10;
-    return { dx: Math.cos(angle) * r, dy: Math.sin(angle) * r };
+    const r = deed ? 18 : 14;
+    return { dx: Math.cos(angle) * r, dy: Math.sin(angle) * r + (deed ? -5 : -3) };
   }
 
   function rect(): DOMRect {
@@ -147,9 +255,14 @@
     const cx = (event.touches[0].clientX + event.touches[1].clientX) / 2;
     const cy = (event.touches[0].clientY + event.touches[1].clientY) / 2;
     const box = rect();
-    const x = cx - box.left;
-    const y = cy - box.top;
-    viewport = zoomViewportAt(pinchStartViewport, factor, x, y, box.width, box.height);
+    viewport = zoomViewportAt(
+      pinchStartViewport,
+      factor,
+      cx - box.left,
+      cy - box.top,
+      box.width,
+      box.height,
+    );
     suppressClick = true;
   }
 
@@ -183,11 +296,38 @@
     fitToVisibleArea();
   }
 
+  onMount(() => {
+    snapToPlayers();
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    reducedMotion = mq.matches;
+    const onMq = () => {
+      reducedMotion = mq.matches;
+    };
+    mq.addEventListener("change", onMq);
+    const onVis = () => {
+      motionPaused = document.hidden;
+    };
+    document.addEventListener("visibilitychange", onVis);
+    onVis();
+    return () => {
+      mq.removeEventListener("change", onMq);
+      document.removeEventListener("visibilitychange", onVis);
+    };
+  });
+
+  onDestroy(() => {
+    animating = false;
+  });
+
   $effect(() => {
     fitTick;
     if (!svgEl) return;
     queueMicrotask(() => fitToVisibleArea());
   });
+
+  function nodeRadius(node: BoardNode): number {
+    return nodeImportanceRadius(node);
+  }
 </script>
 
 <section class="board-wrap" aria-label="Solar system board">
@@ -195,6 +335,7 @@
   <svg
     bind:this={svgEl}
     class="board"
+    class:motion-paused={motionPaused}
     viewBox={viewBox}
     role="img"
     aria-labelledby="board-title"
@@ -212,9 +353,6 @@
       <filter id="glow-legal" x="-50%" y="-50%" width="200%" height="200%">
         <feDropShadow dx="0" dy="0" stdDeviation="4" flood-color="#74c0fc" flood-opacity="0.9" />
       </filter>
-      <filter id="ship-turn-glow" x="-80%" y="-80%" width="260%" height="260%">
-        <feDropShadow dx="0" dy="0" stdDeviation="4" flood-color="#3cf2ff" flood-opacity="0.9" />
-      </filter>
     </defs>
     <rect class="sky" x="-9999" y="-9999" width="19998" height="19998" />
     <g class="edges">
@@ -229,21 +367,23 @@
     {#each data.nodes as node (node.id)}
       {@const pos = positions.get(node.id)}
       {#if pos}
-        {@const group = node.deed?.group ?? (node.kind === "lab" ? "Labs" : "Docks")}
         {@const landable = choiceSet.has(node.id)}
-        {@const ships = shipsAt(node.id)}
         {@const hasStation = deeds[node.id]?.has_station}
         {@const ownerId = deeds[node.id]?.owner_id}
+        {@const deed = usesDeedMarker(node)}
+        {@const shipsHere = drawnShips.filter((s) => s.pose.nodeId === node.id).length}
         {@const showLabel = shouldShowNodeLabel(viewport, baseViewport, {
           landable,
-          hasShips: ships.length > 0,
+          hasShips: shipsHere > 0,
           hovered: hoveredNodeId === node.id,
         })}
+        {@const r = nodeRadius(node)}
         <g
           class="node"
           class:landable
           class:clickable={canPickLanding && landable}
           transform={`translate(${pos.x}, ${pos.y})`}
+          role="group"
           onpointerenter={() => {
             hoveredNodeId = node.id;
           }}
@@ -252,16 +392,36 @@
           }}
         >
           <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
-          <circle
-            r={node.deed ? 14 : 9}
-            fill={groupColor(group)}
-            stroke={landable ? "#74c0fc" : "#1a1f36"}
-            stroke-width={landable ? 3 : 1.2}
-            opacity={node.deed && !ownerId ? 0.55 : 0.92}
-            filter={landable ? "url(#glow-legal)" : undefined}
-            class:pointer={canPickLanding && landable}
-            onclick={() => handleNodeClick(node.id)}
-          />
+          {#if deed}
+            <circle
+              r={r}
+              fill={groupColor(node.deed?.group ?? "Docks")}
+              stroke={landable ? "#74c0fc" : "#1a1f36"}
+              stroke-width={landable ? 3 : 1.2}
+              opacity={node.deed && !ownerId ? 0.55 : 0.92}
+              filter={landable ? "url(#glow-legal)" : undefined}
+              class:pointer={canPickLanding && landable}
+              onclick={() => handleNodeClick(node.id)}
+            />
+          {:else}
+            {@const icon = locationIconPath(node.kind, node)}
+            <g
+              class:pointer={canPickLanding && landable}
+              transform={`scale(${LOCATION_ICON_SCALE})`}
+              onclick={() => handleNodeClick(node.id)}
+            >
+              {#if icon}
+                <path
+                  d={icon}
+                  fill={locationIconFill(node.kind)}
+                  stroke="#05070f"
+                  stroke-width="1.1"
+                  paint-order="stroke fill"
+                  filter={landable ? "url(#glow-legal)" : undefined}
+                />
+              {/if}
+            </g>
+          {/if}
           {#if ownerId && node.deed}
             <path
               class="owner-star"
@@ -275,34 +435,10 @@
           {#if hasStation}
             <polygon class="station" points="-4,-10 4,-10 0,-16" pointer-events="none" />
           {/if}
-          {#each ships as ship, index (ship.id)}
-            {@const off = shipOffset(index, ships.length)}
-            <circle
-              class="ship"
-              class:current={ship.id === currentPlayerId}
-              cx={off.dx}
-              cy={off.dy - (node.deed ? 22 : 18)}
-              r="5.5"
-              fill={playerShipColor(ship.id)}
-              stroke="#0b1020"
-              stroke-width="1.2"
-              filter={ship.id === currentPlayerId ? "url(#ship-turn-glow)" : undefined}
-              pointer-events="none"
-            >
-              <title>{ship.name}</title>
-            </circle>
-            <text
-              class="ship-label"
-              x={off.dx}
-              y={off.dy - (node.deed ? 20.5 : 16.5)}
-              text-anchor="middle"
-              pointer-events="none"
-            >{ship.name.charAt(0).toUpperCase()}</text>
-          {/each}
           <text
             class="label"
             class:visible={showLabel}
-            y={node.deed ? 26 : 20}
+            y={deed ? r + 12 : 14}
             text-anchor="middle"
             pointer-events="none"
           >
@@ -312,6 +448,25 @@
         </g>
       {/if}
     {/each}
+    <g class="ships">
+      {#each drawnShips as ship (ship.id)}
+        {@const pos = positions.get(ship.pose.nodeId)}
+        {#if pos}
+          {@const node = data.nodes.find((n) => n.id === ship.pose.nodeId)}
+          {@const off = shipRingOffset(ship.index, ship.total, Boolean(node?.deed))}
+          <RocketShip
+            playerId={ship.id}
+            playerName={ship.name}
+            x={pos.x + off.dx}
+            y={pos.y + off.dy}
+            current={ship.id === currentPlayerId}
+            hopping={ship.pose.hopping}
+            {motionPaused}
+            {reducedMotion}
+          />
+        {/if}
+      {/each}
+    </g>
   </svg>
   {#if canPickLanding && landingChoices.length > 0}
     <p class="hint">Highlighted spaces are legal landings — click one to land.</p>
@@ -345,12 +500,12 @@
     fill: #060a14;
   }
   .edge {
-    stroke: #3d5f8f;
-    stroke-width: 1.4;
-    stroke-opacity: 0.75;
-    filter: drop-shadow(0 0 1px rgba(60, 242, 255, 0.25));
+    stroke: #5c8fd6;
+    stroke-width: 1.65;
+    stroke-opacity: 0.9;
+    filter: drop-shadow(0 0 2px rgba(60, 242, 255, 0.35));
   }
-  .node.clickable circle.pointer {
+  .node.clickable .pointer {
     cursor: pointer;
   }
   .station {
@@ -359,13 +514,7 @@
     stroke-width: 0.8;
   }
   .owner-star {
-    filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.5));
-  }
-  .ship-label {
-    font-size: 6px;
-    font-weight: 700;
-    fill: #0b1020;
-    user-select: none;
+    filter: drop-shadow(0 0 2px rgba(60, 242, 255, 0.4));
   }
   .label {
     font-size: 7.5px;
@@ -381,20 +530,6 @@
     opacity: 1;
     filter: drop-shadow(0 0 2px rgba(60, 242, 255, 0.55));
   }
-  .ship.current {
-    stroke: #3cf2ff;
-    stroke-width: 1.6;
-    animation: ship-pulse 1.6s ease-in-out infinite;
-  }
-  @keyframes ship-pulse {
-    0%,
-    100% {
-      opacity: 1;
-    }
-    50% {
-      opacity: 0.72;
-    }
-  }
   .hint {
     position: absolute;
     left: 0.5rem;
@@ -408,5 +543,8 @@
     border-radius: 0.35rem;
     pointer-events: none;
     text-align: center;
+  }
+  .board.motion-paused :global(.rocket-inner.bob) {
+    animation-play-state: paused;
   }
 </style>

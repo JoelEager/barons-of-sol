@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Barons of Sol">
+  <defs>
+    <radialGradient id="g" cx="40%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#ff8a4a"/>
+      <stop offset="55%" stop-color="#ff6b2e"/>
+      <stop offset="100%" stop-color="#8b3cff"/>
+    </radialGradient>
+  </defs>
+  <rect width="32" height="32" rx="6" fill="#060a14"/>
+  <g transform="translate(16 17) rotate(-22)">
+    <path
+      d="M -13 0 A 13 3.8 0 0 1 13 0"
+      fill="none"
+      stroke="#3cf2ff"
+      stroke-width="3.2"
+      stroke-linecap="round"
+      opacity="0.55"
+    />
+  </g>
+  <circle cx="16" cy="17" r="7.5" fill="url(#g)"/>
+  <g transform="translate(16 17) rotate(-22)">
+    <path
+      d="M -13 0 A 13 3.8 0 0 0 13 0"
+      fill="none"
+      stroke="#3cf2ff"
+      stroke-width="3.2"
+      stroke-linecap="round"
+    />
+  </g>
+</svg>

@@ -39,12 +39,31 @@ export const VISIBLE_EVENT_SKIP = new Set(["ai_action"]);
 /** How many trailing turns stay expanded when older turns are collapsed. */
 export const EXPANDED_TURN_TAIL = 3;
 
-export function isVisibleLogEvent(event: GameEvent): boolean {
-  return !VISIBLE_EVENT_SKIP.has(event.kind);
+export function isVisibleLogEvent(
+  event: GameEvent,
+  events?: GameEvent[],
+  index?: number,
+): boolean {
+  if (VISIBLE_EVENT_SKIP.has(event.kind)) return false;
+  if (event.kind === "buy_offer" && events && index !== undefined) {
+    for (let j = index + 1; j < events.length; j++) {
+      const next = events[j];
+      if (VISIBLE_EVENT_SKIP.has(next.kind)) continue;
+      if (
+        next.kind === "bought" &&
+        next.player_id === event.player_id &&
+        next.node_id === event.node_id
+      ) {
+        return false;
+      }
+      break;
+    }
+  }
+  return true;
 }
 
 export function visibleEvents(events: GameEvent[]): GameEvent[] {
-  return events.filter(isVisibleLogEvent);
+  return events.filter((event, index) => isVisibleLogEvent(event, events, index));
 }
 
 function spaceLabel(nodeId: string | null | undefined): string {
@@ -59,7 +78,7 @@ function lastNodeBefore(
 ): string | undefined {
   for (let i = endIndexExclusive - 1; i >= 0; i--) {
     const event = events[i];
-    if (!isVisibleLogEvent(event)) continue;
+    if (!isVisibleLogEvent(event, events, i)) continue;
     if (
       event.player_id === playerId &&
       (event.kind === "moved" || event.kind === "flare_advance") &&
@@ -104,7 +123,7 @@ export function groupEventsIntoTurns(events: GameEvent[]): GroupedEventLog {
 
   for (let logIndex = 0; logIndex < events.length; logIndex++) {
     const event = events[logIndex];
-    if (event.kind === "ai_action") continue;
+    if (!isVisibleLogEvent(event, events, logIndex)) continue;
 
     if (event.kind === "turn_ended") {
       flush(event.player_id, true);
@@ -207,9 +226,9 @@ export function describeEvent(
       return "Game started";
     case "moved": {
       const fuel =
-        event.amount === null || event.amount === undefined
+        event.amount === null || event.amount === undefined || event.amount === 0
           ? ""
-          : `; fuel ${event.amount} Fusion pellet${event.amount === 1 ? "" : "s"}`;
+          : `; spent ${event.amount} Fusion pellet${event.amount === 1 ? "" : "s"}`;
       return `${who} rolled ${formatDice(event.dice)}; moved to ${spaceLabel(event.node_id)}${fuel}`;
     }
     case "choose_move":
