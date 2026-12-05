@@ -78,6 +78,20 @@ describe("describeEvent", () => {
     expect(describeEvent(log[4], labels, log, 4)).toContain("may buy Jupiter");
   });
 
+  it("does not duplicate Trader Station in station bonus copy", () => {
+    const log: GameEvent[] = [
+      ev({
+        kind: "station_bonus",
+        node_id: "Station_1",
+        amount: 450,
+        detail: "credits",
+      }),
+    ];
+    expect(describeEvent(log[0], labels, log, 0)).toBe(
+      "Ada collected 450 Credits at Trader Station I",
+    );
+  });
+
   it("shows fuel on moved and card title on flare_drawn", () => {
     const log: GameEvent[] = [
       ev({ kind: "moved", node_id: "Mars", dice: [3, 4], amount: 2 }),

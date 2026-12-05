@@ -290,9 +290,9 @@ export function describeEvent(
       return `${who} landed on Earth and collected ${event.amount ?? 0} Credits`;
     case "station_bonus":
       if (event.detail === "free_station") {
-        return `${who} received ${event.amount ?? 0} free fuel-station token${event.amount === 1 ? "" : "s"} at Trader Station ${spaceLabel(event.node_id)}`;
+        return `${who} received ${event.amount ?? 0} free fuel-station token${event.amount === 1 ? "" : "s"} at ${spaceLabel(event.node_id)}`;
       }
-      return `${who} collected ${event.amount ?? 0} Credits at Trader Station ${spaceLabel(event.node_id)}`;
+      return `${who} collected ${event.amount ?? 0} Credits at ${spaceLabel(event.node_id)}`;
     case "station_unavailable":
       return `${who} could not claim ${event.amount ?? 0} free fuel-station token${event.amount === 1 ? "" : "s"} at ${spaceLabel(event.node_id)} — supply empty`;
     case "eliminated":

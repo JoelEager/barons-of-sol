@@ -12,9 +12,10 @@
     events: GameEvent[];
     names: Record<string, string>;
     aiPlayers?: Record<string, boolean>;
+    variant?: "default" | "drawer";
   }
 
-  let { events, names, aiPlayers = {} }: Props = $props();
+  let { events, names, aiPlayers = {}, variant = "default" }: Props = $props();
 
   let logRoot: HTMLElement | undefined = $state();
   let previousEventCount = 0;
@@ -42,8 +43,8 @@
   }
 </script>
 
-<section class="log" bind:this={logRoot}>
-  <h3>Event log</h3>
+<section class="log" class:drawer={variant === "drawer"} bind:this={logRoot}>
+  <h3 class="bos-display">Event log</h3>
   <div class="turns">
     {#if grouped.preamble.length > 0}
       <ul class="preamble">
@@ -88,17 +89,37 @@
   .log {
     margin: 0;
     padding: 0.75rem 1rem;
-    border: 1px solid #d0d5dd;
-    border-radius: 0.75rem;
-    background: #fff;
+    border: 1px solid var(--bos-border);
+    border-radius: var(--bos-radius-md);
+    background: var(--bos-bg-panel);
+    backdrop-filter: var(--bos-blur);
+    color: var(--bos-text);
     flex-shrink: 0;
     min-height: 7.5rem;
     max-height: 16rem;
     overflow-y: auto;
   }
   h3 {
+    background: var(--bos-chrome);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    font-size: 0.8rem;
+  }
+  .log.drawer {
+    height: 100%;
+    max-height: none;
+    border: none;
+    border-radius: 0;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .log.drawer {
+    overflow-y: auto;
+  }
+  h3 {
     margin: 0 0 0.5rem;
-    font-size: 0.95rem;
   }
   .turns {
     display: flex;
@@ -144,7 +165,7 @@
   }
   .turn-summary {
     flex: 1 1 100%;
-    color: #475467;
+    color: var(--bos-text-muted);
     font-size: 0.8rem;
     margin-left: 1.15rem;
   }
@@ -161,13 +182,15 @@
     letter-spacing: 0.03em;
     padding: 0.1rem 0.35rem;
     border-radius: 0.25rem;
-    background: #f2f4f7;
-    color: #344054;
+    background: rgba(255, 62, 207, 0.15);
+    color: var(--bos-neon-magenta);
+    border: 1px solid rgba(255, 62, 207, 0.35);
   }
   .dice {
     font-size: 0.8rem;
-    color: #475467;
+    color: var(--bos-neon-cyan);
     font-weight: normal;
+    font-variant-numeric: tabular-nums;
   }
   .turn-events {
     margin: 0.35rem 0 0;

@@ -19,6 +19,7 @@
     unownedDeedIds,
     type Affordance,
   } from "./actions";
+  import { playerDisplayName } from "./playerNames";
 
   interface Props {
     gameState: PublicState;
@@ -100,12 +101,16 @@
   function disabledHint(rule: Affordance): string | undefined {
     return rule.ok ? undefined : rule.reason;
   }
+
+  const currentSeatName = $derived(
+    playerDisplayName(gameState.currentPlayerId, gameState.players),
+  );
 </script>
 
 {#if gameState.players.find((player) => player.id === gameState.currentPlayerId)?.is_ai}
   <p>AI is taking this turn.</p>
 {:else if !myTurn}
-  <p>Waiting for {gameState.currentPlayerId}.</p>
+  <p>Waiting for {currentSeatName}.</p>
 {:else if gameState.phase === "pre_roll" || gameState.phase === "post_roll"}
   <div class="row">
     {#if showDiceInputs}
@@ -114,6 +119,7 @@
     {/if}
     <button
       type="button"
+      class="roll-btn"
       disabled={!rollRule.ok}
       title={disabledHint(rollRule)}
       onclick={() => {
@@ -388,5 +394,27 @@
   button {
     font: inherit;
     padding: 0.35rem 0.5rem;
+    color: var(--bos-text);
+    background: rgba(12, 20, 36, 0.92);
+    border: 1px solid var(--bos-border);
+    border-radius: var(--bos-radius-sm);
+    min-height: 2.5rem;
+  }
+  select {
+    color-scheme: dark;
+  }
+  button:focus-visible,
+  select:focus-visible {
+    outline: 2px solid var(--bos-focus);
+    outline-offset: 2px;
+  }
+  .roll-btn {
+    background: linear-gradient(180deg, #ff8a4a 0%, var(--bos-accent) 100%);
+    border-color: var(--bos-border-strong);
+    color: #0b1020;
+    font-weight: 700;
+  }
+  .hint {
+    color: var(--bos-text-muted);
   }
 </style>

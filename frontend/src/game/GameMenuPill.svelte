@@ -1,0 +1,251 @@
+<script lang="ts">
+  import { shieldMapGestures } from "./panelGesture";
+  import type { PlayerRow } from "./api";
+
+  interface Props {
+    gameId: string;
+    version: number;
+    phase: string;
+    joinUrl: string;
+    copyHint: string;
+    busy: boolean;
+    token: string;
+    playerId: string;
+    devDiceAvailable: boolean;
+    diceOverride: boolean;
+    dieA: number;
+    dieB: number;
+    humanSeats: PlayerRow[];
+    onCopyLink: () => void;
+    onQuit: () => void;
+    onSwitchSeat: (seat: string) => void;
+    onDiceOverride: (on: boolean) => void;
+  }
+
+  let {
+    gameId,
+    version,
+    phase,
+    joinUrl,
+    copyHint,
+    busy,
+    token,
+    playerId,
+    devDiceAvailable,
+    diceOverride,
+    dieA = $bindable(),
+    dieB = $bindable(),
+    humanSeats,
+    onCopyLink,
+    onQuit,
+    onSwitchSeat,
+    onDiceOverride,
+  }: Props = $props();
+
+  let menuOpen = $state(false);
+
+  function close() {
+    menuOpen = false;
+  }
+</script>
+
+<div class="menu-wrap" use:shieldMapGestures>
+  <button
+    type="button"
+    class="pill"
+    aria-expanded={menuOpen}
+    aria-haspopup="true"
+    onclick={() => {
+      menuOpen = !menuOpen;
+    }}
+  >
+    <span class="title bos-display">Barons of Sol</span>
+    <span class="code">{gameId}</span>
+    <span class="menu-icon" aria-hidden="true">☰</span>
+  </button>
+  {#if menuOpen}
+    <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
+    <div class="backdrop" onclick={close} role="presentation"></div>
+    <div class="dropdown">
+      {#if devDiceAvailable}
+        <p class="meta">v{version} · <code>{phase}</code></p>
+      {/if}
+      <div class="actions">
+        <button type="button" class="small" onclick={() => { onCopyLink(); }}>Copy join link</button>
+        <button type="button" class="small" disabled={busy} onclick={() => { onQuit(); close(); }}
+          >Quit game</button
+        >
+      </div>
+      {#if copyHint}<p class="hint">{copyHint}</p>{/if}
+      {#if !token}
+        <p class="warn">Join as {playerId} to take actions for this seat.</p>
+      {/if}
+      {#if devDiceAvailable}
+        <div class="dev">
+          <label>
+            Local test seat
+            <select
+              value={playerId}
+              disabled={busy}
+              onchange={(event) => {
+                onSwitchSeat(event.currentTarget.value);
+              }}
+            >
+              {#each humanSeats as row (row.id)}
+                <option value={row.id}>{row.name} ({row.id})</option>
+              {/each}
+            </select>
+          </label>
+          <label class="inline">
+            <input
+              type="checkbox"
+              checked={diceOverride}
+              onchange={(event) =>
+                onDiceOverride((event.currentTarget as HTMLInputElement).checked)}
+            />
+            Dev dice override
+          </label>
+          {#if diceOverride}
+            <h4 class="dev-dice">Dice override</h4>
+            <div class="dice-row">
+              <label>Die <input type="number" min="1" max="6" bind:value={dieA} /></label>
+              <label>Die <input type="number" min="1" max="6" bind:value={dieB} /></label>
+            </div>
+          {/if}
+        </div>
+      {/if}
+    </div>
+  {/if}
+</div>
+
+<style>
+  .menu-wrap {
+    position: relative;
+    z-index: 6;
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.35rem 0.65rem;
+    border-radius: 999px;
+    border: 1px solid var(--bos-border);
+    background: var(--bos-bg-panel);
+    backdrop-filter: var(--bos-blur);
+    box-shadow: var(--bos-shadow-panel);
+    cursor: pointer;
+    font: inherit;
+    color: var(--bos-text);
+    min-height: 2.5rem;
+    max-width: min(92vw, 18rem);
+  }
+  .title {
+    font-size: 0.68rem;
+    background: var(--bos-chrome);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .code {
+    font-size: 0.72rem;
+    color: var(--bos-text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .menu-icon {
+    margin-left: auto;
+    font-size: 1rem;
+    color: var(--bos-neon-cyan);
+  }
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+  }
+  .dropdown {
+    position: absolute;
+    top: calc(100% + 0.35rem);
+    left: 0;
+    z-index: 7;
+    min-width: 14rem;
+    max-width: min(92vw, 20rem);
+    max-height: min(70vh, 24rem);
+    overflow-y: auto;
+    padding: 0.65rem;
+    border-radius: var(--bos-radius-bevel);
+    border: 1px solid var(--bos-border);
+    background: var(--bos-bg-panel-solid);
+    backdrop-filter: var(--bos-blur);
+    box-shadow: var(--bos-shadow-panel);
+    color: var(--bos-text);
+  }
+  .meta {
+    margin: 0 0 0.35rem;
+    font-size: 0.78rem;
+    color: var(--bos-text-muted);
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+  .small {
+    font-size: 0.78rem;
+    padding: 0.35rem 0.5rem;
+    min-height: 2.5rem;
+    color: var(--bos-text);
+    background: rgba(12, 20, 36, 0.92);
+    border: 1px solid var(--bos-border);
+    border-radius: var(--bos-radius-sm);
+    cursor: pointer;
+  }
+  .hint {
+    font-size: 0.72rem;
+    color: var(--bos-neon-cyan);
+    margin: 0.35rem 0 0;
+  }
+  .warn {
+    font-size: 0.75rem;
+    color: var(--bos-accent);
+    margin: 0.35rem 0;
+  }
+  .dev {
+    margin-top: 0.5rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--bos-border);
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    font-size: 0.78rem;
+  }
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    color: var(--bos-text-muted);
+  }
+  label.inline {
+    flex-direction: row;
+    align-items: center;
+    color: var(--bos-text);
+  }
+  select,
+  input[type="number"] {
+    color-scheme: dark;
+    color: var(--bos-text);
+    background: rgba(12, 20, 36, 0.92);
+    border: 1px solid var(--bos-border);
+    border-radius: var(--bos-radius-sm);
+    min-height: 2.5rem;
+  }
+  .dev-dice {
+    margin: 0.25rem 0 0;
+    font-size: 0.78rem;
+    color: var(--bos-text-muted);
+  }
+  .dice-row {
+    display: flex;
+    gap: 0.5rem;
+  }
+</style>

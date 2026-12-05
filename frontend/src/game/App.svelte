@@ -2,9 +2,18 @@
   import { onDestroy, onMount } from "svelte";
   import ActionPanel from "./ActionPanel.svelte";
   import BoardMap from "./BoardMap.svelte";
-  import EventLog from "./EventLog.svelte";
-  import DeedHoldings from "./DeedHoldings.svelte";
-  import PlayersPanel from "./PlayersPanel.svelte";
+  import EventLogDrawer from "./EventLogDrawer.svelte";
+  import GameMenuPill from "./GameMenuPill.svelte";
+  import MobileGameSheet from "./MobileGameSheet.svelte";
+  import PlayerCards from "./PlayerCards.svelte";
+  import { shieldMapGestures } from "./panelGesture";
+  import {
+    desktopOverlayInsets,
+    isMobileLayout,
+    mobileOverlayInsets,
+    readLogOpenPreference,
+  } from "./gameLayout";
+  import { playerDisplayName } from "./playerNames";
   import { clearSession, loadSession, saveSession } from "./session";
   import { activateSeat, clearGameFromUrl, saveHostSeatTokens, syncSeatInUrl } from "./seatSwitch";
   import { aiSeatIds, lobbySeats, setSeatAi } from "./lobby";
@@ -38,6 +47,15 @@
   let copyHint = $state("");
   let refreshFailed = $state(false);
   let pollTimer: ReturnType<typeof setInterval> | undefined;
+  let viewportWidth = $state(
+    typeof window !== "undefined" ? window.innerWidth : 1200,
+  );
+  let logOpen = $state(
+    typeof localStorage !== "undefined" ? readLogOpenPreference(localStorage) : true,
+  );
+  let fitTick = $state(0);
+  let mobileSheetHeight = $state(140);
+  let boardMap: BoardMap | undefined = $state();
 
   const nameMap = $derived(
     Object.fromEntries(
@@ -236,6 +254,7 @@
       refreshFailed = false;
       persistSession();
       syncSeatInUrl(playerId);
+      bumpMapFit();
     } catch (err) {
       error = err instanceof Error ? err.message : "create failed";
     } finally {
@@ -252,6 +271,7 @@
       persistSession();
       syncSeatInUrl(playerId);
       await refresh();
+      bumpMapFit();
     } catch (err) {
       error = err instanceof Error ? err.message : "join failed";
     } finally {
@@ -297,6 +317,26 @@
     snapshot?.state.players.find((p) => p.id === playerId) ?? null,
   );
 
+  const isMobile = $derived(isMobileLayout(viewportWidth));
+
+  const mapOverlayInsets = $derived(
+    isMobile
+      ? mobileOverlayInsets(mobileSheetHeight)
+      : desktopOverlayInsets(16),
+  );
+
+  const aiPlayerMap = $derived(
+    Object.fromEntries(
+      (snapshot?.state.players ?? []).map(
+        (row) => [row.id, Boolean(row.is_ai)] as const,
+      ),
+    ),
+  );
+
+  function bumpMapFit() {
+    fitTick += 1;
+  }
+
   $effect(() => {
     if (shouldPollGame(snapshot, playerId, Boolean(token), refreshFailed)) {
       startPoll();
@@ -312,26 +352,29 @@
       devDiceAvailable = cfg.devDiceOverride;
     });
     if (gameId && token) {
-      void refresh();
+      void refresh().then(() => bumpMapFit());
     }
+    const onResize = () => {
+      viewportWidth = window.innerWidth;
+    };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  });
+
+  $effect(() => {
+    if (typeof document === "undefined") return;
+    document.body.classList.toggle("game-active", Boolean(snapshot));
+    return () => document.body.classList.remove("game-active");
   });
 
   onDestroy(stopPoll);
 </script>
 
-<main>
-  <header class="hero">
-    <h1>Barons of Sol</h1>
-  </header>
-
-  {#if winner}
-    <section class="game-over" role="status">
-      <h2>Game over</h2>
-      <p><strong>{winner.name}</strong> wins. The Syndicate collects whatever remains.</p>
-    </section>
-  {/if}
-
+<main class:game-active={Boolean(snapshot)}>
   {#if !snapshot}
+    <header class="hero">
+      <h1>Barons of Sol</h1>
+    </header>
     <section class="panel lobby">
       <h2>Start or join</h2>
       <div class="row">
@@ -390,105 +433,145 @@
       {#if error}<p class="error">{error}</p>{/if}
     </section>
   {:else}
-    <div class="game-shell">
-      <div class="board-column">
+    <div class="game-stage" class:mobile={isMobile}>
+      {#if !isMobile}
+        <EventLogDrawer
+          bind:open={logOpen}
+          events={snapshot.state.log ?? []}
+          names={nameMap}
+          aiPlayers={aiPlayerMap}
+          onToggle={() => bumpMapFit()}
+        />
+      {/if}
+
+      <div class="map-stage">
         <BoardMap
+          bind:this={boardMap}
           players={snapshot.state.players}
           deeds={snapshot.state.deeds}
           landingChoices={landingChoices}
           canPickLanding={canPickOnBoard}
           onPickLanding={pickLanding}
+          overlayInsets={mapOverlayInsets}
+          {fitTick}
+          currentPlayerId={snapshot.state.currentPlayerId}
         />
-        <DeedHoldings players={snapshot.state.players} deeds={snapshot.state.deeds} />
-      </div>
-      <aside class="side-panel">
-        <div class="panel compact">
-          <p class="meta">
-            Game <code>{gameId}</code> · v{snapshot.version} · phase <code>{snapshot.state.phase}</code>
-          </p>
-          <code class="link">{joinUrl || gameId}</code>
-          <div class="session-actions">
-            <button type="button" class="small linkish" onclick={copyJoinLink}>Copy join link</button>
-            <button type="button" class="small linkish" disabled={busy} onclick={quitGame}>Quit game</button>
-          </div>
-          <p class="hint">Quit clears this seat on this device; the server game continues.</p>
-          {#if copyHint}<p class="hint">{copyHint}</p>{/if}
-          {#if !token}
-            <p class="warn">Join as {playerId} to take actions for this seat.</p>
-          {/if}
-        </div>
 
-        <PlayersPanel state={snapshot.state} viewerId={playerId} />
-
-        {#if devDiceAvailable}
-          <div class="panel compact toggles dev-local">
-            <label>
-              Local test seat
-              <select
-                value={playerId}
-                disabled={busy}
-                onchange={(event) => {
-                  void switchLocalSeat(event.currentTarget.value);
-                }}
-              >
-                {#each humanSeats as row (row.id)}
-                  <option value={row.id}>{row.name} ({row.id})</option>
-                {/each}
-              </select>
-            </label>
-            <label class="inline">
-              <input
-                type="checkbox"
-                checked={diceOverride}
-                onchange={(event) => setDiceOverride((event.currentTarget as HTMLInputElement).checked)}
-              />
-              Dev dice override
-            </label>
-          </div>
-        {/if}
-        {#if snapshot.state.phase !== "game_over"}
-          <section class="panel actions">
-            <h2>Actions</h2>
-            <p class="meta turn-line">
-              Turn: <strong>{snapshot.state.currentPlayerId}</strong>
-              {#if myTurn}(your move){/if}
-            </p>
-            <ActionPanel
-              gameState={snapshot.state}
-              {playerId}
-              {myTurn}
-              hasToken={Boolean(token)}
-              {showDiceInputs}
-              bind:dieA
-              bind:dieB
-              {pickDice}
-              {act}
-            />
+        {#if winner}
+          <section class="overlay-banner game-over" role="status" use:shieldMapGestures>
+            <strong>{winner.name}</strong> wins.
           </section>
         {/if}
 
-        <EventLog
-          events={snapshot.state.log ?? []}
+        <div class="hud top-left" use:shieldMapGestures>
+          <GameMenuPill
+            {gameId}
+            version={snapshot.version}
+            phase={snapshot.state.phase}
+            {joinUrl}
+            {copyHint}
+            {busy}
+            {token}
+            {playerId}
+            {devDiceAvailable}
+            {diceOverride}
+            bind:dieA
+            bind:dieB
+            {humanSeats}
+            onCopyLink={() => void copyJoinLink()}
+            onQuit={quitGame}
+            onSwitchSeat={(seat) => void switchLocalSeat(seat)}
+            onDiceOverride={setDiceOverride}
+          />
+        </div>
+
+        {#if !isMobile}
+          <div class="hud top-right" use:shieldMapGestures>
+            <PlayerCards
+              gameState={snapshot.state}
+              viewerId={playerId}
+              deeds={snapshot.state.deeds}
+            />
+          </div>
+
+          {#if snapshot.state.phase !== "game_over"}
+            <div class="hud bottom-center action-card" use:shieldMapGestures>
+              <p class="turn-line">
+                Turn: <strong>{playerDisplayName(snapshot.state.currentPlayerId, snapshot.state.players, nameMap)}</strong>
+                {#if myTurn}(your move){/if}
+              </p>
+              <ActionPanel
+                gameState={snapshot.state}
+                {playerId}
+                {myTurn}
+                hasToken={Boolean(token)}
+                showDiceInputs={false}
+                bind:dieA
+                bind:dieB
+                {pickDice}
+                {act}
+              />
+              {#if error}<p class="error">{error}</p>{/if}
+            </div>
+          {:else if error}
+            <p class="hud error-floating" use:shieldMapGestures>{error}</p>
+          {/if}
+        {/if}
+
+        <div
+          class="hud bottom-right zoom-cluster"
+          class:mobile={isMobile}
+          style={isMobile ? `bottom: calc(${mobileSheetHeight}px + 0.65rem)` : undefined}
+          use:shieldMapGestures
+        >
+          <button type="button" class="zoom-btn" aria-label="Zoom in" onclick={() => boardMap?.zoomIn()}
+            >+</button
+          >
+          <button type="button" class="zoom-btn" aria-label="Zoom out" onclick={() => boardMap?.zoomOut()}
+            >−</button
+          >
+          <button type="button" class="zoom-btn wide" onclick={() => boardMap?.resetView()}>Reset</button>
+        </div>
+      </div>
+
+      {#if isMobile}
+        <MobileGameSheet
+          {snapshot}
           names={nameMap}
-          aiPlayers={Object.fromEntries(
-            (snapshot.state.players ?? []).map(
-              (row) => [row.id, Boolean(row.is_ai)] as const,
-            ),
-          )}
+          aiPlayers={aiPlayerMap}
+          {playerId}
+          {myTurn}
+          hasToken={Boolean(token)}
+          showDiceInputs={devDiceAvailable && diceOverride}
+          bind:dieA
+          bind:dieB
+          {pickDice}
+          {act}
+          deeds={snapshot.state.deeds}
+          onSheetHeight={(px) => {
+            if (Math.abs(px - mobileSheetHeight) > 2) {
+              mobileSheetHeight = px;
+              bumpMapFit();
+            }
+          }}
         />
-        {#if error}<p class="error">{error}</p>{/if}
-      </aside>
+        {#if error}
+          <p class="mobile-error" use:shieldMapGestures>{error}</p>
+        {/if}
+      {/if}
     </div>
   {/if}
 </main>
 
 <style>
   main {
-    font-family: system-ui, sans-serif;
+    font-family: var(--bos-font-body);
     max-width: 120rem;
     margin: 0 auto;
     padding: 0.75rem 1rem 2rem;
-    color: #101828;
+    color: var(--bos-text);
+    background: var(--bos-bg-deep);
+    min-height: 100dvh;
   }
   .hero {
     margin-bottom: 0.75rem;
@@ -496,49 +579,147 @@
   .hero h1 {
     margin-bottom: 0.15rem;
     font-size: 1.35rem;
+    font-family: var(--bos-font-display);
+    background: var(--bos-chrome);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
   }
-  .game-shell {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(17rem, 22rem);
-    gap: 1rem;
-    align-items: start;
+  main.game-active {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    height: 100dvh;
+    overflow: hidden;
   }
-  @media (max-width: 900px) {
-    .game-shell {
-      grid-template-columns: 1fr;
-    }
-  }
-  .board-column {
-    min-width: 0;
-  }
-  .side-panel {
+  .game-stage {
     display: flex;
+    height: 100%;
+    width: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .game-stage.mobile {
     flex-direction: column;
-    gap: 0.75rem;
+    position: relative;
+  }
+  .map-stage {
+    position: relative;
+    flex: 1;
     min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    background: #060a14;
   }
-  .side-panel > :global(.log),
-  .side-panel > .panel {
-    flex-shrink: 0;
+  .hud {
+    position: absolute;
+    z-index: 5;
+    pointer-events: auto;
   }
-  @media (min-width: 901px) {
-    .side-panel {
-      max-height: calc(100vh - 5rem);
-      overflow: auto;
-    }
+  .top-left {
+    top: 0.65rem;
+    left: 0.65rem;
+  }
+  .top-right {
+    top: 0.65rem;
+    right: 0.65rem;
+  }
+  .bottom-center {
+    left: 50%;
+    bottom: 1rem;
+    transform: translateX(-50%);
+    width: min(92vw, 26rem);
+    max-height: min(42vh, 22rem);
+    overflow-y: auto;
+  }
+  .bottom-right {
+    right: 0.65rem;
+    bottom: 0.65rem;
+    display: flex;
+    gap: 0.25rem;
+    z-index: 9;
+  }
+  .zoom-cluster.mobile {
+    z-index: 12;
+  }
+  .action-card {
+    padding: 0.65rem 0.75rem;
+    border-radius: var(--bos-radius-bevel);
+    border: 1px solid var(--bos-border);
+    background: var(--bos-bg-panel);
+    backdrop-filter: var(--bos-blur);
+    box-shadow: var(--bos-shadow-panel);
+    color: var(--bos-text);
+  }
+  .overlay-banner.game-over {
+    top: 3.5rem;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 0.45rem 0.75rem;
+    border-radius: 999px;
+    background: rgba(8, 28, 18, 0.92);
+    border: 1px solid #12b76a;
+    color: #6cf2a8;
+    font-size: 0.85rem;
+  }
+  .zoom-btn {
+    width: 2.5rem;
+    height: 2.5rem;
+    padding: 0;
+    border-radius: var(--bos-radius-sm);
+    border: 1px solid var(--bos-border);
+    background: var(--bos-bg-panel-solid);
+    backdrop-filter: var(--bos-blur);
+    color: var(--bos-neon-cyan);
+    font-size: 1.05rem;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: var(--bos-shadow-panel);
+  }
+  .zoom-btn:focus-visible {
+    outline: 2px solid var(--bos-focus);
+    outline-offset: 2px;
+  }
+  .zoom-btn.wide {
+    width: auto;
+    padding: 0 0.55rem;
+    font-size: 0.78rem;
+  }
+  .error-floating,
+  .mobile-error,
+  .error {
+    color: #ff8a8a;
+  }
+  .error-floating {
+    left: 50%;
+    bottom: 1rem;
+    transform: translateX(-50%);
+    padding: 0.35rem 0.6rem;
+    border-radius: 0.5rem;
+    background: var(--bos-bg-panel-solid);
+    border: 1px solid rgba(255, 107, 46, 0.45);
+  }
+  .mobile-error {
+    position: fixed;
+    left: 0.5rem;
+    right: 0.5rem;
+    bottom: calc(10.5rem + env(safe-area-inset-bottom, 0px));
+    z-index: 10;
+    margin: 0;
+    padding: 0.35rem 0.5rem;
+    border-radius: 0.45rem;
+    background: var(--bos-bg-panel-solid);
+    border: 1px solid rgba(255, 107, 46, 0.45);
+    font-size: 0.82rem;
+    text-align: center;
+    pointer-events: none;
   }
   .panel {
     padding: 0.75rem;
-    border: 1px solid #d0d5dd;
-    border-radius: 0.75rem;
-    background: #f9fafb;
-  }
-  .panel.compact {
-    padding: 0.5rem 0.65rem;
-  }
-  .panel.actions h2 {
-    margin: 0 0 0.35rem;
-    font-size: 1rem;
+    border: 1px solid var(--bos-border);
+    border-radius: var(--bos-radius-md);
+    background: var(--bos-bg-panel);
+    backdrop-filter: var(--bos-blur);
   }
   .lobby h2 {
     margin-top: 0;
@@ -549,18 +730,11 @@
     gap: 0.75rem 1rem;
     margin: 1rem 0;
     padding: 0.65rem;
-    border: 1px solid #d0d5dd;
-    border-radius: 0.5rem;
+    border: 1px solid var(--bos-border);
+    border-radius: var(--bos-radius-sm);
   }
   .seat-config .hint {
     flex-basis: 100%;
-  }
-  .game-over {
-    margin: 0.75rem 0;
-    padding: 0.75rem 1rem;
-    border-radius: 0.75rem;
-    background: #ecfdf3;
-    border: 1px solid #12b76a;
   }
   .row {
     display: flex;
@@ -587,6 +761,11 @@
   button {
     font: inherit;
     padding: 0.35rem 0.5rem;
+    color-scheme: dark;
+    color: var(--bos-text);
+    background: rgba(12, 20, 36, 0.92);
+    border: 1px solid var(--bos-border);
+    border-radius: var(--bos-radius-sm);
   }
   @media (max-width: 900px) {
     input,
@@ -595,58 +774,17 @@
       min-height: 2.5rem;
     }
   }
-  button.small {
-    font-size: 0.8rem;
-  }
-  button.linkish {
-    background: transparent;
-    border: 1px solid #d0d5dd;
-  }
-  .session-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    margin-top: 0.35rem;
-  }
-  .link {
-    display: block;
-    word-break: break-all;
-    font-size: 0.72rem;
-    margin: 0.35rem 0 0;
-    padding: 0.25rem;
-    background: #fff;
-    border-radius: 0.35rem;
-  }
-  .meta {
-    font-size: 0.82rem;
-    margin: 0;
-  }
   .turn-line {
-    margin-bottom: 0.35rem;
+    margin: 0 0 0.35rem;
+    font-size: 0.82rem;
   }
   .hint {
     font-size: 0.75rem;
-    color: #027a48;
+    color: var(--bos-neon-cyan);
     margin: 0.25rem 0 0;
   }
-  .warn {
-    font-size: 0.8rem;
-    color: #b54708;
-    margin: 0.35rem 0 0;
-  }
   .error {
-    color: #b42318;
     font-size: 0.85rem;
     margin: 0;
-  }
-  .toggles {
-    background: #fff;
-  }
-  .dev-local label:first-child {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-    font-size: 0.82rem;
-    margin-bottom: 0.5rem;
   }
 </style>

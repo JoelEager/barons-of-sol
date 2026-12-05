@@ -16,8 +16,24 @@ vi.mock("../src/game/api", () => api);
 
 let rendered: ReturnType<typeof mount> | undefined;
 
+function clickButton(label: string) {
+  const button = [...document.querySelectorAll("button")].find((node) =>
+    node.textContent?.trim().includes(label),
+  );
+  expect(button, `button matching ${label}`).toBeDefined();
+  button!.click();
+}
+
+function openGameMenu() {
+  const pill = document.querySelector(".pill");
+  expect(pill).toBeTruthy();
+  pill!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  flushSync();
+}
+
 beforeEach(() => {
   vi.useFakeTimers();
+  Object.defineProperty(window, "innerWidth", { configurable: true, value: 1200, writable: true });
   localStorage.clear();
   history.replaceState({}, "", "/");
   api.createGame.mockReset();
@@ -148,9 +164,7 @@ describe("game sessions", () => {
       version: 3,
       state: { ...hostedGame().state, phase: "game_over", currentPlayerId: "bea" },
     });
-    const endTurnButton = [...document.querySelectorAll("button")]
-      .find((button) => button.textContent === "End turn")!;
-    endTurnButton.click();
+    clickButton("End turn");
     await vi.advanceTimersByTimeAsync(0);
     flushSync();
     await vi.advanceTimersByTimeAsync(2000);
@@ -183,9 +197,8 @@ describe("game sessions", () => {
     flushSync();
     expect(api.fetchGame).toHaveBeenCalledTimes(2);
 
-    const quitButton = [...document.querySelectorAll("button")]
-      .find((button) => button.textContent === "Quit game")!;
-    quitButton.click();
+    openGameMenu();
+    clickButton("Quit game");
     await vi.advanceTimersByTimeAsync(0);
     flushSync();
     resolveFetch(hostedGame());
@@ -213,9 +226,8 @@ describe("game sessions", () => {
     flushSync();
     expect(loadSession(localStorage, "game-1", "ada")?.token).toBe("ada-token");
 
-    const quitButton = [...document.querySelectorAll("button")]
-      .find((button) => button.textContent === "Quit game")!;
-    quitButton.click();
+    openGameMenu();
+    clickButton("Quit game");
     await vi.advanceTimersByTimeAsync(0);
     flushSync();
 
@@ -235,6 +247,6 @@ describe("game sessions", () => {
     await vi.advanceTimersByTimeAsync(0);
     flushSync();
     expect(api.createGame).toHaveBeenCalledTimes(2);
-    expect(document.body.textContent).toContain("Game game-2");
+    expect(document.body.textContent).toContain("game-2");
   });
 });
