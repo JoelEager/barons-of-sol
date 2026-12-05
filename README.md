@@ -1,8 +1,9 @@
 <p align="center">
   <img src="docs/banner.png" width="1280" alt="Barons of Sol" />
 </p>
-**Become a space-age land baron charging rent across the solar system.** A turn-based, 
-Monopoly-style real estate game. [Click here to play](https://sol.joeleager.me).
+
+**Become a space-age land baron charging rent across the solar system in this turn-based, 
+Monopoly-style real estate game. [Click here to play](https://sol.joeleager.me).**
 
 *Currently in an early stage, work in progress state.* Development notes in 
 [CONTRIBUTING.md](CONTRIBUTING.md). The architecture is a simple AWS serverless 
