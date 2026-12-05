@@ -44,6 +44,20 @@ body {
   font-family: var(--bos-font-body);
 }
 
+button:disabled,
+select:disabled,
+input:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+button:disabled {
+  color: var(--bos-text-muted);
+  background: rgba(12, 20, 36, 0.55);
+  border-color: rgba(154, 168, 196, 0.25);
+  box-shadow: none;
+}
+
 body.game-active {
   overflow: hidden;
   scrollbar-color: rgba(60, 242, 255, 0.4) rgba(8, 14, 28, 0.96);

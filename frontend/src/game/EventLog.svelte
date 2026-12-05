@@ -107,6 +107,7 @@
     font-size: 0.8rem;
   }
   .log.drawer {
+    box-sizing: border-box;
     height: 100%;
     max-height: none;
     border: none;

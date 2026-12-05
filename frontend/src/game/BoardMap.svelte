@@ -178,12 +178,9 @@
   }
 
   function shipRingOffset(index: number, total: number, deed: boolean): { dx: number; dy: number } {
-    if (total <= 1) {
-      return { dx: 0, dy: deed ? -24 : -20 };
-    }
-    const angle = (Math.PI * 2 * index) / total - Math.PI / 2;
-    const r = deed ? 18 : 14;
-    return { dx: Math.cos(angle) * r, dy: Math.sin(angle) * r + (deed ? -5 : -3) };
+    if (total <= 1) return { dx: deed ? 26 : 22, dy: 0 };
+    const distance = (deed ? 26 : 22) + Math.floor(index / 2) * 14;
+    return { dx: index % 2 === 0 ? -distance : distance, dy: 0 };
   }
 
   function rect(): DOMRect {

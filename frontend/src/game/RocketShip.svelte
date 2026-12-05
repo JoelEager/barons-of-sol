@@ -79,7 +79,7 @@
       transform: translateY(0);
     }
     50% {
-      transform: translateY(-1.5px);
+      transform: translateY(-3px);
     }
   }
   .turn-halo {
@@ -97,7 +97,7 @@
       opacity: 0.95;
     }
     50% {
-      transform: scale(1.35);
+      transform: scale(1.15);
       opacity: 0.45;
     }
   }

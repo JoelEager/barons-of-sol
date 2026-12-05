@@ -1,7 +1,7 @@
 import type { Viewport } from "./boardViewport";
 
 /** Show node labels when zoomed in past this ratio (viewport narrower than baseline × ratio). */
-export const LABEL_ZOOM_RATIO = 0.82;
+export const LABEL_ZOOM_RATIO = 1.15;
 
 export function shouldShowNodeLabel(
   viewport: Viewport,
