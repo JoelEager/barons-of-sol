@@ -3,6 +3,7 @@ import { board, nodesById } from "../src/game/board";
 import {
   boardLayout,
   buildBoardEdges,
+  groupColor,
   layoutById,
   layoutViewBox,
 } from "../src/game/boardLayout";
@@ -14,6 +15,12 @@ describe("spatial board layout", () => {
     for (const id of nodesById().keys()) {
       expect(coords.has(id), id).toBe(true);
     }
+  });
+
+  it("paints Mercury as a gray-brown, apart from Saturn and Jupiter", () => {
+    expect(groupColor("Mercury")).toBe("#8d7355");
+    expect(groupColor("Saturn")).not.toBe(groupColor("Mercury"));
+    expect(groupColor("Jupiter")).not.toBe(groupColor("Mercury"));
   });
 
   it("builds unique edges from next links", () => {

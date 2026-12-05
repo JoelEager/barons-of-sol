@@ -1,4 +1,10 @@
+import type { NodeKind } from "./board";
 import type { Viewport } from "./boardViewport";
+
+/** Space lanes and gravity wells stay unmarked; the icons carry their meaning. */
+export function showsMapLabel(kind: NodeKind): boolean {
+  return kind !== "space" && kind !== "well_orbit" && kind !== "well_pull";
+}
 
 /** Show node labels when zoomed in past this ratio (viewport narrower than baseline × ratio). */
 export const LABEL_ZOOM_RATIO = 1.15;

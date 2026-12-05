@@ -15,6 +15,7 @@ export interface BoardEdge {
 const NAMED_COLORS: Record<string, string> = {
   green: "#2f9e44",
   gold: "#f59f00",
+  brown: "#8d7355",
   purple: "#9c36b5",
   red: "#e03131",
   orange: "#fd7e14",

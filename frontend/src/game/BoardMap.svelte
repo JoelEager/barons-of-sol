@@ -17,12 +17,15 @@
     zoomViewportAt,
     type Viewport,
   } from "./boardViewport";
-  import { shouldShowNodeLabel } from "./boardLabels";
+  import { shouldShowNodeLabel, showsMapLabel } from "./boardLabels";
+  import { gasGiantMarkers } from "./gasGiants";
   import {
     LOCATION_ICON_SCALE,
+    bodyDiskRadius,
     locationIconFill,
     locationIconPath,
-    nodeImportanceRadius,
+    markerTop,
+    ownerRingRadius,
     usesDeedMarker,
   } from "./nodeMarkers";
   import RocketShip from "./RocketShip.svelte";
@@ -61,6 +64,7 @@
   }: Props = $props();
 
   const positions = layoutById();
+  const giants = gasGiantMarkers(positions);
   const baseViewport = parseViewBox(layoutViewBox(48));
   const edges = $derived(buildBoardEdges(data.nodes));
   const adjacency = $derived(buildAdjacency(edges));
@@ -336,7 +340,7 @@
   });
 
   function nodeRadius(node: BoardNode): number {
-    return nodeImportanceRadius(node);
+    return bodyDiskRadius(node);
   }
 </script>
 
@@ -374,6 +378,20 @@
         {/if}
       {/each}
     </g>
+    <g class="giants" pointer-events="none">
+      {#each giants as giant (giant.id)}
+        <circle cx={giant.cx} cy={giant.cy} r={giant.r} fill={groupColor(giant.id)} />
+        <text
+          class="giant-name"
+          x={giant.cx}
+          y={giant.cy}
+          text-anchor="middle"
+          dominant-baseline="central"
+          font-size={giant.r * 0.28}
+          stroke-width={giant.r * 0.025}
+        >{giant.name}</text>
+      {/each}
+    </g>
     {#each data.nodes as node (node.id)}
       {@const pos = positions.get(node.id)}
       {#if pos}
@@ -381,13 +399,15 @@
         {@const hasStation = deeds[node.id]?.has_station}
         {@const ownerId = deeds[node.id]?.owner_id}
         {@const deed = usesDeedMarker(node)}
+        {@const disk = deed || node.start}
         {@const shipsHere = drawnShips.filter((s) => s.pose.nodeId === node.id).length}
-        {@const showLabel = shouldShowNodeLabel(viewport, baseViewport, {
+        {@const r = nodeRadius(node)}
+        {@const ownerStroke = ownerId && node.deed ? playerShipColor(ownerId) : null}
+        {@const showLabel = showsMapLabel(node.kind) && shouldShowNodeLabel(viewport, baseViewport, {
           landable,
           hasShips: shipsHere > 0,
           hovered: hoveredNodeId === node.id,
         })}
-        {@const r = nodeRadius(node)}
         <g
           class="node"
           class:landable
@@ -401,14 +421,24 @@
             if (hoveredNodeId === node.id) hoveredNodeId = null;
           }}
         >
+          <title>{node.name}</title>
           <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
-          {#if deed}
+          {#if ownerStroke}
+            <circle
+              r={ownerRingRadius(node)}
+              fill="none"
+              stroke={ownerStroke}
+              stroke-width="3"
+              pointer-events="none"
+            />
+          {/if}
+          {#if disk}
             <circle
               r={r}
-              fill={groupColor(node.deed?.group ?? "Docks")}
+              fill={groupColor(node.deed?.group ?? "Earth")}
               stroke={landable ? "#74c0fc" : "#1a1f36"}
               stroke-width={landable ? 3 : 1.2}
-              opacity={node.deed && !ownerId ? 0.55 : 0.92}
+              opacity="1"
               filter={landable ? "url(#glow-legal)" : undefined}
               class:pointer={canPickLanding && landable}
               onclick={() => handleNodeClick(node.id)}
@@ -424,37 +454,36 @@
                 <path
                   d={icon}
                   fill={locationIconFill(node.kind)}
+                  fill-rule="nonzero"
                   stroke="#05070f"
-                  stroke-width="1.1"
+                  stroke-width={node.kind === "space" || node.kind === "well_orbit" || node.kind === "well_pull" ? 0.35 : 0.8}
+                  stroke-linejoin="round"
+                  stroke-linecap="round"
                   paint-order="stroke fill"
                   filter={landable ? "url(#glow-legal)" : undefined}
                 />
               {/if}
             </g>
           {/if}
-          {#if ownerId && node.deed}
-            <path
-              class="owner-star"
-              d="M0,-6 L1.6,-1.8 5.8,-1.8 2.1,0.9 3.6,5.8 0,3.2 -3.6,5.8 -2.1,0.9 -5.8,-1.8 -1.6,-1.8 Z"
-              fill={playerShipColor(ownerId)}
-              stroke="#0b1020"
-              stroke-width="0.6"
-              pointer-events="none"
-            />
-          {/if}
-          {#if hasStation}
-            <polygon class="station" points="-4,-10 4,-10 0,-16" pointer-events="none" />
-          {/if}
+          {#if showsMapLabel(node.kind)}
           <text
             class="label"
             class:visible={showLabel}
-            y={deed ? r + 12 : 14}
+            y={disk ? r + 12 : 14}
             text-anchor="middle"
             pointer-events="none"
           >
-            <title>{node.name}</title>
             {nodeDisplayLabel(node)}
           </text>
+          {/if}
+          {#if hasStation}
+            <path
+              class="depot"
+              transform={`translate(0 ${markerTop(node)})`}
+              d="M-6.4,-6.8 V-14.6 H-2.5 V-17.2 H-4.7 V-20.4 H4.7 V-17.2 H2.5 V-14.6 H6.4 V-6.8 A6.4,4.2 0 0 1 -6.4,-6.8 Z"
+              pointer-events="none"
+            />
+          {/if}
         </g>
       {/if}
     {/each}
@@ -502,6 +531,7 @@
     background: #060a14;
     touch-action: none;
     cursor: grab;
+    user-select: none;
   }
   .board:active {
     cursor: grabbing;
@@ -518,13 +548,20 @@
   .node.clickable .pointer {
     cursor: pointer;
   }
-  .station {
-    fill: #ffd43b;
-    stroke: #0b1020;
-    stroke-width: 0.8;
+  .depot {
+    fill: #f4f7ff;
+    stroke: #05070f;
+    stroke-width: 0.9;
+    stroke-linejoin: round;
+    paint-order: stroke fill;
   }
-  .owner-star {
-    filter: drop-shadow(0 0 2px rgba(60, 242, 255, 0.4));
+  .giant-name {
+    font-family: var(--bos-font-display);
+    fill: #f8f9fa;
+    stroke: #06101c;
+    paint-order: stroke fill;
+    letter-spacing: 0.08em;
+    user-select: none;
   }
   .label {
     font-size: 7.5px;

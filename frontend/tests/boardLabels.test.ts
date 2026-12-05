@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { shouldShowNodeLabel } from "../src/game/boardLabels";
+import { shouldShowNodeLabel, showsMapLabel } from "../src/game/boardLabels";
 import { parseViewBox } from "../src/game/boardViewport";
 
 describe("boardLabels", () => {
@@ -18,6 +18,14 @@ describe("boardLabels", () => {
   it("hides labels just beyond the adjusted font-size threshold", () => {
     const wider = { ...base, width: base.width * 1.2 };
     expect(shouldShowNodeLabel(wider, base)).toBe(false);
+  });
+
+  it("leaves space lanes and gravity wells unlabeled", () => {
+    expect(showsMapLabel("space")).toBe(false);
+    expect(showsMapLabel("well_orbit")).toBe(false);
+    expect(showsMapLabel("well_pull")).toBe(false);
+    expect(showsMapLabel("body")).toBe(true);
+    expect(showsMapLabel("station")).toBe(true);
   });
 
   it("shows labels for landable or occupied nodes", () => {
