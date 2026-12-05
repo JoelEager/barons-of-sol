@@ -1,0 +1,131 @@
+import { describe, expect, it } from "vitest";
+import {
+  describeEvent,
+  groupEventsIntoTurns,
+  summarizeTurn,
+  visibleEvents,
+  type GameEvent,
+} from "../src/game/eventLogModel";
+
+const labels = {
+  playerName: (id: string) => ({ ada: "Ada", bea: "Bea", cy: "Cy" })[id] ?? id,
+  isAi: (id: string) => id === "bea",
+};
+
+function ev(partial: GameEvent): GameEvent {
+  return { player_id: "ada", ...partial };
+}
+
+describe("visibleEvents", () => {
+  it("drops ai_action without changing order", () => {
+    const raw = [
+      ev({ kind: "moved", node_id: "Mars", dice: [1, 2] }),
+      ev({ kind: "ai_action", detail: "end_turn", player_id: "bea" }),
+      ev({ kind: "turn_ended", player_id: "ada", other_id: "bea" }),
+    ];
+    expect(visibleEvents(raw).map((e) => e.kind)).toEqual(["moved", "turn_ended"]);
+  });
+});
+
+describe("groupEventsIntoTurns", () => {
+  it("splits on turn_ended and ignores ai_action for grouping", () => {
+    const raw: GameEvent[] = [
+      ev({ kind: "game_started" }),
+      ev({ kind: "moved", node_id: "Mars", dice: [2, 3] }),
+      ev({ kind: "ai_action", detail: "roll", player_id: "bea" }),
+      ev({ kind: "turn_ended", player_id: "ada", other_id: "bea" }),
+      ev({ kind: "moved", player_id: "bea", node_id: "Venus", dice: [4, 4] }),
+    ];
+    const { preamble, turns } = groupEventsIntoTurns(raw);
+    expect(preamble).toHaveLength(1);
+    expect(turns).toHaveLength(2);
+    expect(turns[0].playerId).toBe("ada");
+    expect(turns[0].complete).toBe(true);
+    expect(turns[0].events.map((r) => r.event.kind)).toEqual(["moved"]);
+    expect(turns[1].playerId).toBe("bea");
+    expect(turns[1].complete).toBe(false);
+    expect(turns[1].dice).toEqual([4, 4]);
+  });
+
+  it("keeps an empty in-progress turn after turn_ended", () => {
+    const raw: GameEvent[] = [
+      ev({ kind: "moved", dice: [1, 1] }),
+      ev({ kind: "turn_ended", player_id: "ada", other_id: "bea" }),
+    ];
+    const { turns } = groupEventsIntoTurns(raw);
+    expect(turns.at(-1)).toMatchObject({
+      playerId: "bea",
+      events: [],
+      complete: false,
+      summary: "—",
+    });
+  });
+});
+
+describe("describeEvent", () => {
+  it("covers event kinds that previously rendered raw", () => {
+    const log: GameEvent[] = [
+      ev({ kind: "placed_station", node_id: "Mars" }),
+      ev({ kind: "sold_deed", node_id: "Mercury", amount: 120 }),
+      ev({ kind: "sold_tokens", amount: 2, detail: "200" }),
+      ev({ kind: "takeover", node_id: "Venus", other_id: "bea", amount: 180 }),
+      ev({ kind: "buy_offer", node_id: "Jupiter", amount: 250 }),
+    ];
+    expect(describeEvent(log[0], labels, log, 0)).toContain("placed a fuel station on Mars");
+    expect(describeEvent(log[1], labels, log, 1)).toContain("sold Mercury to The Syndicate");
+    expect(describeEvent(log[2], labels, log, 2)).toContain("2 fuel-station tokens");
+    expect(describeEvent(log[3], labels, log, 3)).toContain("took Venus from Bea");
+    expect(describeEvent(log[4], labels, log, 4)).toContain("may buy Jupiter");
+  });
+
+  it("shows fuel on moved and card title on flare_drawn", () => {
+    const log: GameEvent[] = [
+      ev({ kind: "moved", node_id: "Mars", dice: [3, 4], amount: 2 }),
+      ev({
+        kind: "flare_drawn",
+        player_id: "bea",
+        node_id: "Morning star",
+        detail: "SF_ADV_VENUS",
+      }),
+    ];
+    expect(describeEvent(log[0], labels, log, 0)).toBe(
+      "Ada rolled 3 + 4; moved to Mars; fuel 2 Fusion pellets",
+    );
+    expect(describeEvent(log[1], labels, log, 1)).toBe(
+      "Bea drew Solar Flare: Morning star",
+    );
+  });
+
+  it("notes flare advance when already on the destination", () => {
+    const log: GameEvent[] = [
+      ev({ kind: "moved", node_id: "Venus", dice: [1, 2] }),
+      ev({
+        kind: "flare_advance",
+        node_id: "Venus",
+        amount: 2,
+        detail: "SF_ADV_VENUS",
+      }),
+    ];
+    expect(describeEvent(log[1], labels, log, 1)).toContain("already there");
+  });
+});
+
+describe("summarizeTurn", () => {
+  it("builds a short line from key outcomes", () => {
+    const events = [
+      { event: ev({ kind: "moved", node_id: "Mars" }), logIndex: 0 },
+      {
+        event: ev({
+          kind: "rent_paid",
+          amount: 50,
+          other_id: "bea",
+          node_id: "Mars",
+        }),
+        logIndex: 1,
+      },
+    ];
+    expect(summarizeTurn(events, "ada")).toBe(
+      "Landed on Mars; Paid 50 Credits rent",
+    );
+  });
+});

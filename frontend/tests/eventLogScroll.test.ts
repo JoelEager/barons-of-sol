@@ -20,7 +20,7 @@ describe("event log auto-scroll", () => {
     expect(shouldScrollToNewEvents(0, 1)).toBe(true);
   });
 
-  it("lets the header scroll away and displays manual dice rolls", () => {
+  it("lets the header scroll away and groups events under turn headers", () => {
     rendered = mount(EventLog, {
       target: document.body,
       props: {
@@ -38,9 +38,12 @@ describe("event log auto-scroll", () => {
     expect(document.querySelector(".log")?.scrollHeight).toBeGreaterThanOrEqual(
       document.querySelector(".log")?.clientHeight ?? 0,
     );
-    const entries = [...document.querySelectorAll("li")].map((row) => row.textContent);
+    const entries = [...document.querySelectorAll(".turn-events li")].map(
+      (row) => row.textContent,
+    );
     expect(entries).toContain("Ada rolled 3 + 4; moved to Mars");
     expect(entries).toContain("Ada rolled 2 + 5; choose a landing");
+    expect(document.querySelector(".turn-head")?.textContent).toContain("Ada");
   });
 
   it("names Solar Flare cards and explains an advance to the current space", () => {
@@ -69,9 +72,13 @@ describe("event log auto-scroll", () => {
     });
     flushSync();
 
-    const entries = [...document.querySelectorAll("li")].map((row) => row.textContent);
+    const entries = [...document.querySelectorAll(".turn-events li")].map(
+      (row) => row.textContent,
+    );
     expect(entries).toContain("Bea drew Solar Flare: Morning star");
-    expect(entries).toContain("Bea advanced to Venus; already there; cost 2 Fusion pellets");
+    expect(entries).toContain(
+      "Bea advanced to Venus; already there; cost 2 Fusion pellets",
+    );
   });
 
   it("clarifies deed changes, discoveries, and meteor costs from Solar Flares", () => {
@@ -92,7 +99,7 @@ describe("event log auto-scroll", () => {
     });
     flushSync();
 
-    const text = document.querySelector("ol")?.textContent ?? "";
+    const text = document.querySelector(".turn-events")?.textContent ?? "";
     expect(text).toContain("Ada returned Mars to The Syndicate");
     expect(text).toContain("Ada claimed Mercury from The Syndicate");
     expect(text).toContain("Ada took Venus from Bea");
@@ -101,5 +108,23 @@ describe("event log auto-scroll", () => {
     expect(text).toContain("Ada could not pay the Solar Flare's 2-pellet cost");
     expect(text).toContain("Ada's Solar Flare had no effect");
     expect(text).not.toContain("Ada: flare_");
+  });
+
+  it("does not render hidden ai_action lines", () => {
+    rendered = mount(EventLog, {
+      target: document.body,
+      props: {
+        events: [
+          { kind: "moved", player_id: "ada", node_id: "Mars", dice: [1, 2] },
+          { kind: "ai_action", player_id: "bea", detail: "end_turn" },
+          { kind: "turn_ended", player_id: "ada", other_id: "bea" },
+        ],
+        names: { ada: "Ada", bea: "Bea" },
+        aiPlayers: { bea: true },
+      },
+    });
+    flushSync();
+    expect(document.body.textContent).not.toMatch(/\(AI\):\s*end turn/i);
+    expect(document.body.textContent).not.toContain("bea (AI):");
   });
 });
