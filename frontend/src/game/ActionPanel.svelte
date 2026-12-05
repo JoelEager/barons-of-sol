@@ -133,74 +133,81 @@
     >End turn</button>
   </div>
   <div class="sub"></div>
-  <div class="row">
+  <div class="row tight">
     <button
       type="button"
+      class="compact"
       disabled={!refuelRule.ok}
       title={disabledHint(refuelRule)}
       onclick={() => act("refuel", { pellets: 1 })}
-    >Buy 1 pellet{pelletPrice !== null && fillPellets > 0 ? ` (${pelletPrice} Credits)` : ""}</button>
+    >1 pellet{pelletPrice !== null && fillPellets > 0 ? ` (${pelletPrice} Cr)` : ""}</button>
     <button
       type="button"
+      class="compact"
       disabled={!fillRule.ok}
       title={disabledHint(fillRule)}
       onclick={() => act("refuel", { pellets: fillPellets })}
-    >Fill tank{pelletPrice !== null && fillPellets > 0 ? ` (${fillPellets * pelletPrice} Credits)` : ""}</button>
+    >Fill{pelletPrice !== null && fillPellets > 0 ? ` (${fillPellets * pelletPrice} Cr)` : ""}</button>
     <button
       type="button"
+      class="compact"
       disabled={!buyTokens.ok}
       title={disabledHint(buyTokens)}
       onclick={() => act("buy_stations", { count: 1 })}
-    >Buy station token</button>
-    {#if !buyTokens.ok}<span class="hint">{buyTokens.reason}</span>{/if}
+    >+1 token</button>
   </div>
-  <div class="row">
-    <button
-      type="button"
-      disabled={!sellTokensRule.ok}
-      title={disabledHint(sellTokensRule)}
-      onclick={() => act("sell_tokens", { count: 1 })}
-    >Sell 1 token</button>
-    {#if !sellTokensRule.ok && me && me.unplaced_stations > 0}<span class="hint">{sellTokensRule.reason}</span>{/if}
-  </div>
-  {#if me && me.unplaced_stations >= 1}
-    <div class="sub"></div>
-    <p class="label">Place a fuel station:</p>
-    <div class="row">
-      <select bind:value={placeNode}>
-        <option value="">Pick planet/moon</option>
-        {#each placeTargets as nodeId}
-          <option value={nodeId}>{nodeLabel(nodeId)}</option>
-        {/each}
-      </select>
+  <details class="more-actions">
+    <summary>More actions</summary>
+    <div class="row tight">
       <button
         type="button"
-        disabled={!placeNode}
-        onclick={() => act("place_station", { node_id: placeNode })}
-      >Place station</button>
+        class="compact"
+        disabled={!sellTokensRule.ok}
+        title={disabledHint(sellTokensRule)}
+        onclick={() => act("sell_tokens", { count: 1 })}
+      >Sell 1 token</button>
+      {#if !sellTokensRule.ok && me && me.unplaced_stations > 0}<span class="hint">{sellTokensRule.reason}</span>{/if}
     </div>
-    {#if placeTargets.length === 0}
-      <p class="hint">No owned bodies without a station.</p>
+    {#if me && me.unplaced_stations >= 1}
+      <p class="label">Place a fuel station:</p>
+      <div class="row tight">
+        <select bind:value={placeNode}>
+          <option value="">Pick body</option>
+          {#each placeTargets as nodeId}
+            <option value={nodeId}>{nodeLabel(nodeId)}</option>
+          {/each}
+        </select>
+        <button
+          type="button"
+          class="compact"
+          disabled={!placeNode}
+          onclick={() => act("place_station", { node_id: placeNode })}
+        >Place</button>
+      </div>
+      {#if placeTargets.length === 0}
+        <p class="hint">No owned bodies without a station.</p>
+      {/if}
     {/if}
-  {/if}
-  {#if myDeeds.length > 0}
-    <div class="sub"></div>
-    <p class="label">Sell a deed to The Syndicate:</p>
-    <div class="row">
-      <select bind:value={sellDeedNode}>
-        <option value="">Pick deed</option>
-        {#each myDeeds as nodeId}
-          <option value={nodeId}>{nodeLabel(nodeId)}</option>
-        {/each}
-      </select>
-      <button
-        type="button"
-        disabled={!sellDeedNode || !sellDeedRule.ok}
-        title={disabledHint(sellDeedRule)}
-        onclick={() => act("sell_deed", { node_id: sellDeedNode })}
-      >Sell deed</button>
-    </div>
-  {/if}
+    {#if myDeeds.length > 0}
+      <p class="label">Sell deed to The Syndicate:</p>
+      <div class="row tight">
+        <select bind:value={sellDeedNode}>
+          <option value="">Pick deed</option>
+          {#each myDeeds as nodeId}
+            <option value={nodeId}>{nodeLabel(nodeId)}</option>
+          {/each}
+        </select>
+        <button
+          type="button"
+          class="compact"
+          disabled={!sellDeedNode || !sellDeedRule.ok}
+          title={disabledHint(sellDeedRule)}
+          onclick={() => act("sell_deed", { node_id: sellDeedNode })}
+        >Sell</button>
+      </div>
+    {/if}
+    {#if !buyTokens.ok}<span class="hint">{buyTokens.reason}</span>{/if}
+  </details>
 {:else if gameState.phase === "choose_move"}
   <p class="label">Click a highlighted space on the board to land.</p>
   <details class="fallback">
@@ -363,12 +370,29 @@
     align-items: end;
     margin-top: 0.5rem;
   }
+  .row.tight {
+    gap: 0.35rem 0.5rem;
+    margin-top: 0.35rem;
+  }
   .sub {
     margin-top: 0.75rem;
   }
+  .more-actions {
+    margin-top: 0.35rem;
+    font-size: 0.82rem;
+  }
+  .more-actions summary {
+    cursor: pointer;
+    color: var(--bos-neon-cyan);
+    font-weight: 600;
+    list-style: none;
+  }
+  .more-actions summary::-webkit-details-marker {
+    display: none;
+  }
   .label {
-    margin: 0.5rem 0 0;
-    font-size: 0.9rem;
+    margin: 0.35rem 0 0;
+    font-size: 0.82rem;
     font-weight: 600;
   }
   .hint {
@@ -399,6 +423,12 @@
     border: 1px solid var(--bos-border);
     border-radius: var(--bos-radius-sm);
     min-height: 2.5rem;
+  }
+  button.compact,
+  select {
+    min-height: 2.1rem;
+    padding: 0.25rem 0.45rem;
+    font-size: 0.88rem;
   }
   select {
     color-scheme: dark;

@@ -628,8 +628,8 @@
     left: 50%;
     bottom: 1rem;
     transform: translateX(-50%);
-    width: min(92vw, 26rem);
-    max-height: min(42vh, 22rem);
+    width: min(92vw, 24rem);
+    max-height: min(38vh, 18rem);
     overflow-y: auto;
   }
   .bottom-right {
@@ -643,7 +643,7 @@
     z-index: 12;
   }
   .action-card {
-    padding: 0.65rem 0.75rem;
+    padding: 0.45rem 0.6rem;
     border-radius: var(--bos-radius-bevel);
     border: 1px solid var(--bos-border);
     background: var(--bos-bg-panel);
