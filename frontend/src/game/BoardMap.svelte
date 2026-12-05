@@ -16,6 +16,8 @@
     zoomViewportAt,
     type Viewport,
   } from "./boardViewport";
+  import { shouldShowNodeLabel } from "./boardLabels";
+  import { viewportFitInArea, type MapInsets } from "./gameLayout";
   import type { DeedRow, PlayerRow } from "./api";
 
   interface Props {
@@ -25,6 +27,9 @@
     landingChoices?: string[];
     canPickLanding?: boolean;
     onPickLanding?: (nodeId: string) => void;
+    overlayInsets?: MapInsets;
+    fitTick?: number;
+    currentPlayerId?: string;
   }
 
   let {
@@ -34,6 +39,9 @@
     landingChoices = [],
     canPickLanding = false,
     onPickLanding,
+    overlayInsets = { left: 0, right: 0, top: 0, bottom: 0 },
+    fitTick = 0,
+    currentPlayerId = "",
   }: Props = $props();
 
   const positions = layoutById();
@@ -50,6 +58,7 @@
   let dragViewport: Viewport | null = null;
   let pinchStartDistance = 0;
   let pinchStartViewport: Viewport | null = null;
+  let hoveredNodeId = $state<string | null>(null);
 
   const viewBox = $derived(viewBoxString(viewport));
 
@@ -157,17 +166,31 @@
     viewport = zoomViewportAt(viewport, factor, box.width / 2, box.height / 2, box.width, box.height);
   }
 
-  function resetZoom() {
-    viewport = { ...baseViewport };
+  function fitToVisibleArea() {
+    const box = rect();
+    viewport = viewportFitInArea(baseViewport, { width: box.width, height: box.height }, overlayInsets);
   }
+
+  export function zoomIn() {
+    zoomBy(1.2);
+  }
+
+  export function zoomOut() {
+    zoomBy(1 / 1.2);
+  }
+
+  export function resetView() {
+    fitToVisibleArea();
+  }
+
+  $effect(() => {
+    fitTick;
+    if (!svgEl) return;
+    queueMicrotask(() => fitToVisibleArea());
+  });
 </script>
 
 <section class="board-wrap" aria-label="Solar system board">
-  <div class="zoom-toolbar">
-    <button type="button" class="zoom-btn" aria-label="Zoom in" onclick={() => zoomBy(1.2)}>+</button>
-    <button type="button" class="zoom-btn" aria-label="Zoom out" onclick={() => zoomBy(1 / 1.2)}>−</button>
-    <button type="button" class="zoom-btn wide" onclick={resetZoom}>Reset</button>
-  </div>
   <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
   <svg
     bind:this={svgEl}
@@ -189,6 +212,9 @@
       <filter id="glow-legal" x="-50%" y="-50%" width="200%" height="200%">
         <feDropShadow dx="0" dy="0" stdDeviation="4" flood-color="#74c0fc" flood-opacity="0.9" />
       </filter>
+      <filter id="ship-turn-glow" x="-80%" y="-80%" width="260%" height="260%">
+        <feDropShadow dx="0" dy="0" stdDeviation="4" flood-color="#3cf2ff" flood-opacity="0.9" />
+      </filter>
     </defs>
     <rect class="sky" x="-9999" y="-9999" width="19998" height="19998" />
     <g class="edges">
@@ -208,11 +234,22 @@
         {@const ships = shipsAt(node.id)}
         {@const hasStation = deeds[node.id]?.has_station}
         {@const ownerId = deeds[node.id]?.owner_id}
+        {@const showLabel = shouldShowNodeLabel(viewport, baseViewport, {
+          landable,
+          hasShips: ships.length > 0,
+          hovered: hoveredNodeId === node.id,
+        })}
         <g
           class="node"
           class:landable
           class:clickable={canPickLanding && landable}
           transform={`translate(${pos.x}, ${pos.y})`}
+          onpointerenter={() => {
+            hoveredNodeId = node.id;
+          }}
+          onpointerleave={() => {
+            if (hoveredNodeId === node.id) hoveredNodeId = null;
+          }}
         >
           <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
           <circle
@@ -242,12 +279,14 @@
             {@const off = shipOffset(index, ships.length)}
             <circle
               class="ship"
+              class:current={ship.id === currentPlayerId}
               cx={off.dx}
               cy={off.dy - (node.deed ? 22 : 18)}
               r="5.5"
               fill={playerShipColor(ship.id)}
               stroke="#0b1020"
               stroke-width="1.2"
+              filter={ship.id === currentPlayerId ? "url(#ship-turn-glow)" : undefined}
               pointer-events="none"
             >
               <title>{ship.name}</title>
@@ -260,7 +299,13 @@
               pointer-events="none"
             >{ship.name.charAt(0).toUpperCase()}</text>
           {/each}
-          <text class="label" y={node.deed ? 26 : 20} text-anchor="middle" pointer-events="none">
+          <text
+            class="label"
+            class:visible={showLabel}
+            y={node.deed ? 26 : 20}
+            text-anchor="middle"
+            pointer-events="none"
+          >
             <title>{node.name}</title>
             {nodeDisplayLabel(node)}
           </text>
@@ -280,53 +325,15 @@
     display: flex;
     flex-direction: column;
     position: relative;
-  }
-  .zoom-toolbar {
-    position: absolute;
-    top: 0.5rem;
-    right: 0.5rem;
-    z-index: 2;
-    display: flex;
-    gap: 0.25rem;
-  }
-  .zoom-btn {
-    width: 1.75rem;
-    height: 1.75rem;
-    padding: 0;
-    border-radius: 0.35rem;
-    border: 1px solid #3d4f6f;
-    background: rgba(12, 18, 32, 0.88);
-    color: #e8ecf4;
-    font-size: 1rem;
-    line-height: 1;
-    cursor: pointer;
-  }
-  .zoom-btn.wide {
-    width: auto;
-    padding: 0 0.45rem;
-    font-size: 0.72rem;
-  }
-  @media (max-width: 900px) {
-    .zoom-btn {
-      width: 2.35rem;
-      height: 2.35rem;
-      font-size: 1.1rem;
-    }
-    .zoom-btn.wide {
-      min-height: 2.35rem;
-      padding: 0 0.6rem;
-    }
-    .board {
-      max-height: min(52vh, 24rem);
-    }
+    height: 100%;
+    width: 100%;
   }
   .board {
     width: 100%;
-    height: auto;
-    max-height: min(72vh, 52rem);
+    height: 100%;
+    flex: 1;
+    min-height: 0;
     display: block;
-    border-radius: 0.75rem;
-    border: 1px solid #2c3348;
     background: #060a14;
     touch-action: none;
     cursor: grab;
@@ -338,9 +345,10 @@
     fill: #060a14;
   }
   .edge {
-    stroke: #3d4f6f;
+    stroke: #3d5f8f;
     stroke-width: 1.4;
-    stroke-opacity: 0.65;
+    stroke-opacity: 0.75;
+    filter: drop-shadow(0 0 1px rgba(60, 242, 255, 0.25));
   }
   .node.clickable circle.pointer {
     cursor: pointer;
@@ -361,12 +369,44 @@
   }
   .label {
     font-size: 7.5px;
-    fill: #e8ecf4;
+    fill: #f4f7ff;
+    opacity: 0;
     user-select: none;
+    paint-order: stroke;
+    stroke: #060a14;
+    stroke-width: 2.5px;
+    transition: opacity 0.15s ease;
+  }
+  .label.visible {
+    opacity: 1;
+    filter: drop-shadow(0 0 2px rgba(60, 242, 255, 0.55));
+  }
+  .ship.current {
+    stroke: #3cf2ff;
+    stroke-width: 1.6;
+    animation: ship-pulse 1.6s ease-in-out infinite;
+  }
+  @keyframes ship-pulse {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.72;
+    }
   }
   .hint {
-    margin: 0.5rem 0 0;
-    font-size: 0.8rem;
-    color: #475467;
+    position: absolute;
+    left: 0.5rem;
+    right: 0.5rem;
+    bottom: 0.35rem;
+    margin: 0;
+    padding: 0.35rem 0.5rem;
+    font-size: 0.75rem;
+    color: #e8ecf4;
+    background: rgba(12, 18, 32, 0.78);
+    border-radius: 0.35rem;
+    pointer-events: none;
+    text-align: center;
   }
 </style>

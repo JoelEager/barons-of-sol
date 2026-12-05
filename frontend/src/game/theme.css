@@ -1,0 +1,116 @@
+:root {
+  --bos-bg-deep: #060a14;
+  --bos-bg-panel: rgba(8, 14, 28, 0.88);
+  --bos-bg-panel-solid: #0c1424;
+  --bos-blur: blur(12px);
+
+  --bos-text: #e8ecf4;
+  --bos-text-muted: #9aa8c4;
+  --bos-text-dim: #6d7a96;
+
+  --bos-accent: #ff6b2e;
+  --bos-accent-glow: rgba(255, 107, 46, 0.45);
+  --bos-neon-cyan: #3cf2ff;
+  --bos-neon-magenta: #ff3ecf;
+  --bos-chrome: linear-gradient(135deg, #ffd27a 0%, #ff6b2e 45%, #c93bff 100%);
+
+  --bos-border: rgba(60, 242, 255, 0.35);
+  --bos-border-strong: rgba(255, 107, 46, 0.55);
+  --bos-focus: var(--bos-neon-cyan);
+
+  --bos-font-display: "Orbitron", system-ui, sans-serif;
+  --bos-font-body: "Exo 2", system-ui, sans-serif;
+
+  --bos-radius-sm: 0.35rem;
+  --bos-radius-md: 0.65rem;
+  --bos-radius-lg: 0.85rem;
+  --bos-radius-bevel: 0.85rem 0.2rem 0.85rem 0.2rem;
+
+  --bos-shadow-panel: 0 12px 40px rgba(0, 0, 0, 0.45), 0 0 0 1px var(--bos-border);
+  --bos-scanline: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(255, 255, 255, 0.015) 2px,
+    rgba(255, 255, 255, 0.015) 4px
+  );
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--bos-bg-deep);
+  color: var(--bos-text);
+  font-family: var(--bos-font-body);
+}
+
+body.game-active {
+  overflow: hidden;
+}
+
+.bos-display {
+  font-family: var(--bos-font-display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.bos-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.bos-panel {
+  background: var(--bos-bg-panel);
+  backdrop-filter: var(--bos-blur);
+  border: 1px solid var(--bos-border);
+  border-radius: var(--bos-radius-bevel);
+  box-shadow: var(--bos-shadow-panel);
+  color: var(--bos-text);
+}
+
+.bos-panel::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--bos-scanline);
+  opacity: 0.35;
+}
+
+.bos-btn {
+  font: inherit;
+  font-family: var(--bos-font-body);
+  color: var(--bos-text);
+  background: rgba(12, 20, 36, 0.92);
+  border: 1px solid var(--bos-border);
+  border-radius: var(--bos-radius-sm);
+  min-height: 2.5rem;
+  cursor: pointer;
+}
+
+.bos-btn:hover {
+  border-color: var(--bos-neon-cyan);
+}
+
+.bos-btn:focus-visible {
+  outline: 2px solid var(--bos-focus);
+  outline-offset: 2px;
+}
+
+.bos-btn-primary {
+  background: linear-gradient(180deg, #ff8a4a 0%, var(--bos-accent) 100%);
+  border-color: var(--bos-border-strong);
+  color: #0b1020;
+  font-weight: 700;
+}
+
+.bos-btn-icon {
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+  line-height: 1;
+}
