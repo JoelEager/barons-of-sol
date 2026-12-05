@@ -2,6 +2,8 @@
 import { flushSync, mount, unmount } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import BoardMap from "../src/game/BoardMap.svelte";
+import BoardMapHarness from "./BoardMapHarness.svelte";
+import type { PlayerRow } from "../src/game/api";
 
 let rendered: ReturnType<typeof mount> | undefined;
 
@@ -39,6 +41,40 @@ function renderMap(onPickLanding = vi.fn()) {
   const marker = document.querySelector(".node.clickable circle") as SVGCircleElement;
   return { svg, marker, onPickLanding };
 }
+
+function ship(node_id: string): PlayerRow {
+  return {
+    id: "ada",
+    name: "Ada",
+    node_id,
+    credits: 1995,
+    fuel: 20,
+    unplaced_stations: 0,
+    eliminated: false,
+  };
+}
+
+function shipNode(): string {
+  const match = document.querySelector(".ships > g")?.getAttribute("transform") ?? "";
+  return /translate\(([-\d.]+) ([-\d.]+)\)/.exec(match)?.slice(1).join(",") ?? match;
+}
+
+describe("ship animation", () => {
+  it("keeps the ship at its origin on the first frame of a move", async () => {
+    const harness = mount(BoardMapHarness, { target: document.body });
+    rendered = harness as ReturnType<typeof mount>;
+    flushSync();
+    const origin = shipNode();
+    harness.moveTo("Station_1");
+    flushSync();
+    expect(shipNode()).toBe(origin);
+    await vi.waitFor(() => expect(shipNode()).toBe("738,778"), { timeout: 1000 });
+    expect(shipNode()).not.toBe("846,549");
+    await vi.waitFor(() => expect(shipNode()).toBe("846,549"), { timeout: 3000 });
+    unmount(rendered);
+    rendered = undefined;
+  });
+});
 
 describe("board destination selection", () => {
   it("keeps a stationary marker click intact instead of capturing it for panning", () => {

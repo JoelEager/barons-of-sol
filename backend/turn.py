@@ -177,6 +177,10 @@ class Event:
     other_id: str | None = None
     dice: tuple | None = None
     detail: str | None = None
+    # Nodes visited by a move, origin and destination included. A dice walk
+    # can leave the directed lane or be pulled back by a well, so the map
+    # animates this path instead of guessing from the two endpoints.
+    path: tuple | None = None
 
 
 @dataclass(frozen=True)
@@ -826,6 +830,7 @@ def _apply_option(state, plan, option, board, player):
         node_id=option.destination_id,
         amount=plan.fuel_cost,
         dice=state.last_roll,
+        path=option.path,
     )]
     if arrived:
         state, player, bonus_events = _arrival_bonuses(state, player, option, board)
@@ -1173,6 +1178,7 @@ def _flare_advance(state, player, card, board):
         node_id=target,
         amount=card.fuel_cost,
         detail=card.id,
+        path=path,
     )]
     state, player, bonus_events = _arrival_bonuses(state, player, option, board)
     events.extend(bonus_events)

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, onMount } from "svelte";
+  import { onDestroy, onMount, untrack } from "svelte";
   import { board, type BoardData, type BoardNode } from "./board";
   import {
     buildBoardEdges,
@@ -29,15 +29,14 @@
     usesDeedMarker,
   } from "./nodeMarkers";
   import RocketShip from "./RocketShip.svelte";
-  import { buildAdjacency } from "./shipGraph";
   import {
-    detectPositionChanges,
     hopPath,
     HOP_MS,
+    reserveShipOrigins,
     type ShipPose,
   } from "./shipMotion";
   import { viewportFitInArea, type MapInsets } from "./gameLayout";
-  import type { DeedRow, PlayerRow } from "./api";
+  import type { DeedRow, GameEvent, PlayerRow } from "./api";
 
   interface Props {
     players: PlayerRow[];
@@ -49,6 +48,7 @@
     overlayInsets?: MapInsets;
     fitTick?: number;
     currentPlayerId?: string;
+    events?: GameEvent[];
   }
 
   let {
@@ -61,13 +61,13 @@
     overlayInsets = { left: 0, right: 0, top: 0, bottom: 0 },
     fitTick = 0,
     currentPlayerId = "",
+    events = [],
   }: Props = $props();
 
   const positions = layoutById();
   const giants = gasGiantMarkers(positions);
   const baseViewport = parseViewBox(layoutViewBox(48));
   const edges = $derived(buildBoardEdges(data.nodes));
-  const adjacency = $derived(buildAdjacency(edges));
   const choiceSet = $derived(new Set(landingChoices));
 
   let viewport = $state<Viewport>({ ...baseViewport });
@@ -131,8 +131,25 @@
     knownNodes = known;
   }
 
+  function flownPath(playerId: string, from: string, to: string): string[] | null {
+    for (let i = events.length - 1; i >= 0; i--) {
+      const event = events[i];
+      if (
+        event.player_id === playerId &&
+        (event.kind === "moved" || event.kind === "flare_advance") &&
+        event.node_id === to &&
+        event.path &&
+        event.path[0] === from &&
+        event.path[event.path.length - 1] === to
+      ) {
+        return event.path;
+      }
+    }
+    return null;
+  }
+
   async function animateChange(playerId: string, from: string, to: string) {
-    const path = hopPath(adjacency, from, to);
+    const path = hopPath(from, to, flownPath(playerId, from, to));
     shipPoses = { ...shipPoses, [playerId]: { nodeId: from, hopping: true } };
     for (let i = 1; i < path.length; i++) {
       await new Promise((resolve) => setTimeout(resolve, HOP_MS));
@@ -144,37 +161,40 @@
   }
 
   $effect(() => {
+    // Track the snapshot, not the animation's own pose writes. Reserving the
+    // origin synchronously keeps the destination out of the first frame.
     const list = players;
-    for (const player of list) {
-      if (player.eliminated || !player.node_id) continue;
-      if (!knownNodes[player.id]) {
-        knownNodes[player.id] = player.node_id;
-        shipPoses[player.id] = { nodeId: player.node_id, hopping: false };
+    untrack(() => {
+      const { poses, moves } = reserveShipOrigins(
+        shipPoses,
+        list,
+        knownNodes,
+        reducedMotion || animating,
+      );
+      shipPoses = poses;
+      if (moves.length === 0 || reducedMotion || animating) {
+        if (moves.length > 0) snapToPlayers();
+        return;
       }
-    }
-    const changes = detectPositionChanges(knownNodes, list);
-    if (changes.length === 0) return;
 
-    if (reducedMotion || changes.length > 1) {
-      snapToPlayers();
-      return;
-    }
-    if (animating) {
-      snapToPlayers();
-      return;
-    }
-
-    const change = changes[0];
-    void (async () => {
-      animating = true;
-      try {
-        await animateChange(change.playerId, change.from, change.to);
-      } finally {
-        animating = false;
-      }
-      const follow = detectPositionChanges(knownNodes, players);
-      if (follow.length > 0) snapToPlayers();
-    })();
+      const change = moves[0];
+      void (async () => {
+        animating = true;
+        try {
+          await animateChange(change.playerId, change.from, change.to);
+        } finally {
+          animating = false;
+        }
+        const { poses: settled, moves: follow } = reserveShipOrigins(
+          shipPoses,
+          list,
+          knownNodes,
+          reducedMotion,
+        );
+        shipPoses = settled;
+        if (follow.length > 0) snapToPlayers();
+      })();
+    });
   });
 
   function handleNodeClick(nodeId: string) {

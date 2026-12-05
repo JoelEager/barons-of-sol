@@ -455,6 +455,7 @@
           overlayInsets={mapOverlayInsets}
           {fitTick}
           currentPlayerId={snapshot.state.currentPlayerId}
+          events={snapshot.state.log ?? []}
         />
 
         {#if winner}

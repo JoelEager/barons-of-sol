@@ -3,9 +3,10 @@ import {
   HOP_MS,
   bobDelayForPlayer,
   detectPositionChanges,
+  hopPath,
+  reserveShipOrigins,
   shouldSnapMoves,
 } from "../src/game/shipMotion";
-
 function player(id: string, node_id: string) {
   return {
     id,
@@ -34,6 +35,43 @@ describe("shipMotion", () => {
   it("snap when multiple moves at once", () => {
     expect(shouldSnapMoves(2, false, 0)).toBe(true);
     expect(shouldSnapMoves(1, false, 0)).toBe(false);
+  });
+
+  it("flies the server's orbit path exactly", () => {
+    const flown = [
+      "Jupiter_Ganymede",
+      "Jupiter_Sinope",
+      "Well_Jupiter_1",
+      "Well_Jupiter_2",
+      "Well_Jupiter_3",
+      "Well_Jupiter_4",
+      "Station_3",
+    ];
+    expect(hopPath("Jupiter_Ganymede", "Station_3", flown)).toEqual(flown);
+  });
+
+  it("hops straight to the destination when the event has no path", () => {
+    expect(hopPath("Earth", "Earth_Moon", null)).toEqual(["Earth", "Earth_Moon"]);
+  });
+
+  it("reserves the origin before a new destination can be drawn", () => {
+    const known = { ada: "Earth" };
+    const reserved = reserveShipOrigins({}, [player("ada", "Station_1")], known, false);
+    expect(reserved.poses.ada).toEqual({ nodeId: "Earth", hopping: true });
+    expect(reserved.moves).toEqual([{ playerId: "ada", from: "Earth", to: "Station_1" }]);
+    // Known still holds the origin: the pose remains reserved on re-renders
+    // until the animation reaches its destination.
+    expect(known.ada).toBe("Earth");
+    expect(reserveShipOrigins(reserved.poses, [player("ada", "Station_1")], known, false).poses.ada)
+      .toEqual({ nodeId: "Earth", hopping: true });
+  });
+
+  it("settles immediately for reduced motion", () => {
+    const known = { ada: "Earth" };
+    const reserved = reserveShipOrigins({}, [player("ada", "Station_1")], known, true);
+    expect(reserved.poses.ada).toEqual({ nodeId: "Station_1", hopping: false });
+    expect(reserved.moves).toEqual([]);
+    expect(known.ada).toBe("Station_1");
   });
 
   it("staggers bob delay per player id", () => {

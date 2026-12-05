@@ -18,6 +18,8 @@ export interface GameEvent {
   other_id?: string | null;
   dice?: number[] | null;
   detail?: string | null;
+  /** Route flown by the server, origin and destination included. */
+  path?: string[] | null;
 }
 
 export interface PublicState {

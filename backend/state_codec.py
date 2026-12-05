@@ -96,21 +96,21 @@ def state_to_public(state: GameState) -> dict:
 
 def _event_to_dict(event: Event) -> dict:
     data = asdict(event)
-    if data.get("dice") is not None:
-        data["dice"] = list(data["dice"])
+    for key in ("dice", "path"):
+        if data.get(key) is not None:
+            data[key] = list(data[key])
     return {key: value for key, value in data.items() if value is not None or key == "kind"}
 
 
 def _event_from_dict(data: dict) -> Event:
-    dice = data.get("dice")
-    if dice is not None:
-        dice = tuple(dice)
+    path = data.get("path")
     return Event(
         kind=data["kind"],
         player_id=data["player_id"],
         node_id=data.get("node_id"),
         amount=data.get("amount"),
         other_id=data.get("other_id"),
-        dice=dice,
+        dice=tuple(data["dice"]) if data.get("dice") is not None else None,
         detail=data.get("detail"),
+        path=tuple(path) if path is not None else None,
     )

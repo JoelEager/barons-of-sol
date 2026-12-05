@@ -51,6 +51,11 @@ class TestDoubles(unittest.TestCase):
         self.assertEqual(current_player(moved).node_id, "Mercury")
         self.assertEqual(moved.deck[-1], "SF_ADV_MERCURY")
         self.assertIn("flare_advance", [e.kind for e in moved.log])
+        advance = next(event for event in moved.log if event.kind == "flare_advance")
+        self.assertEqual(
+            advance.path,
+            ("Earth", "Well_Earth_1", "Earth_Moon", "Dock_Solar", "Mercury"),
+        )
 
     def test_discover_sets_pre_roll_with_no_cap(self):
         state = new_game(("ada", "bea"), flare_deck=_deck("SF_DISC_400", "SF_DISC_900"))

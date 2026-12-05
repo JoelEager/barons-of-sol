@@ -98,6 +98,28 @@ class TestMovement(unittest.TestCase):
         self.assertEqual(state.phase, POST_ROLL)
         self.assertEqual(state.last_roll, (2, 3))
         self.assertIn("station_bonus", _kinds(state))
+        moved = next(event for event in state.log if event.kind == "moved")
+        self.assertEqual(
+            moved.path,
+            ("Earth", "Well_Earth_1", "Earth_Moon", "Dock_Solar", "Mercury", "Station_1"),
+        )
+
+    def test_moved_event_uses_the_orbit_fallback_not_a_shortcut(self):
+        state = _seat(self.state, "ada", node_id="Jupiter_Ganymede")
+        state = roll(state, (2, 4))
+        moved = next(event for event in state.log if event.kind == "moved")
+        self.assertEqual(
+            moved.path,
+            (
+                "Jupiter_Ganymede",
+                "Jupiter_Sinope",
+                "Well_Jupiter_1",
+                "Well_Jupiter_2",
+                "Well_Jupiter_3",
+                "Well_Jupiter_4",
+                "Station_3",
+            ),
+        )
         self.assertNotIn("passed_earth", _kinds(state))
         self.assertNotIn("landed_earth", _kinds(state))
 

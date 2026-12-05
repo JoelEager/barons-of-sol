@@ -4,7 +4,11 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "backend"))
 
-from state_codec import state_from_document, state_to_document  # noqa: E402
+from state_codec import (  # noqa: E402
+    state_from_document,
+    state_to_document,
+    state_to_public,
+)
 from turn import new_game, roll  # noqa: E402
 
 
@@ -16,6 +20,19 @@ class TestStateCodec(unittest.TestCase):
         self.assertEqual(restored.phase, state.phase)
         self.assertEqual(restored.last_roll, state.last_roll)
         self.assertEqual(restored.players[0].node_id, state.players[0].node_id)
+        self.assertEqual(restored.log, state.log)
+
+    def test_move_path_survives_serialization(self):
+        state = roll(new_game(("ada", "bea")), (2, 3))
+        document = state_to_public(state)
+        event = next(row for row in document["log"] if row["kind"] == "moved")
+        self.assertEqual(
+            event["path"],
+            ["Earth", "Well_Earth_1", "Earth_Moon", "Dock_Solar", "Mercury", "Station_1"],
+        )
+        restored = state_from_document(document)
+        self.assertIsInstance(restored.log[1].path, tuple)
+        self.assertEqual(restored.log[1].path, tuple(event["path"]))
 
 
 if __name__ == "__main__":

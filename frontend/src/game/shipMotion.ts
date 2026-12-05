@@ -1,5 +1,3 @@
-import { shortestPath, type Adjacency } from "./shipGraph";
-
 export const HOP_MS = 250;
 
 export interface ShipPose {
@@ -30,12 +28,46 @@ export function detectPositionChanges(
   return changes;
 }
 
+/**
+ * The endpoint from which a ship is drawn before its route is advanced.
+ * Reserve this position while a move is pending so a snapshot that already
+ * contains the destination cannot render a teleport before the first hop.
+ */
+export function reserveShipOrigins(
+  current: Record<string, ShipPose>,
+  players: { id: string; node_id: string; eliminated?: boolean }[],
+  known: Record<string, string>,
+  reducedMotion: boolean,
+): { poses: Record<string, ShipPose>; moves: PositionChange[] } {
+  const poses = { ...current };
+  const moves: PositionChange[] = [];
+  for (const player of players) {
+    if (player.eliminated || !player.node_id) continue;
+    const previous = known[player.id];
+    if (!previous) {
+      known[player.id] = player.node_id;
+      poses[player.id] = { nodeId: player.node_id, hopping: false };
+      continue;
+    }
+    if (previous === player.node_id) continue;
+    if (reducedMotion) {
+      known[player.id] = player.node_id;
+      poses[player.id] = { nodeId: player.node_id, hopping: false };
+      continue;
+    }
+    // Keep drawing the ship at its old node. The animation advances this
+    // pose and owns `known` until it has reached the destination.
+    poses[player.id] = { nodeId: previous, hopping: true };
+    moves.push({ playerId: player.id, from: previous, to: player.node_id });
+  }
+  return { poses, moves };
+}
+
 export function shouldSnapMoves(changeCount: number, animating: boolean, queued: number): boolean {
   return changeCount > 1 || (animating && queued > 0);
 }
 
 export async function animateHopPath(
-  adj: Adjacency,
   path: string[],
   onStep: (nodeId: string) => void,
   hopMs: number,
@@ -47,11 +79,24 @@ export async function animateHopPath(
   }
 }
 
-export function hopPath(adj: Adjacency, from: string, to: string): string[] {
-  const path = shortestPath(adj, from, to);
-  if (path.length === 0) return [to];
-  if (path[0] !== from) return [from, ...path];
-  return path;
+/**
+ * The server's route, origin and destination included. A missing route is
+ * a direct hop: inventing intermediate nodes can take the wrong orbit lane.
+ */
+export function hopPath(
+  from: string,
+  to: string,
+  serverPath?: readonly string[] | null,
+): string[] {
+  if (
+    serverPath &&
+    serverPath.length >= 2 &&
+    serverPath[0] === from &&
+    serverPath[serverPath.length - 1] === to
+  ) {
+    return [...serverPath];
+  }
+  return [from, to];
 }
 
 function sleep(ms: number): Promise<void> {
