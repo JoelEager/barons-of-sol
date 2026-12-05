@@ -1,27 +1,30 @@
 <script lang="ts">
-  import { nodeLabel } from "./actions";
+  import { playerShipColor } from "./boardLayout";
   import { shouldScrollToNewEvents } from "./eventLogScroll";
-
-  interface GameEvent {
-    kind: string;
-    player_id: string;
-    node_id?: string | null;
-    amount?: number | null;
-    other_id?: string | null;
-    dice?: number[] | null;
-    detail?: string | null;
-  }
+  import {
+    describeEvent,
+    groupEventsIntoTurns,
+    turnShouldStartExpanded,
+    type GameEvent,
+  } from "./eventLogModel";
 
   interface Props {
     events: GameEvent[];
     names: Record<string, string>;
+    aiPlayers?: Record<string, boolean>;
   }
 
-  let { events, names }: Props = $props();
+  let { events, names, aiPlayers = {} }: Props = $props();
 
-  let previousPlayerNodes: Record<string, string> = {};
   let logRoot: HTMLElement | undefined = $state();
   let previousEventCount = 0;
+
+  const grouped = $derived(groupEventsIntoTurns(events));
+
+  const labels = $derived({
+    playerName: (id: string) => names[id] ?? id,
+    isAi: (id: string) => Boolean(aiPlayers[id]),
+  });
 
   $effect(() => {
     const count = events.length;
@@ -33,91 +36,52 @@
     logRoot.scrollTop = logRoot.scrollHeight;
   });
 
-  function label(id: string): string {
-    return names[id] ?? id;
-  }
-
-  function describe(event: GameEvent): string {
-    const previousNode = previousPlayerNodes[event.player_id];
-    if (event.kind === "moved" || event.kind === "flare_advance") {
-      previousPlayerNodes[event.player_id] = event.node_id ?? "";
-    }
-    const who = label(event.player_id);
-    switch (event.kind) {
-      case "game_started":
-        return "Game started";
-      case "moved":
-        return `${who} rolled ${event.dice?.join(" + ") ?? "?"}; moved to ${event.node_id ?? "?"}`;
-      case "choose_move":
-        return `${who} rolled ${event.dice?.join(" + ") ?? "?"}; choose a landing`;
-      case "stayed":
-        return `${who} rolled ${event.dice?.join(" + ") ?? "?"}; stayed at ${event.node_id ?? "?"}`;
-      case "solar_flare":
-        return `${who} rolled doubles ${event.dice?.join(" + ") ?? ""}`.trim();
-      case "flare_drawn":
-        return `${who} drew Solar Flare: ${event.node_id ?? event.detail ?? "unknown card"}`;
-      case "flare_advance": {
-        const destination = nodeLabel(event.node_id ?? "?");
-        const stayed = previousNode === event.node_id ? "; already there" : "";
-        return `${who} advanced to ${destination}${stayed}; cost ${event.amount ?? 0} Fusion pellets`;
-      }
-      case "flare_discover":
-        return `${who} discovered ${event.amount ?? 0} Credits`;
-      case "flare_meteor":
-        return event.amount === null || event.amount === undefined
-          ? `${who} could not pay the meteor's fuel cost`
-          : `${who} weathered a meteor; cost ${event.amount} Fusion pellets`;
-      case "flare_fuel_short":
-        return `${who} could not pay the Solar Flare's ${event.amount ?? 0}-pellet cost`;
-      case "flare_lost_deed":
-        return `${who} returned ${nodeLabel(event.node_id ?? "?")} to The Syndicate`;
-      case "flare_won_deed":
-        return `${who} claimed ${nodeLabel(event.node_id ?? "?")} from The Syndicate`;
-      case "flare_stole_deed":
-        return `${who} took ${nodeLabel(event.node_id ?? "?")} from ${label(event.other_id ?? "?")}`;
-      case "flare_no_effect":
-        return `${who}'s Solar Flare had no effect`;
-      case "rent_paid":
-        return `${who} paid ${event.amount ?? 0} Credits rent to ${label(event.other_id ?? "?")}`;
-      case "debt":
-        return `${who} owes ${event.amount ?? 0} Credits to ${label(event.other_id ?? "?")}`;
-      case "debt_paid":
-        return `${who} settled a debt of ${event.amount ?? 0} Credits`;
-      case "bankrupt":
-        return `${who} declared bankruptcy`;
-      case "refueled":
-        return `${who} bought ${event.amount ?? 0} pellet(s) for ${event.detail ?? "?"} Credits`;
-      case "bought_stations":
-        return `${who} bought fuel-station token(s)`;
-      case "bought":
-        return `${who} bought ${event.node_id ?? "a deed"} for ${event.amount ?? 0}`;
-      case "eliminated":
-        return `${who} was eliminated (${event.detail ?? "out"})`;
-      case "game_over":
-        return `${label(event.player_id)} wins`;
-      case "turn_ended":
-        return `Turn → ${label(event.other_id ?? "?")}`;
-      case "flare_multiplier_stay":
-        return `${who} rolled flare × move ${event.dice?.join(" + ") ?? "?"}; could not move`;
-      case "flare_multiplier_choice":
-        return `${who} rolled flare × move ${event.dice?.join(" + ") ?? "?"}; choose a landing`;
-      case "auto_land":
-        return `${who} auto-landed on ${event.node_id ?? "?"}`;
-      case "ai_action":
-        return `${who} (AI): ${event.detail?.replaceAll("_", " ") ?? "acted"}`;
-      default:
-        return `${who}: ${event.kind}`;
-    }
+  function formatDice(dice: number[] | null): string | null {
+    if (!dice || dice.length === 0) return null;
+    return dice.join(" + ");
   }
 </script>
 
 <section class="log" bind:this={logRoot}>
   <h3>Event log</h3>
-  <ol>
-    {#each events as event, index (index)}
-      <li>{describe(event)}</li>
+  <div class="turns">
+    {#if grouped.preamble.length > 0}
+      <ul class="preamble">
+        {#each grouped.preamble as row (row.logIndex)}
+          <li>{describeEvent(row.event, labels, events, row.logIndex)}</li>
+        {/each}
+      </ul>
+    {/if}
+
+    {#each grouped.turns as turn, turnIndex (turnIndex)}
+      {@const expanded = turnShouldStartExpanded(
+        turnIndex,
+        grouped.turns.length,
+        turn.complete,
+      )}
+      {@const accent = playerShipColor(turn.playerId)}
+      <details class="turn" open={expanded} style={`--turn-accent: ${accent}`}>
+        <summary class="turn-head">
+          <span class="swatch" style={`background: ${accent}`} aria-hidden="true"></span>
+          <span class="turn-title">
+            <strong>{names[turn.playerId] ?? turn.playerId}</strong>
+            {#if aiPlayers[turn.playerId]}
+              <span class="badge ai">AI</span>
+            {/if}
+            {#if formatDice(turn.dice)}
+              <span class="dice">🎲 {formatDice(turn.dice)}</span>
+            {/if}
+          </span>
+          <span class="turn-summary">{turn.summary}</span>
+        </summary>
+        <ol class="turn-events">
+          {#each turn.events as row (row.logIndex)}
+            <li>{describeEvent(row.event, labels, events, row.logIndex)}</li>
+          {/each}
+        </ol>
+      </details>
     {/each}
-  </ol>
+  </div>
 </section>
 
 <style>
@@ -136,10 +100,77 @@
     margin: 0 0 0.5rem;
     font-size: 0.95rem;
   }
-  ol {
-    margin: 0;
+  .turns {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+  .preamble {
+    margin: 0 0 0.35rem;
     padding-left: 1.25rem;
     font-size: 0.85rem;
     line-height: 1.45;
+    list-style: decimal;
+  }
+  .turn {
+    border-left: 3px solid var(--turn-accent, #98a2b3);
+    padding-left: 0.5rem;
+    font-size: 0.85rem;
+    line-height: 1.45;
+  }
+  .turn-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.35rem 0.5rem;
+    cursor: pointer;
+    list-style: none;
+  }
+  .turn-head::-webkit-details-marker {
+    display: none;
+  }
+  .swatch {
+    width: 0.65rem;
+    height: 0.65rem;
+    border-radius: 999px;
+    flex-shrink: 0;
+    align-self: center;
+  }
+  .turn-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    flex-wrap: wrap;
+  }
+  .turn-summary {
+    flex: 1 1 100%;
+    color: #475467;
+    font-size: 0.8rem;
+    margin-left: 1.15rem;
+  }
+  @media (min-width: 40rem) {
+    .turn-summary {
+      flex: 1 1 auto;
+      margin-left: 0;
+    }
+  }
+  .badge.ai {
+    font-size: 0.65rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    padding: 0.1rem 0.35rem;
+    border-radius: 0.25rem;
+    background: #f2f4f7;
+    color: #344054;
+  }
+  .dice {
+    font-size: 0.8rem;
+    color: #475467;
+    font-weight: normal;
+  }
+  .turn-events {
+    margin: 0.35rem 0 0;
+    padding-left: 1.25rem;
   }
 </style>

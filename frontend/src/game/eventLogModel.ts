@@ -1,0 +1,316 @@
+import { nodeLabel } from "./actions";
+
+export interface GameEvent {
+  kind: string;
+  player_id: string;
+  node_id?: string | null;
+  amount?: number | null;
+  other_id?: string | null;
+  dice?: number[] | null;
+  detail?: string | null;
+}
+
+export interface EventLogLabels {
+  playerName: (id: string) => string;
+  isAi: (id: string) => boolean;
+}
+
+export interface IndexedEvent {
+  event: GameEvent;
+  logIndex: number;
+}
+
+/** Completed or in-progress turn; `turn_ended` and `ai_action` are not stored here. */
+export interface TurnGroup {
+  playerId: string;
+  events: IndexedEvent[];
+  complete: boolean;
+  dice: number[] | null;
+  summary: string;
+}
+
+export interface GroupedEventLog {
+  preamble: IndexedEvent[];
+  turns: TurnGroup[];
+}
+
+export const VISIBLE_EVENT_SKIP = new Set(["ai_action"]);
+
+/** How many trailing turns stay expanded when older turns are collapsed. */
+export const EXPANDED_TURN_TAIL = 3;
+
+export function isVisibleLogEvent(event: GameEvent): boolean {
+  return !VISIBLE_EVENT_SKIP.has(event.kind);
+}
+
+export function visibleEvents(events: GameEvent[]): GameEvent[] {
+  return events.filter(isVisibleLogEvent);
+}
+
+function spaceLabel(nodeId: string | null | undefined): string {
+  if (!nodeId) return "?";
+  return nodeLabel(nodeId);
+}
+
+function lastNodeBefore(
+  events: GameEvent[],
+  endIndexExclusive: number,
+  playerId: string,
+): string | undefined {
+  for (let i = endIndexExclusive - 1; i >= 0; i--) {
+    const event = events[i];
+    if (!isVisibleLogEvent(event)) continue;
+    if (
+      event.player_id === playerId &&
+      (event.kind === "moved" || event.kind === "flare_advance") &&
+      event.node_id
+    ) {
+      return event.node_id;
+    }
+  }
+  return undefined;
+}
+
+function diceFromEvents(events: IndexedEvent[]): number[] | null {
+  for (let i = events.length - 1; i >= 0; i--) {
+    const dice = events[i].event.dice;
+    if (dice && dice.length > 0) return dice;
+  }
+  return null;
+}
+
+function formatDice(dice: number[] | null | undefined): string {
+  if (!dice || dice.length === 0) return "?";
+  return dice.join(" + ");
+}
+
+export function groupEventsIntoTurns(events: GameEvent[]): GroupedEventLog {
+  const preamble: IndexedEvent[] = [];
+  const turns: TurnGroup[] = [];
+  let bucket: IndexedEvent[] = [];
+  let bucketPlayer: string | null = null;
+
+  const flush = (playerId: string, complete: boolean) => {
+    if (bucket.length === 0 && complete) return;
+    turns.push({
+      playerId,
+      events: bucket,
+      complete,
+      dice: diceFromEvents(bucket),
+      summary: summarizeTurn(bucket, playerId),
+    });
+    bucket = [];
+  };
+
+  for (let logIndex = 0; logIndex < events.length; logIndex++) {
+    const event = events[logIndex];
+    if (event.kind === "ai_action") continue;
+
+    if (event.kind === "turn_ended") {
+      flush(event.player_id, true);
+      bucketPlayer = event.other_id ?? null;
+      continue;
+    }
+
+    if (bucketPlayer === null && bucket.length === 0 && turns.length === 0) {
+      if (event.kind === "game_started") {
+        preamble.push({ event, logIndex });
+        continue;
+      }
+      bucketPlayer = event.player_id;
+    }
+
+    if (bucketPlayer === null) bucketPlayer = event.player_id;
+    bucket.push({ event, logIndex });
+  }
+
+  if (bucket.length > 0) {
+    flush(bucketPlayer ?? bucket[0].event.player_id, false);
+  } else if (bucketPlayer) {
+    turns.push({
+      playerId: bucketPlayer,
+      events: [],
+      complete: false,
+      dice: null,
+      summary: "—",
+    });
+  }
+
+  return { preamble, turns };
+}
+
+export function summarizeTurn(events: IndexedEvent[], playerId: string): string {
+  const parts: string[] = [];
+
+  for (const { event } of events) {
+    if (event.player_id !== playerId && event.kind !== "game_started") continue;
+    switch (event.kind) {
+      case "moved":
+        parts.push(`Landed on ${spaceLabel(event.node_id)}`);
+        break;
+      case "stayed":
+        parts.push(`Stayed at ${spaceLabel(event.node_id)}`);
+        break;
+      case "choose_move":
+        parts.push("Choosing where to land");
+        break;
+      case "solar_flare":
+        parts.push("Rolled doubles");
+        break;
+      case "rent_paid":
+        parts.push(`Paid ${event.amount ?? 0} Credits rent`);
+        break;
+      case "bought":
+        parts.push(`Bought ${spaceLabel(event.node_id)}`);
+        break;
+      case "takeover":
+        parts.push(`Took ${spaceLabel(event.node_id)} from ${event.other_id ?? "?"}`);
+        break;
+      case "refueled":
+        parts.push(`Refueled (${event.amount ?? 0} Fusion pellets)`);
+        break;
+      case "debt":
+        parts.push(`Owes ${event.amount ?? 0} Credits`);
+        break;
+      case "bankrupt":
+        parts.push("Declared bankruptcy");
+        break;
+      case "eliminated":
+        parts.push("Eliminated");
+        break;
+      case "stranded":
+        parts.push(`Stranded at ${spaceLabel(event.node_id)}`);
+        break;
+      case "game_started":
+        parts.push("Game started");
+        break;
+      default:
+        break;
+    }
+  }
+
+  if (parts.length === 0) return "—";
+  return parts.join("; ");
+}
+
+export function describeEvent(
+  event: GameEvent,
+  labels: EventLogLabels,
+  allEvents: GameEvent[],
+  eventIndex: number,
+): string {
+  const who = labels.playerName(event.player_id);
+  const previousNode = lastNodeBefore(allEvents, eventIndex, event.player_id);
+
+  switch (event.kind) {
+    case "game_started":
+      return "Game started";
+    case "moved": {
+      const fuel =
+        event.amount === null || event.amount === undefined
+          ? ""
+          : `; fuel ${event.amount} Fusion pellet${event.amount === 1 ? "" : "s"}`;
+      return `${who} rolled ${formatDice(event.dice)}; moved to ${spaceLabel(event.node_id)}${fuel}`;
+    }
+    case "choose_move":
+      return `${who} rolled ${formatDice(event.dice)}; choose a landing`;
+    case "stayed": {
+      const reason = event.detail ? ` (${event.detail.replaceAll("_", " ")})` : "";
+      return `${who} rolled ${formatDice(event.dice)}; stayed at ${spaceLabel(event.node_id)}${reason}`;
+    }
+    case "solar_flare":
+      return `${who} rolled doubles ${formatDice(event.dice)} at ${spaceLabel(event.node_id)}`;
+    case "stranded":
+      return `${who} is stranded at ${spaceLabel(event.node_id)} with ${event.amount ?? 0} fuel`;
+    case "flare_drawn":
+      return `${who} drew Solar Flare: ${event.node_id ?? event.detail ?? "unknown card"}`;
+    case "flare_advance": {
+      const destination = spaceLabel(event.node_id);
+      const stayed = previousNode === event.node_id ? "; already there" : "";
+      return `${who} advanced to ${destination}${stayed}; cost ${event.amount ?? 0} Fusion pellets`;
+    }
+    case "flare_discover":
+      return `${who} discovered ${event.amount ?? 0} Credits`;
+    case "flare_meteor":
+      return event.detail === "insufficient_fuel"
+        ? `${who} could not pay the meteor's fuel cost`
+        : `${who} weathered a meteor; cost ${event.amount ?? 0} Fusion pellets`;
+    case "flare_fuel_short":
+      return `${who} could not pay the Solar Flare's ${event.amount ?? 0}-pellet cost`;
+    case "flare_lost_deed":
+      return `${who} returned ${spaceLabel(event.node_id)} to The Syndicate`;
+    case "flare_won_deed":
+      return `${who} claimed ${spaceLabel(event.node_id)} from The Syndicate`;
+    case "flare_stole_deed":
+      return `${who} took ${spaceLabel(event.node_id)} from ${labels.playerName(event.other_id ?? "?")}`;
+    case "flare_no_effect":
+      return `${who}'s Solar Flare had no effect`;
+    case "flare_multiplier_stay":
+      return `${who} rolled flare × move ${formatDice(event.dice)}; could not move`;
+    case "flare_multiplier_choice":
+      return `${who} rolled flare × move ${formatDice(event.dice)}; choose a landing`;
+    case "rent_paid":
+      return `${who} paid ${event.amount ?? 0} Credits rent to ${labels.playerName(event.other_id ?? "?")} at ${spaceLabel(event.node_id)}`;
+    case "debt":
+      return `${who} owes ${event.amount ?? 0} Credits to ${labels.playerName(event.other_id ?? "?")} for ${spaceLabel(event.node_id)}`;
+    case "debt_paid":
+      return `${who} settled a debt of ${event.amount ?? 0} Credits`;
+    case "bankrupt":
+      return `${who} declared bankruptcy; holdings went to ${labels.playerName(event.other_id ?? "?")} (debt ${event.amount ?? 0} Credits at ${spaceLabel(event.node_id)})`;
+    case "refueled": {
+      const payee =
+        event.other_id && event.other_id !== event.player_id
+          ? `; ${labels.playerName(event.other_id)} received the Credits`
+          : "";
+      return `${who} bought ${event.amount ?? 0} Fusion pellet${event.amount === 1 ? "" : "s"} at ${spaceLabel(event.node_id)} for ${event.detail ?? "?"} Credits${payee}`;
+    }
+    case "bought_stations":
+      return `${who} bought ${event.amount ?? 0} fuel-station token${event.amount === 1 ? "" : "s"} from The Syndicate at ${spaceLabel(event.node_id)}`;
+    case "placed_station":
+      return `${who} placed a fuel station on ${spaceLabel(event.node_id)}`;
+    case "sold_tokens":
+      return `${who} sold ${event.amount ?? 0} fuel-station token${event.amount === 1 ? "" : "s"} to The Syndicate for ${event.detail ?? "?"} Credits`;
+    case "sold_deed":
+      return `${who} sold ${spaceLabel(event.node_id)} to The Syndicate for ${event.amount ?? 0} Credits`;
+    case "bought":
+      return `${who} bought ${spaceLabel(event.node_id)} from The Syndicate for ${event.amount ?? 0} Credits`;
+    case "declined_buy":
+      return `${who} declined to buy ${spaceLabel(event.node_id)} (${event.amount ?? 0} Credits)`;
+    case "takeover":
+      return `${who} took ${spaceLabel(event.node_id)} from ${labels.playerName(event.other_id ?? "?")} for ${event.amount ?? 0} Credits`;
+    case "declined_takeover":
+      return `${who} declined takeover of ${spaceLabel(event.node_id)} from ${labels.playerName(event.other_id ?? "?")}`;
+    case "takeover_offer":
+      return `${who} may take ${spaceLabel(event.node_id)} from ${labels.playerName(event.other_id ?? "?")} for ${event.amount ?? 0} Credits instead of rent`;
+    case "buy_offer":
+      return `${who} may buy ${spaceLabel(event.node_id)} from The Syndicate for ${event.amount ?? 0} Credits`;
+    case "passed_earth":
+      return `${who} passed Earth and collected ${event.amount ?? 0} Credits`;
+    case "landed_earth":
+      return `${who} landed on Earth and collected ${event.amount ?? 0} Credits`;
+    case "station_bonus":
+      if (event.detail === "free_station") {
+        return `${who} received ${event.amount ?? 0} free fuel-station token${event.amount === 1 ? "" : "s"} at Trader Station ${spaceLabel(event.node_id)}`;
+      }
+      return `${who} collected ${event.amount ?? 0} Credits at Trader Station ${spaceLabel(event.node_id)}`;
+    case "station_unavailable":
+      return `${who} could not claim ${event.amount ?? 0} free fuel-station token${event.amount === 1 ? "" : "s"} at ${spaceLabel(event.node_id)} — supply empty`;
+    case "eliminated":
+      return `${who} was eliminated (${(event.detail ?? "out").replaceAll("_", " ")})`;
+    case "game_over":
+      return `${labels.playerName(event.player_id)} wins`;
+    case "turn_ended":
+      return `Turn → ${labels.playerName(event.other_id ?? "?")}`;
+    default:
+      return `${who}: ${event.kind}`;
+  }
+}
+
+export function turnShouldStartExpanded(
+  turnIndex: number,
+  turnCount: number,
+  complete: boolean,
+): boolean {
+  if (!complete) return true;
+  return turnIndex >= turnCount - EXPANDED_TURN_TAIL;
+}

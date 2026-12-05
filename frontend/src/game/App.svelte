@@ -467,7 +467,15 @@
           </section>
         {/if}
 
-        <EventLog events={snapshot.state.log ?? []} names={nameMap} />
+        <EventLog
+          events={snapshot.state.log ?? []}
+          names={nameMap}
+          aiPlayers={Object.fromEntries(
+            (snapshot.state.players ?? []).map(
+              (row) => [row.id, Boolean(row.is_ai)] as const,
+            ),
+          )}
+        />
         {#if error}<p class="error">{error}</p>{/if}
       </aside>
     </div>
