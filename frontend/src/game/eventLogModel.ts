@@ -186,7 +186,10 @@ export function summarizeTurn(events: IndexedEvent[], playerId: string): string 
         parts.push(`Took ${spaceLabel(event.node_id)} from ${event.other_id ?? "?"}`);
         break;
       case "refueled":
-        parts.push(`Refueled (${event.amount ?? 0} Fusion pellets)`);
+        parts.push(`Refueled (${event.amount ?? 0} Fusion Pellets)`);
+        break;
+      case "placed_station":
+        parts.push(`Placed a Fuel Depot at ${spaceLabel(event.node_id)}`);
         break;
       case "debt":
         parts.push(`Owes ${event.amount ?? 0} Credits`);
@@ -228,7 +231,7 @@ export function describeEvent(
       const fuel =
         event.amount === null || event.amount === undefined || event.amount === 0
           ? ""
-          : `; spent ${event.amount} Fusion pellet${event.amount === 1 ? "" : "s"}`;
+          : `; spent ${event.amount} Fusion Pellet${event.amount === 1 ? "" : "s"}`;
       return `${who} rolled ${formatDice(event.dice)}; moved to ${spaceLabel(event.node_id)}${fuel}`;
     }
     case "choose_move":
@@ -246,14 +249,14 @@ export function describeEvent(
     case "flare_advance": {
       const destination = spaceLabel(event.node_id);
       const stayed = previousNode === event.node_id ? "; already there" : "";
-      return `${who} advanced to ${destination}${stayed}; cost ${event.amount ?? 0} Fusion pellets`;
+      return `${who} advanced to ${destination}${stayed}; cost ${event.amount ?? 0} Fusion Pellets`;
     }
     case "flare_discover":
       return `${who} discovered ${event.amount ?? 0} Credits`;
     case "flare_meteor":
       return event.detail === "insufficient_fuel"
         ? `${who} could not pay the meteor's fuel cost`
-        : `${who} weathered a meteor; cost ${event.amount ?? 0} Fusion pellets`;
+        : `${who} weathered a meteor; cost ${event.amount ?? 0} Fusion Pellets`;
     case "flare_fuel_short":
       return `${who} could not pay the Solar Flare's ${event.amount ?? 0}-pellet cost`;
     case "flare_lost_deed":
@@ -281,14 +284,14 @@ export function describeEvent(
         event.other_id && event.other_id !== event.player_id
           ? `; ${labels.playerName(event.other_id)} received the Credits`
           : "";
-      return `${who} bought ${event.amount ?? 0} Fusion pellet${event.amount === 1 ? "" : "s"} at ${spaceLabel(event.node_id)} for ${event.detail ?? "?"} Credits${payee}`;
+      return `${who} bought ${event.amount ?? 0} Fusion Pellet${event.amount === 1 ? "" : "s"} at ${spaceLabel(event.node_id)} for ${event.detail ?? "?"} Credits${payee}`;
     }
     case "bought_stations":
-      return `${who} bought ${event.amount ?? 0} fuel-station token${event.amount === 1 ? "" : "s"} from The Syndicate at ${spaceLabel(event.node_id)}`;
+      return `${who} bought ${event.amount ?? 0} Fuel Depot${event.amount === 1 ? "" : "s"} from The Syndicate at ${spaceLabel(event.node_id)}`;
     case "placed_station":
-      return `${who} placed a fuel station on ${spaceLabel(event.node_id)}`;
+      return `${who} placed a Fuel Depot on ${spaceLabel(event.node_id)}`;
     case "sold_tokens":
-      return `${who} sold ${event.amount ?? 0} fuel-station token${event.amount === 1 ? "" : "s"} to The Syndicate for ${event.detail ?? "?"} Credits`;
+      return `${who} sold ${event.amount ?? 0} Fuel Depot${event.amount === 1 ? "" : "s"} to The Syndicate for ${event.detail ?? "?"} Credits`;
     case "sold_deed":
       return `${who} sold ${spaceLabel(event.node_id)} to The Syndicate for ${event.amount ?? 0} Credits`;
     case "bought":
@@ -309,11 +312,11 @@ export function describeEvent(
       return `${who} landed on Earth and collected ${event.amount ?? 0} Credits`;
     case "station_bonus":
       if (event.detail === "free_station") {
-        return `${who} received ${event.amount ?? 0} free fuel-station token${event.amount === 1 ? "" : "s"} at ${spaceLabel(event.node_id)}`;
+        return `${who} received ${event.amount ?? 0} free Fuel Depot${event.amount === 1 ? "" : "s"} at ${spaceLabel(event.node_id)}`;
       }
       return `${who} collected ${event.amount ?? 0} Credits at ${spaceLabel(event.node_id)}`;
     case "station_unavailable":
-      return `${who} could not claim ${event.amount ?? 0} free fuel-station token${event.amount === 1 ? "" : "s"} at ${spaceLabel(event.node_id)} — supply empty`;
+      return `${who} could not claim ${event.amount ?? 0} free Fuel Depot${event.amount === 1 ? "" : "s"} at ${spaceLabel(event.node_id)} — supply empty`;
     case "eliminated":
       return `${who} was eliminated (${(event.detail ?? "out").replaceAll("_", " ")})`;
     case "game_over":

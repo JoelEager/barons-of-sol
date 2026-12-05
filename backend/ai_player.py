@@ -1,17 +1,16 @@
 """A naive server-controlled player with a fixed, short-sighted strategy.
 
-During a free-action phase, the AI buys enough tokens to hold three
-unplaced stations while at a Trader Station, limited by its Credits and
-the supply. If it needs fuel on its own station-eligible body, it first
-places a token there and then refuels for free. It otherwise refuels to
-the minimum needed to depart before rolling, or fills its tank after
-moving when it can afford the entire purchase. It never places stations
-on remote properties.
+During a free-action phase, the AI buys Fuel Depots until it holds three
+unplaced while at a Trader Station, limited by its Credits and the supply.
+If it needs fuel on its own station-eligible body, it first places a Fuel
+Depot there and then refuels for free. It otherwise refuels to the minimum
+needed to depart before rolling, or fills its tank after moving when it can
+afford the entire purchase. It never places Fuel Depots on remote properties.
 
 It chooses randomly among offered destinations and deed claims, always
 accepts affordable purchase and takeover offers, and resolves other
 required choices without further planning. When in debt, it sells all
-unplaced station tokens, then owned deeds one at a time, before declaring
+unplaced Fuel Depots, then owned deeds one at a time, before declaring
 bankruptcy. It never waits for a browser decision.
 """
 

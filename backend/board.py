@@ -104,7 +104,7 @@ class Node:
 
     @property
     def consumes_fuel(self):
-        """Leaving a planet, moon, or Earth spends one Fusion pellet per pip."""
+        """Leaving a planet, moon, or Earth spends one Fusion Pellet per pip."""
         return self.kind == "body"
 
 

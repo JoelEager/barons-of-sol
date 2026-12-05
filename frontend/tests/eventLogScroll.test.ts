@@ -77,7 +77,7 @@ describe("event log auto-scroll", () => {
     );
     expect(entries).toContain("Bea drew Solar Flare: Morning star");
     expect(entries).toContain(
-      "Bea advanced to Venus; already there; cost 2 Fusion pellets",
+      "Bea advanced to Venus; already there; cost 2 Fusion Pellets",
     );
   });
 
@@ -104,7 +104,7 @@ describe("event log auto-scroll", () => {
     expect(text).toContain("Ada claimed Mercury from The Syndicate");
     expect(text).toContain("Ada took Venus from Bea");
     expect(text).toContain("Ada discovered 400 Credits");
-    expect(text).toContain("Ada weathered a meteor; cost 3 Fusion pellets");
+    expect(text).toContain("Ada weathered a meteor; cost 3 Fusion Pellets");
     expect(text).toContain("Ada could not pay the Solar Flare's 2-pellet cost");
     expect(text).toContain("Ada's Solar Flare had no effect");
     expect(text).not.toContain("Ada: flare_");

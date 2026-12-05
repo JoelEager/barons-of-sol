@@ -140,21 +140,21 @@
       disabled={!refuelRule.ok}
       title={disabledHint(refuelRule)}
       onclick={() => act("refuel", { pellets: 1 })}
-    >1 pellet{pelletPrice !== null && fillPellets > 0 ? ` (${pelletPrice} Cr)` : ""}</button>
+    >Buy 1 Fusion Pellet{pelletPrice !== null && fillPellets > 0 ? ` (${pelletPrice} Cr)` : ""}</button>
     <button
       type="button"
       class="compact"
       disabled={!fillRule.ok}
       title={disabledHint(fillRule)}
       onclick={() => act("refuel", { pellets: fillPellets })}
-    >Fill{pelletPrice !== null && fillPellets > 0 ? ` (${fillPellets * pelletPrice} Cr)` : ""}</button>
+    >Fill Tank{pelletPrice !== null && fillPellets > 0 ? ` (${fillPellets * pelletPrice} Cr)` : ""}</button>
     <button
       type="button"
       class="compact"
       disabled={!buyTokens.ok}
       title={disabledHint(buyTokens)}
       onclick={() => act("buy_stations", { count: 1 })}
-    >+1 token</button>
+    >+1 Fuel Depot</button>
   </div>
   <details class="more-actions">
     <summary>More actions</summary>
@@ -165,11 +165,11 @@
         disabled={!sellTokensRule.ok}
         title={disabledHint(sellTokensRule)}
         onclick={() => act("sell_tokens", { count: 1 })}
-      >Sell 1 token</button>
+      >Sell 1 Fuel Depot</button>
       {#if !sellTokensRule.ok && me && me.unplaced_stations > 0}<span class="hint">{sellTokensRule.reason}</span>{/if}
     </div>
     {#if me && me.unplaced_stations >= 1}
-      <p class="label">Place a fuel station:</p>
+      <p class="label">Place a Fuel Depot:</p>
       <div class="row tight">
         <select bind:value={placeNode}>
           <option value="">Pick body</option>
@@ -185,7 +185,7 @@
         >Place</button>
       </div>
       {#if placeTargets.length === 0}
-        <p class="hint">No owned bodies without a station.</p>
+        <p class="hint">No owned bodies without a Fuel Depot.</p>
       {/if}
     {/if}
     {#if myDeeds.length > 0}
@@ -262,9 +262,9 @@
       disabled={!sellTokensRule.ok}
       title={disabledHint(sellTokensRule)}
       onclick={() => act("sell_tokens", { count: 1 })}
-    >Sell 1 token to Syndicate</button>
+    >Sell 1 Fuel Depot to Syndicate</button>
     {#if me && me.unplaced_stations > 0}
-      <span class="hint">Sell unplaced tokens before deeds.</span>
+      <span class="hint">Sell unplaced Fuel Depots before deeds.</span>
     {/if}
   </div>
   {#if myDeeds.length > 0}

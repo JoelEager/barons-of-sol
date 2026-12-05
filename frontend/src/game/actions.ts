@@ -16,9 +16,9 @@ export function canBuyStationTokens(
   stationSupply: number,
 ): Affordance {
   if (!isOnTraderStation(player)) {
-    return { ok: false, reason: "Buy tokens only on a Trader Station" };
+    return { ok: false, reason: "Buy Fuel Depots only on a Trader Station" };
   }
-  if (stationSupply < 1) return { ok: false, reason: "No tokens left in supply" };
+  if (stationSupply < 1) return { ok: false, reason: "No Fuel Depots left in supply" };
   if (player.credits < board.rules.stationPrice) {
     return { ok: false, reason: "Not enough Credits" };
   }
@@ -66,7 +66,7 @@ export function canRefuel(
     return { ok: false, reason: "Fuel tank is full" };
   }
   const price = fusionPelletPrice(player, deeds);
-  if (price === null) return { ok: false, reason: "Fusion pellets are not sold here" };
+  if (price === null) return { ok: false, reason: "Fusion Pellets are not sold here" };
   if (player.credits < price * pellets) return { ok: false, reason: "Not enough Credits" };
   return { ok: true };
 }
@@ -88,16 +88,16 @@ export function canEndTurn(phase: string, myTurn: boolean, hasToken: boolean): A
 
 export function canSellTokens(phase: string, player: PlayerRow): Affordance {
   if (player.unplaced_stations < 1) {
-    return { ok: false, reason: "No unplaced station tokens" };
+    return { ok: false, reason: "No unplaced Fuel Depots" };
   }
   if (phase === "debt") return { ok: true };
   if (phase === "pre_roll" || phase === "post_roll") {
     if (!isOnTraderStation(player)) {
-      return { ok: false, reason: "Sell tokens only on a Trader Station" };
+      return { ok: false, reason: "Sell Fuel Depots only on a Trader Station" };
     }
     return { ok: true };
   }
-  return { ok: false, reason: "Tokens cannot be sold in this phase" };
+  return { ok: false, reason: "Fuel Depots cannot be sold in this phase" };
 }
 
 export function canSellDeed(phase: string, player: PlayerRow): Affordance {
@@ -105,7 +105,7 @@ export function canSellDeed(phase: string, player: PlayerRow): Affordance {
     return { ok: false, reason: "Deeds cannot be sold in this phase" };
   }
   if (phase === "debt" && player.unplaced_stations > 0) {
-    return { ok: false, reason: "Sell unplaced tokens before deeds" };
+    return { ok: false, reason: "Sell unplaced Fuel Depots before deeds" };
   }
   return { ok: true };
 }

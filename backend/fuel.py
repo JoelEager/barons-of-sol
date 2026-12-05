@@ -1,7 +1,7 @@
-"""What a Fusion pellet costs at the space a ship is on.
+"""What a Fusion Pellet costs at the space a ship is on.
 
 Docks sell pellets on their own. A planet or moon sells them only with a
-fuel station on it. Earth sells them at the flat price in the rules.
+Fuel Depot on it. Earth sells them at the flat price in the rules.
 Research labs, Trader Stations, open space, and gravity wells do not.
 
 The owner draws for free. Another player's price is that deed's fuel
@@ -70,10 +70,10 @@ def can_reach(sale, *, credits, fuel, target, max_fuel):
 
 
 def takeover_eligible(deeds, node_id, visitor_id, fuel, board=None):
-    """Low tank on someone else's planet or moon with no fuel station.
+    """Low tank on someone else's planet or moon with no Fuel Depot.
 
     The gray band is `low_fuel_threshold` pellets or fewer, measured after
-    the move. Docks, labs, and a body that already has a station are not
+    the move. Docks, labs, and a body that already has a Fuel Depot are not
     eligible. The owner must sell if the visitor takes the offer; the price
     is the deed price, paid to that owner.
     """

@@ -87,9 +87,9 @@ describe("describeEvent", () => {
       ev({ kind: "takeover", node_id: "Venus", other_id: "bea", amount: 180 }),
       ev({ kind: "buy_offer", node_id: "Jupiter", amount: 250 }),
     ];
-    expect(describeEvent(log[0], labels, log, 0)).toContain("placed a fuel station on Mars");
+    expect(describeEvent(log[0], labels, log, 0)).toContain("placed a Fuel Depot on Mars");
     expect(describeEvent(log[1], labels, log, 1)).toContain("sold Mercury to The Syndicate");
-    expect(describeEvent(log[2], labels, log, 2)).toContain("2 fuel-station tokens");
+    expect(describeEvent(log[2], labels, log, 2)).toContain("2 Fuel Depots");
     expect(describeEvent(log[3], labels, log, 3)).toContain("took Venus from Bea");
     expect(describeEvent(log[4], labels, log, 4)).toContain("may buy Jupiter");
   });
@@ -124,7 +124,7 @@ describe("describeEvent", () => {
       }),
     ];
     expect(describeEvent(log[0], labels, log, 0)).toBe(
-      "Ada rolled 3 + 4; moved to Mars; spent 2 Fusion pellets",
+      "Ada rolled 3 + 4; moved to Mars; spent 2 Fusion Pellets",
     );
     expect(describeEvent(log[1], labels, log, 1)).toBe(
       "Bea drew Solar Flare: Morning star",

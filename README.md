@@ -47,14 +47,14 @@ the result is a new `GameState` (Credits, pellets, position, who owns each
 deed). It applies Earth and Trader Station bonuses, rent, and the offer to
 buy an unowned deed. Doubles stop for a Solar Flare card (`backend/flare.py`,
 `backend/data/solar_flare.json`). A rent the
-player cannot pay is a debt: sell unplaced fuel-station tokens, then sell
+player cannot pay is a debt: sell unplaced Fuel Depots, then sell
 deeds back to The Syndicate from any space, and pay the creditor. If that
 still is not enough, bankruptcy gives whatever is left to the creditor and
 the player is out. A stranded ship is removed; its deeds and Credits go
 back to The Syndicate. The last player left wins.
 
-`backend/fuel.py` prices Fusion pellets. Docks sell them, and so does a
-planet or moon with a fuel station. Earth is a flat price. The owner draws
+`backend/fuel.py` prices Fusion Pellets. Docks sell them, and so does a
+planet or moon with a Fuel Depot. Earth is a flat price. The owner draws
 free; another player is paid the deed's tier; The Syndicate sells the
 lowest tier. A tank of 11 or fewer on someone else's bare planet or moon
 may take that deed instead of paying rent. Before the roll, a ship on a

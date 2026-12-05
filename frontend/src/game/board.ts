@@ -34,7 +34,7 @@ export interface Deed {
   /** Credits owed, indexed by how many deeds in the group the owner holds. */
   rent: number[];
   /**
-   * Credits charged per Fusion pellet, indexed the same way.
+   * Credits charged per Fusion Pellet, indexed the same way.
    * Empty when the deed does not sell pellets (research labs).
    */
   fuel: number[];

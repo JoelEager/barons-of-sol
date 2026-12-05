@@ -33,7 +33,7 @@
             <p class="meta">Eliminated</p>
           {:else}
             <p class="meta">
-              {player.credits} Credits · {player.fuel} pellets · {player.unplaced_stations} unplaced ·
+              {player.credits} Credits · {player.fuel} Fusion Pellets · {player.unplaced_stations} unplaced Fuel Depots ·
               {placed(player.id)} placed
             </p>
             <p class="meta loc">At {nodeLabel(player.node_id)}</p>

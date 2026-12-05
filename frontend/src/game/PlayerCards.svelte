@@ -72,7 +72,7 @@
             <span class="meta">Eliminated</span>
           {:else}
             <span class="meta bos-tabular">
-              {player.credits} Cr · {player.fuel} pellets · {placed(player.id)} stations
+              {player.credits} Cr · {player.fuel} Fusion Pellets · {placed(player.id)} Depots
             </span>
             <span class="meta loc">{nodeLabel(player.node_id)}</span>
           {/if}
@@ -86,7 +86,7 @@
           {#each deedsForPlayer as nodeId (nodeId)}
             <li>
               {nodeLabel(nodeId)}
-              {#if deeds[nodeId]?.has_station}<span class="tag">station</span>{/if}
+              {#if deeds[nodeId]?.has_station}<span class="tag">depot</span>{/if}
             </li>
           {/each}
         </ul>

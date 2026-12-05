@@ -2,12 +2,12 @@
 
 Callers pass the dice. Nothing here reads a clock or a random source, and
 nothing here writes DynamoDB. `new_game` deals the 1986 starting Credits,
-Fusion pellets, and fuel-station tokens. `roll` then either moves, asks
+Fusion Pellets, and Fuel Depots. `roll` then either moves, asks
 for a destination, or stops on a hook this slice does not resolve:
 
 - `solar_flare` — doubles. Draw and resolve a Solar Flare card (multiplier
   rolls and deed picks finish in the same phase family).
-- `debt` — rent the Credits in hand cannot cover. Sell unplaced tokens,
+- `debt` — rent the Credits in hand cannot cover. Sell unplaced Fuel Depots,
   then deeds, back to The Syndicate. Whatever is still owed after that is
   bankruptcy: the creditor takes what remains.
 - `stranded` — on a body, under `min_fuel_to_depart`, and this space cannot
@@ -18,9 +18,9 @@ for a destination, or stops on a hook this slice does not resolve:
   the owner instead of paying rent.
 
 `pre_roll` and `post_roll` are the free-action windows: refuel where pellets
-are sold, buy fuel-station tokens on a Trader Station, place a token on a
+are sold, buy Fuel Depots on a Trader Station, place a Fuel Depot on a
 planet or moon you own, and sell a deed back to The Syndicate from any
-space. Unplaced tokens are sold at a Trader Station, or from anywhere
+space. Unplaced Fuel Depots are sold at a Trader Station, or from anywhere
 while a debt is being settled.
 
 Landing order, which matters when a bonus has to fund the rent or a takeover:
@@ -89,10 +89,10 @@ class Player:
 class DeedState:
     """One deed. `owner_id` None means The Syndicate still holds it.
 
-    `has_station` is a fuel station on that body. The owner placed it, or
+    `has_station` is a Fuel Depot on that body. The owner placed it, or
     it was left behind on a deed The Syndicate holds. Buying from The
     Syndicate adds `station_price` when the flag is set. This slice places
-    stations; it does not take one off.
+    Fuel Depots; it does not take one off.
     """
 
     owner_id: str | None = None
@@ -213,7 +213,7 @@ def new_game(player_ids, *, names=None, board=None, flare_deck=None, ai_players=
     rules = board.rules
     supply = rules.total_stations - rules.start_stations * len(ids)
     if supply < 0:
-        raise TurnError("not enough fuel stations for this table")
+        raise TurnError("not enough Fuel Depots for this table")
     players = tuple(
         Player(
             id=pid,
@@ -268,7 +268,7 @@ def roll(state, dice, *, board=None):
         # A space that can still fill the tank up to the minimum is not a
         # stranding: the player refuels, then rolls.
         if _can_escape_stranding(state, player, board):
-            raise TurnError("refuel before rolling; this space sells Fusion pellets")
+            raise TurnError("refuel before rolling; this space sells Fusion Pellets")
         return _with_log(
             replace(state, phase=STRANDED, pending=StrandedPending(player.id), last_roll=None),
             Event(kind="stranded", player_id=player.id, node_id=player.node_id, amount=player.fuel),
@@ -358,7 +358,7 @@ def decline_buy(state, *, board=None):
 
 
 def refuel(state, pellets, *, board=None):
-    """Buy `pellets` Fusion pellets at the space the ship is on.
+    """Buy `pellets` Fusion Pellets at the space the ship is on.
 
     Legal in `pre_roll` and `post_roll`. The count is exact: a partial fill
     is just a smaller count. The tank cannot pass `max_fuel`.
@@ -371,7 +371,7 @@ def refuel(state, pellets, *, board=None):
         raise TurnError("that fills the tank past full")
     sale = _sale(state, player, board)
     if sale is None:
-        raise TurnError("Fusion pellets are not sold here")
+        raise TurnError("Fusion Pellets are not sold here")
     cost = sale.price * pellets
     if player.credits < cost:
         raise TurnError("not enough Credits")
@@ -391,13 +391,13 @@ def refuel(state, pellets, *, board=None):
 
 
 def buy_stations(state, count=1, *, board=None):
-    """Buy fuel-station tokens from The Syndicate. Only while on a Trader Station."""
+    """Buy Fuel Depots from The Syndicate. Only while on a Trader Station."""
     board = get_board() if board is None else board
     _require_free_action(state)
     count = _require_count(count, "stations")
     player = current_player(state)
     if _node(board, player.node_id).kind != "station":
-        raise TurnError("fuel stations are bought at a Trader Station")
+        raise TurnError("Fuel Depots are bought at a Trader Station")
     if state.station_supply < count:
         raise TurnError("the supply is short")
     cost = board.rules.station_price * count
@@ -416,22 +416,22 @@ def buy_stations(state, count=1, *, board=None):
 
 
 def place_station(state, node_id, *, board=None):
-    """Put one unplaced fuel station on a planet or moon you own.
+    """Put one unplaced Fuel Depot on a planet or moon you own.
 
     The ship does not have to be there. Earth, docks, and labs do not take
-    one. A body keeps a single station.
+    one. A body keeps a single Fuel Depot.
     """
     board = get_board() if board is None else board
     _require_free_action(state)
     player = current_player(state)
     if player.unplaced_stations < 1:
-        raise TurnError("no fuel station to place")
+        raise TurnError("no Fuel Depot to place")
     node = _node(board, node_id)
     held = state.deeds.get(node_id)
     if node.kind != "body" or node.deed is None or held is None or held.owner_id != player.id:
-        raise TurnError("a fuel station goes on a planet or moon you own")
+        raise TurnError("a Fuel Depot goes on a planet or moon you own")
     if held.has_station:
-        raise TurnError("that body already has a fuel station")
+        raise TurnError("that body already has a Fuel Depot")
     deeds = dict(state.deeds)
     deeds[node_id] = DeedState(owner_id=player.id, has_station=True)
     player = replace(player, unplaced_stations=player.unplaced_stations - 1)
@@ -606,10 +606,10 @@ def flare_steal_deed(state, victim_id, node_id, *, board=None):
 
 
 def sell_tokens(state, count=1, *, board=None):
-    """Sell unplaced fuel-station tokens back to The Syndicate for `station_price` each.
+    """Sell unplaced Fuel Depots back to The Syndicate for `station_price` each.
 
     During a debt this is allowed from any space. Otherwise the ship has to
-    be on a Trader Station. The tokens return to the supply.
+    be on a Trader Station. The Fuel Depots return to the supply.
     """
     board = get_board() if board is None else board
     count = _require_count(count, "tokens")
@@ -618,11 +618,11 @@ def sell_tokens(state, count=1, *, board=None):
         pass
     elif state.phase in _FREE_ACTIONS:
         if _node(board, player.node_id).kind != "station":
-            raise TurnError("unplaced fuel stations are sold at a Trader Station")
+            raise TurnError("unplaced Fuel Depots are sold at a Trader Station")
     else:
-        raise TurnError(f"tokens cannot be sold during {state.phase}")
+        raise TurnError(f"Fuel Depots cannot be sold during {state.phase}")
     if count > player.unplaced_stations:
-        raise TurnError("not enough unplaced fuel stations")
+        raise TurnError("not enough unplaced Fuel Depots")
     proceeds = board.rules.station_price * count
     player = replace(
         player,
@@ -640,15 +640,15 @@ def sell_tokens(state, count=1, *, board=None):
 def sell_deed(state, node_id, *, board=None):
     """Sell a deed back to The Syndicate. Allowed from any space.
 
-    A fuel station on the deed stays there and adds `station_price` to the
-    refund. During a debt, unplaced tokens have to be sold first.
+    A Fuel Depot on the deed stays there and adds `station_price` to the
+    refund. During a debt, unplaced Fuel Depots have to be sold first.
     """
     board = get_board() if board is None else board
     if state.phase not in _FREE_ACTIONS and state.phase != DEBT:
         raise TurnError(f"deeds cannot be sold during {state.phase}")
     player = current_player(state)
     if state.phase == DEBT and player.unplaced_stations:
-        raise TurnError("sell unplaced fuel stations before deeds")
+        raise TurnError("sell unplaced Fuel Depots before deeds")
     held = state.deeds.get(node_id)
     if held is None or held.owner_id != player.id:
         raise TurnError("you do not own that deed")
@@ -666,7 +666,7 @@ def sell_deed(state, node_id, *, board=None):
 def declare_bankruptcy(state, *, board=None):
     """Hand everything still held to the creditor and leave the game.
 
-    Placed fuel stations stay on their deeds. Credits, unplaced tokens, and
+    Placed Fuel Depots stay on their deeds. Credits, unplaced Fuel Depots, and
     the deeds themselves go to the creditor. The debt is not paid on top of
     that. Call this when selling to The Syndicate cannot cover the debt, or
     when the player would rather the creditor take the deeds than the Syndicate.
@@ -705,8 +705,8 @@ def declare_bankruptcy(state, *, board=None):
 def resolve_stranded(state, *, board=None):
     """Remove a stranded ship.
 
-    Deeds return to The Syndicate with any fuel station still on them.
-    Unplaced tokens return to the supply. Credits return to The Syndicate,
+    Deeds return to The Syndicate with any Fuel Depot still on them.
+    Unplaced Fuel Depots return to the supply. Credits return to The Syndicate,
     which means they leave play. The player is eliminated.
     """
     del board
@@ -768,8 +768,8 @@ def rent_due(state, node_id, payer_id, board=None):
 def buyback_price(state, node_id, board=None):
     """What The Syndicate pays to take a deed back.
 
-    The deed price, plus `station_price` when a fuel station is still on it.
-    The station stays on the deed.
+    The deed price, plus `station_price` when a Fuel Depot is still on it.
+    The Fuel Depot stays on the deed.
     """
     board = get_board() if board is None else board
     node = _node(board, node_id)
@@ -787,7 +787,7 @@ def buyback_price(state, node_id, board=None):
 def purchase_price(state, node_id, board=None):
     """What The Syndicate charges for an unowned deed.
 
-    A fuel station still on the deed adds `station_price`.
+    A Fuel Depot still on the deed adds `station_price`.
     """
     board = get_board() if board is None else board
     node = _node(board, node_id)

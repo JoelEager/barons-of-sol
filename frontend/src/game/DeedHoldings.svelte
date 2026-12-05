@@ -27,7 +27,7 @@
             {#each group.nodeIds as nodeId}
               <li>
                 {nodeLabel(nodeId)}
-                {#if deeds[nodeId]?.has_station}<span class="tag">station</span>{/if}
+                {#if deeds[nodeId]?.has_station}<span class="tag">Fuel Depot</span>{/if}
               </li>
             {/each}
           </ul>

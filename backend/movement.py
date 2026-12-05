@@ -1,4 +1,4 @@
-"""Where a roll lands, and what it costs in Fusion pellets.
+"""Where a roll lands, and what it costs in Fusion Pellets.
 
 The walk is the 1986 flight rule. On the canonical map every node has one
 successor, except four branches, whose first successor is the exit lane
