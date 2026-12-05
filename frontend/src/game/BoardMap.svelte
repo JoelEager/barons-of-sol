@@ -73,6 +73,7 @@
   let dragStartX = 0;
   let dragStartY = 0;
   let dragViewport: Viewport | null = null;
+  let deferCaptureToDrag = false;
   let pinchStartDistance = 0;
   let pinchStartViewport: Viewport | null = null;
   let hoveredNodeId = $state<string | null>(null);
@@ -207,20 +208,32 @@
     dragStartX = event.clientX;
     dragStartY = event.clientY;
     dragViewport = { ...viewport };
-    (event.currentTarget as Element).setPointerCapture?.(event.pointerId);
+    // Capturing on pointerdown retargets the browser's click to the SVG,
+    // bypassing the destination marker. Preserve its click until it is a drag.
+    deferCaptureToDrag = (event.target as Element).closest(".node.clickable") !== null;
+    if (!deferCaptureToDrag) {
+      (event.currentTarget as Element).setPointerCapture?.(event.pointerId);
+    }
   }
 
   function onPointerMove(event: PointerEvent) {
     if (!dragging || !dragViewport) return;
     const dx = event.clientX - dragStartX;
     const dy = event.clientY - dragStartY;
-    if (exceededDragThreshold(dx, dy)) suppressClick = true;
+    if (exceededDragThreshold(dx, dy)) {
+      suppressClick = true;
+      if (deferCaptureToDrag) {
+        deferCaptureToDrag = false;
+        (event.currentTarget as Element).setPointerCapture?.(event.pointerId);
+      }
+    }
     const box = rect();
     viewport = panViewport(dragViewport, dx, dy, box.width, box.height);
   }
 
   function onPointerUp(event: PointerEvent) {
     dragging = false;
+    deferCaptureToDrag = false;
     dragViewport = null;
     (event.currentTarget as Element).releasePointerCapture?.(event.pointerId);
     if (suppressClick) {
