@@ -20,6 +20,11 @@
   import { aiSeatIds, lobbySeats, setSeatAi } from "./lobby";
   import { shouldPollGame } from "./polling";
   import {
+    createTabAttentionController,
+    maybeRequestNotificationPermission,
+    type TabAttentionController,
+  } from "./tabAttention";
+  import {
     createGame,
     fetchConfig,
     fetchGame,
@@ -48,6 +53,7 @@
   let copyHint = $state("");
   let refreshFailed = $state(false);
   let pollTimer: ReturnType<typeof setInterval> | undefined;
+  let tabAttention = $state<TabAttentionController | undefined>();
   let viewportWidth = $state(
     typeof window !== "undefined" ? window.innerWidth : 1200,
   );
@@ -276,6 +282,7 @@
       refreshFailed = false;
       persistSession();
       syncGameInUrl(gameId);
+      maybeRequestNotificationPermission();
       bumpMapFit();
     } catch (err) {
       error = err instanceof Error ? err.message : "create failed";
@@ -291,6 +298,7 @@
       await refresh();
       persistSession();
       syncGameInUrl(gameId);
+      maybeRequestNotificationPermission();
       bumpMapFit();
     } catch (err) {
       error = err instanceof Error ? err.message : "watch failed";
@@ -310,6 +318,7 @@
       token = joined.token;
       persistSession();
       syncGameInUrl(gameId);
+      maybeRequestNotificationPermission();
       await refresh();
       bumpMapFit();
     } catch (err) {
@@ -388,7 +397,21 @@
     }
   });
 
+  $effect(() => {
+    tabAttention?.update({
+      inGame: Boolean(snapshot),
+      spectating: Boolean(snapshot) && (isSpectator(playerId) || !token),
+      myTurn,
+      hasToken: Boolean(token),
+      gameOver: snapshot?.state.phase === "game_over",
+      currentPlayerName: snapshot
+        ? playerDisplayName(snapshot.state.currentPlayerId, snapshot.state.players, nameMap)
+        : "",
+    });
+  });
+
   onMount(() => {
+    tabAttention = createTabAttentionController(document);
     restoreSession();
     readQuery();
     void fetchConfig().then((cfg) => {
@@ -410,7 +433,10 @@
     return () => document.body.classList.remove("game-active");
   });
 
-  onDestroy(stopPoll);
+  onDestroy(() => {
+    stopPoll();
+    tabAttention?.destroy();
+  });
 </script>
 
 <main class:game-active={Boolean(snapshot)}>
