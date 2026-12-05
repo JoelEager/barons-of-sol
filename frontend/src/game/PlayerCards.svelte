@@ -72,7 +72,7 @@
             <span class="meta">Eliminated</span>
           {:else}
             <span class="meta bos-tabular">
-              {player.credits} Cr · {player.fuel} Fusion Pellets · {placed(player.id)} Depots
+              {player.credits} Cr · {player.fuel} Pellets · {placed(player.id)} Depots
             </span>
             <span class="meta loc">{nodeLabel(player.node_id)}</span>
           {/if}
@@ -166,19 +166,19 @@
   }
   .name {
     font-weight: 600;
-    font-size: 0.82rem;
+    font-size: 1rem;
     display: flex;
     flex-wrap: wrap;
     gap: 0.25rem;
     align-items: center;
   }
   .meta {
-    font-size: 0.72rem;
+    font-size: 0.86rem;
     color: var(--bos-text-muted);
-    line-height: 1.3;
+    line-height: 1.35;
   }
   .loc {
-    font-size: 0.7rem;
+    font-size: 0.82rem;
     color: var(--bos-text-dim);
   }
   .chevron {

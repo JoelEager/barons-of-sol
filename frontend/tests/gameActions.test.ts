@@ -2,6 +2,7 @@
 import { flushSync, mount, unmount } from "svelte";
 import { afterEach, describe, expect, it } from "vitest";
 import ActionPanel from "../src/game/ActionPanel.svelte";
+import PlayerCards from "../src/game/PlayerCards.svelte";
 import type { PublicState } from "../src/game/api";
 import {
   canBuyDeed,
@@ -93,6 +94,31 @@ function actionButton(label: string): HTMLButtonElement | undefined {
   return [...document.querySelectorAll("button")]
     .find((button) => button.textContent?.startsWith(label));
 }
+
+describe("player cards", () => {
+  it("uses the short fuel label and readable card text", () => {
+    rendered = mount(PlayerCards, {
+      target: document.body,
+      props: {
+        gameState: {
+          phase: "pre_roll",
+          currentPlayerId: "ada",
+          players: [player({ credits: 1825, fuel: 14, node_id: "Mars" })],
+          deeds,
+        },
+        viewerId: "ada",
+        deeds,
+      },
+    });
+    flushSync();
+    const meta = document.querySelector(".meta")!;
+    expect(meta.textContent).toContain("14 Pellets");
+    expect(meta.textContent).not.toContain("Fusion");
+    expect(Number.parseFloat(getComputedStyle(meta).fontSize)).toBeGreaterThan(12);
+    expect(Number.parseFloat(getComputedStyle(document.querySelector(".name")!).fontSize))
+      .toBeGreaterThan(14);
+  });
+});
 
 describe("game action affordances", () => {
   it("buy tokens only on Trader Station with supply and credits", () => {
