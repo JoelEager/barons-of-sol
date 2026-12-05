@@ -37,7 +37,7 @@ export function reserveShipOrigins(
   current: Record<string, ShipPose>,
   players: { id: string; node_id: string; eliminated?: boolean }[],
   known: Record<string, string>,
-  reducedMotion: boolean,
+  settleImmediately: boolean,
 ): { poses: Record<string, ShipPose>; moves: PositionChange[] } {
   const poses = { ...current };
   const moves: PositionChange[] = [];
@@ -50,7 +50,7 @@ export function reserveShipOrigins(
       continue;
     }
     if (previous === player.node_id) continue;
-    if (reducedMotion) {
+    if (settleImmediately) {
       known[player.id] = player.node_id;
       poses[player.id] = { nodeId: player.node_id, hopping: false };
       continue;
@@ -101,6 +101,21 @@ export function hopPath(
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/** Like sleep, but only counts time while isPaused() is false. */
+export async function sleepWhileVisible(ms: number, isPaused: () => boolean): Promise<void> {
+  let remaining = ms;
+  while (remaining > 0) {
+    while (isPaused()) {
+      await sleep(32);
+    }
+    const slice = Math.min(remaining, 32);
+    await sleep(slice);
+    if (!isPaused()) {
+      remaining -= slice;
+    }
+  }
 }
 
 /** Hash player id to a stable bob phase delay in seconds. */

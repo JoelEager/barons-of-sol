@@ -77,23 +77,29 @@ describe("ship animation", () => {
 });
 
 describe("gas giant labels", () => {
-  it("uses one font size and follows the location-label zoom threshold", () => {
+  it("uses one font size and follows the screen-pixel label threshold", () => {
     const { svg } = renderMap();
+    vi.spyOn(svg, "getBoundingClientRect").mockReturnValue({ width: 800, height: 600 } as DOMRect);
+    (rendered as unknown as { resetView: () => void }).resetView();
+    flushSync();
+
     const labels = Array.from(document.querySelectorAll(".giants .body-name"));
     expect(labels).toHaveLength(4);
     expect(labels.every((label) => !label.hasAttribute("font-size"))).toBe(true);
     expect(labels.every((label) => !label.hasAttribute("stroke-width"))).toBe(true);
-    expect(labels.every((label) => label.classList.contains("visible"))).toBe(true);
     expect(document.querySelector(".sol circle")?.getAttribute("fill")).toBe("#ffd43b");
     expect(document.querySelector(".sol .body-name")?.textContent).toBe("Sol");
 
-    vi.spyOn(svg, "getBoundingClientRect").mockReturnValue({ width: 800, height: 600 } as DOMRect);
     (rendered as unknown as { zoomOut: () => void }).zoomOut();
     flushSync();
     expect(labels.every((label) => !label.classList.contains("visible"))).toBe(true);
 
-    (rendered as unknown as { zoomIn: () => void }).zoomIn();
-    flushSync();
+    const zoomIn = (rendered as unknown as { zoomIn: () => void }).zoomIn;
+    for (let i = 0; i < 12; i++) {
+      zoomIn();
+      flushSync();
+      if (labels.every((label) => label.classList.contains("visible"))) break;
+    }
     expect(labels.every((label) => label.classList.contains("visible"))).toBe(true);
   });
 });

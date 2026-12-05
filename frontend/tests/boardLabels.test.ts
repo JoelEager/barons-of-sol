@@ -1,23 +1,35 @@
 import { describe, expect, it } from "vitest";
-import { shouldShowNodeLabel, showsMapLabel } from "../src/game/boardLabels";
+import {
+  MAP_LABEL_FONT_SVG,
+  MIN_MAP_LABEL_SCREEN_PX,
+  mapLabelScreenPx,
+  shouldShowNodeLabel,
+  showsMapLabel,
+} from "../src/game/boardLabels";
 import { parseViewBox } from "../src/game/boardViewport";
 
 describe("boardLabels", () => {
   const base = parseViewBox("0 0 2000 1500");
+  const mapWidthPx = 800;
 
-  it("hides labels when zoomed far out", () => {
-    const wide = { ...base, width: base.width * 2 };
-    expect(shouldShowNodeLabel(wide, base)).toBe(false);
+  it("hides labels when they would render below the screen minimum", () => {
+    const zoomedOut = { ...base, width: 700 };
+    expect(mapLabelScreenPx(zoomedOut, mapWidthPx)).toBeLessThan(MIN_MAP_LABEL_SCREEN_PX);
+    expect(shouldShowNodeLabel(zoomedOut, mapWidthPx)).toBe(false);
   });
 
-  it("shows labels just inside the adjusted font-size threshold", () => {
-    const wide = { ...base, width: base.width * 1.1 };
-    expect(shouldShowNodeLabel(wide, base)).toBe(true);
+  it("shows labels when they meet the screen minimum", () => {
+    const zoomedIn = { ...base, width: 550 };
+    expect(mapLabelScreenPx(zoomedIn, mapWidthPx)).toBeGreaterThanOrEqual(MIN_MAP_LABEL_SCREEN_PX);
+    expect(shouldShowNodeLabel(zoomedIn, mapWidthPx)).toBe(true);
   });
 
-  it("hides labels just beyond the adjusted font-size threshold", () => {
-    const wider = { ...base, width: base.width * 1.2 };
-    expect(shouldShowNodeLabel(wider, base)).toBe(false);
+  it("uses the same threshold at different map widths once zoom matches screen size", () => {
+    const viewport = { ...base, width: 600 };
+    expect(mapLabelScreenPx(viewport, 400)).toBe(MAP_LABEL_FONT_SVG * (400 / 600));
+    expect(mapLabelScreenPx(viewport, 1200)).toBe(MAP_LABEL_FONT_SVG * (1200 / 600));
+    expect(shouldShowNodeLabel(viewport, 400)).toBe(false);
+    expect(shouldShowNodeLabel(viewport, 1200)).toBe(true);
   });
 
   it("leaves space lanes and gravity wells unlabeled", () => {
@@ -29,8 +41,8 @@ describe("boardLabels", () => {
   });
 
   it("shows labels for landable or occupied nodes", () => {
-    const wide = { ...base, width: base.width * 1.2 };
-    expect(shouldShowNodeLabel(wide, base, { landable: true })).toBe(true);
-    expect(shouldShowNodeLabel(wide, base, { hasShips: true })).toBe(true);
+    const zoomedOut = { ...base, width: 1200 };
+    expect(shouldShowNodeLabel(zoomedOut, mapWidthPx, { landable: true })).toBe(true);
+    expect(shouldShowNodeLabel(zoomedOut, mapWidthPx, { hasShips: true })).toBe(true);
   });
 });

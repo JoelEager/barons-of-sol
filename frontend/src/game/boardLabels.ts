@@ -6,12 +6,21 @@ export function showsMapLabel(kind: NodeKind): boolean {
   return kind !== "space" && kind !== "well_orbit" && kind !== "well_pull";
 }
 
-/** Show node labels when zoomed in past this ratio (viewport narrower than baseline × ratio). */
-export const LABEL_ZOOM_RATIO = 1.15;
+/** SVG user units for `.label` in BoardMap — keep in sync with the stylesheet. */
+export const MAP_LABEL_FONT_SVG = 7.5;
+
+/** Minimum on-screen label size (CSS px) before zoom-based labels appear. */
+export const MIN_MAP_LABEL_SCREEN_PX = 10;
+
+/** Rendered label height in CSS pixels for the current viewBox and map width. */
+export function mapLabelScreenPx(viewport: Viewport, mapWidthPx: number): number {
+  if (mapWidthPx <= 0 || viewport.width <= 0) return 0;
+  return MAP_LABEL_FONT_SVG * (mapWidthPx / viewport.width);
+}
 
 export function shouldShowNodeLabel(
   viewport: Viewport,
-  baseViewport: Viewport,
+  mapWidthPx: number,
   options: {
     landable?: boolean;
     hasShips?: boolean;
@@ -19,6 +28,5 @@ export function shouldShowNodeLabel(
   } = {},
 ): boolean {
   if (options.landable || options.hasShips || options.hovered) return true;
-  if (baseViewport.width <= 0) return false;
-  return viewport.width < baseViewport.width * LABEL_ZOOM_RATIO;
+  return mapLabelScreenPx(viewport, mapWidthPx) >= MIN_MAP_LABEL_SCREEN_PX;
 }

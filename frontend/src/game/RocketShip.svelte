@@ -10,7 +10,6 @@
     current: boolean;
     hopping: boolean;
     motionPaused: boolean;
-    reducedMotion: boolean;
   }
 
   let {
@@ -21,11 +20,10 @@
     current,
     hopping,
     motionPaused,
-    reducedMotion,
   }: Props = $props();
 
   const delay = $derived(bobDelayForPlayer(playerId));
-  const bobOn = $derived(!hopping && !motionPaused && !reducedMotion);
+  const bobOn = $derived(!hopping && !motionPaused);
   const fill = $derived(playerShipColor(playerId));
 
   const rocketPath =
@@ -52,7 +50,7 @@
     class:hopping
     style={`--bob-delay: ${delay}s`}
   >
-    {#if current}
+    {#if current && !motionPaused}
       <g class="lightspeed" pointer-events="none">
         {#each streaks as streak}
           <path
@@ -62,16 +60,14 @@
             stroke-dasharray={`${streak.dash} ${streak.gap}`}
             opacity={streak.opacity}
           >
-            {#if !reducedMotion}
-              <animate
-                attributeName="stroke-dashoffset"
-                from="0"
-                to={String(-(streak.dash + streak.gap))}
-                dur={streak.dur}
-                begin={streak.delay}
-                repeatCount="indefinite"
-              />
-            {/if}
+            <animate
+              attributeName="stroke-dashoffset"
+              from="0"
+              to={String(-(streak.dash + streak.gap))}
+              dur={streak.dur}
+              begin={streak.delay}
+              repeatCount="indefinite"
+            />
           </path>
         {/each}
       </g>
@@ -127,10 +123,5 @@
     stroke: #f8f9fa;
     stroke-linecap: round;
     fill: none;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .rocket-inner.bob {
-      animation: none;
-    }
   }
 </style>

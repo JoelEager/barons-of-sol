@@ -33,6 +33,7 @@
     hopPath,
     HOP_MS,
     reserveShipOrigins,
+    sleepWhileVisible,
     type ShipPose,
   } from "./shipMotion";
   import { viewportFitInArea, type MapInsets } from "./gameLayout";
@@ -71,6 +72,7 @@
   const choiceSet = $derived(new Set(landingChoices));
 
   let viewport = $state<Viewport>({ ...baseViewport });
+  let mapWidthPx = $state(0);
   let svgEl: SVGSVGElement | undefined = $state();
   let suppressClick = $state(false);
   let dragging = $state(false);
@@ -85,11 +87,10 @@
   let shipPoses = $state<Record<string, ShipPose>>({});
   let knownNodes: Record<string, string> = {};
   let animating = false;
-  let reducedMotion = $state(false);
   let motionPaused = $state(false);
 
   const viewBox = $derived(viewBoxString(viewport));
-  const showGiantNames = $derived(shouldShowNodeLabel(viewport, baseViewport));
+  const showGiantNames = $derived(shouldShowNodeLabel(viewport, mapWidthPx));
 
   interface DrawnShip {
     id: string;
@@ -153,8 +154,7 @@
     const path = hopPath(from, to, flownPath(playerId, from, to));
     shipPoses = { ...shipPoses, [playerId]: { nodeId: from, hopping: true } };
     for (let i = 1; i < path.length; i++) {
-      await new Promise((resolve) => setTimeout(resolve, HOP_MS));
-      if (reducedMotion) break;
+      await sleepWhileVisible(HOP_MS, () => motionPaused);
       shipPoses = { ...shipPoses, [playerId]: { nodeId: path[i], hopping: true } };
     }
     shipPoses = { ...shipPoses, [playerId]: { nodeId: to, hopping: false } };
@@ -170,10 +170,10 @@
         shipPoses,
         list,
         knownNodes,
-        reducedMotion || animating,
+        animating,
       );
       shipPoses = poses;
-      if (moves.length === 0 || reducedMotion || animating) {
+      if (moves.length === 0 || animating) {
         if (moves.length > 0) snapToPlayers();
         return;
       }
@@ -190,7 +190,7 @@
           shipPoses,
           list,
           knownNodes,
-          reducedMotion,
+          false,
         );
         shipPoses = settled;
         if (follow.length > 0) snapToPlayers();
@@ -312,11 +312,17 @@
   function zoomBy(factor: number) {
     const box = rect();
     viewport = zoomViewportAt(viewport, factor, box.width / 2, box.height / 2, box.width, box.height);
+    syncMapWidth();
+  }
+
+  function syncMapWidth() {
+    mapWidthPx = rect().width;
   }
 
   function fitToVisibleArea() {
     const box = rect();
     viewport = viewportFitInArea(baseViewport, { width: box.width, height: box.height }, overlayInsets);
+    syncMapWidth();
   }
 
   export function zoomIn() {
@@ -333,21 +339,12 @@
 
   onMount(() => {
     snapToPlayers();
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    reducedMotion = mq.matches;
-    const onMq = () => {
-      reducedMotion = mq.matches;
-    };
-    mq.addEventListener("change", onMq);
     const onVis = () => {
       motionPaused = document.hidden;
     };
     document.addEventListener("visibilitychange", onVis);
     onVis();
-    return () => {
-      mq.removeEventListener("change", onMq);
-      document.removeEventListener("visibilitychange", onVis);
-    };
+    return () => document.removeEventListener("visibilitychange", onVis);
   });
 
   onDestroy(() => {
@@ -434,7 +431,7 @@
         {@const shipsHere = drawnShips.filter((s) => s.pose.nodeId === node.id).length}
         {@const r = nodeRadius(node)}
         {@const ownerStroke = ownerId && node.deed ? playerShipColor(ownerId) : null}
-        {@const showLabel = showsMapLabel(node.kind) && shouldShowNodeLabel(viewport, baseViewport, {
+        {@const showLabel = showsMapLabel(node.kind) && shouldShowNodeLabel(viewport, mapWidthPx, {
           landable,
           hasShips: shipsHere > 0,
           hovered: hoveredNodeId === node.id,
@@ -532,7 +529,6 @@
             current={ship.id === currentPlayerId}
             hopping={ship.pose.hopping}
             {motionPaused}
-            {reducedMotion}
           />
         {/if}
       {/each}
@@ -629,7 +625,8 @@
     pointer-events: none;
     text-align: center;
   }
-  .board.motion-paused :global(.rocket-inner.bob) {
-    animation-play-state: paused;
+  .board.motion-paused :global(*) {
+    animation-play-state: paused !important;
+    transition: none !important;
   }
 </style>

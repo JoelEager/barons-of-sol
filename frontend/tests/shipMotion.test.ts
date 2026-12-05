@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   HOP_MS,
   bobDelayForPlayer,
@@ -6,6 +6,7 @@ import {
   hopPath,
   reserveShipOrigins,
   shouldSnapMoves,
+  sleepWhileVisible,
 } from "../src/game/shipMotion";
 function player(id: string, node_id: string) {
   return {
@@ -66,12 +67,27 @@ describe("shipMotion", () => {
       .toEqual({ nodeId: "Earth", hopping: true });
   });
 
-  it("settles immediately for reduced motion", () => {
+  it("settles immediately when asked to skip animation", () => {
     const known = { ada: "Earth" };
     const reserved = reserveShipOrigins({}, [player("ada", "Station_1")], known, true);
     expect(reserved.poses.ada).toEqual({ nodeId: "Station_1", hopping: false });
     expect(reserved.moves).toEqual([]);
     expect(known.ada).toBe("Station_1");
+  });
+
+  it("waits out hidden time during sleepWhileVisible", async () => {
+    vi.useFakeTimers();
+    try {
+      let hidden = true;
+      const done = sleepWhileVisible(100, () => hidden);
+      const promise = done.then(() => "done");
+      await vi.advanceTimersByTimeAsync(50);
+      hidden = false;
+      await vi.runAllTimersAsync();
+      await expect(promise).resolves.toBe("done");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("staggers bob delay per player id", () => {
