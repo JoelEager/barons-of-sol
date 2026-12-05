@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { board } from "../src/game/board";
 import {
-  LOCATION_ICON_SCALE,
   LOCATION_KINDS,
+  MOON_BODY_DISK_RADIUS,
   bodyDiskRadius,
   locationIconPath,
   nodeImportanceRadius,
@@ -41,14 +41,25 @@ describe("nodeMarkers", () => {
     }
   });
 
-  it("swaps the Earth and Moon disk sizes", () => {
+  it("emphasizes Earth, Venus, and Mars and shrinks their moons equally", () => {
     const earth = board.nodes.find((node) => node.id === "Earth");
-    const moon = board.nodes.find((node) => node.id === "Earth_Moon");
-    expect(earth && moon).toBeTruthy();
-    if (!earth || !moon) return;
-    expect(bodyDiskRadius(earth)).toBe(14);
-    expect(bodyDiskRadius(moon)).toBe(8 * LOCATION_ICON_SCALE);
-    expect(bodyDiskRadius(earth)).toBeGreaterThan(bodyDiskRadius(moon));
+    const venus = board.nodes.find((node) => node.id === "Venus");
+    const mars = board.nodes.find((node) => node.id === "Mars");
+    const earthMoon = board.nodes.find((node) => node.id === "Earth_Moon");
+    const phobos = board.nodes.find((node) => node.id === "Mars_Phobos");
+    const deimos = board.nodes.find((node) => node.id === "Mars_Deimos");
+    const charon = board.nodes.find((node) => node.id === "Pluto_Charon");
+    expect(earth && venus && mars && earthMoon && phobos && deimos && charon).toBeTruthy();
+    if (!earth || !venus || !mars || !earthMoon || !phobos || !deimos || !charon) return;
+
+    expect(bodyDiskRadius(earth)).toBe(bodyDiskRadius(venus));
+    expect(bodyDiskRadius(earth)).toBe(bodyDiskRadius(mars));
+    expect(bodyDiskRadius(earth)).toBeGreaterThan(bodyDiskRadius(earthMoon));
+
+    expect(bodyDiskRadius(earthMoon)).toBe(MOON_BODY_DISK_RADIUS);
+    expect(bodyDiskRadius(phobos)).toBe(MOON_BODY_DISK_RADIUS);
+    expect(bodyDiskRadius(deimos)).toBe(MOON_BODY_DISK_RADIUS);
+    expect(bodyDiskRadius(charon)).toBe(MOON_BODY_DISK_RADIUS);
   });
 
   it("scales deed and start nodes larger than space hops", () => {

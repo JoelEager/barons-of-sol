@@ -21,23 +21,46 @@ export function nodeImportanceRadius(node: BoardNode): number {
   if (node.deed) return 14;
   if (node.kind === "body") return 12;
   if (node.kind === "dock" || node.kind === "lab") return 11;
-  if (node.kind === "well_orbit" || node.kind === "well_pull") return 9;
-  if (node.kind === "space") return 8;
+  if (node.kind === "well_orbit" || node.kind === "well_pull") return 8;
+  if (node.kind === "space") return 7;
   return 9;
-}
-
-/**
- * Drawn disk radius. Earth is painted as the deed-body disk the Moon would
- * get, and the Moon is painted at the size of Earth's old start icon.
- */
-export function bodyDiskRadius(node: BoardNode): number {
-  if (node.id === "Earth") return 14;
-  if (node.id === "Earth_Moon") return 8 * LOCATION_ICON_SCALE;
-  return nodeImportanceRadius(node);
 }
 
 /** Icon scale factor on the map (paths are authored at ~14px). */
 export const LOCATION_ICON_SCALE = 1.35;
+
+/** Deed moons render smaller than their parent planets. */
+export const MOON_BODY_DISK_RADIUS = 8 * LOCATION_ICON_SCALE;
+
+const INNER_PLANET_DISK_RADIUS = 17;
+
+const MOON_BODY_IDS = new Set([
+  "Earth_Moon",
+  "Mars_Phobos",
+  "Mars_Deimos",
+  "Pluto_Charon",
+]);
+
+/**
+ * Drawn disk radius. Earth, Venus, and Mars are emphasized; moons share one size.
+ */
+export function bodyDiskRadius(node: BoardNode): number {
+  if (node.id === "Earth" || node.id === "Venus" || node.id === "Mars") {
+    return INNER_PLANET_DISK_RADIUS;
+  }
+  if (MOON_BODY_IDS.has(node.id)) return MOON_BODY_DISK_RADIUS;
+  return nodeImportanceRadius(node);
+}
+
+/** Space lanes and gravity wells are smaller so route markers do not dominate the map. */
+export const LANE_WELL_ICON_SCALE = 1;
+
+export function locationIconScale(kind: NodeKind): number {
+  if (kind === "space" || kind === "well_orbit" || kind === "well_pull") {
+    return LANE_WELL_ICON_SCALE;
+  }
+  return LOCATION_ICON_SCALE;
+}
 
 /** Circle that rings an owned location, outside the icon, in node-local units. */
 export function ownerRingRadius(node: BoardNode): number {
@@ -68,6 +91,10 @@ export function markerTop(node: BoardNode): number {
       return -5 * scale;
     case "body":
       return -8 * scale;
+    case "space":
+    case "well_orbit":
+    case "well_pull":
+      return -7.4 * locationIconScale(node.kind);
     default:
       return -7.4 * scale;
   }

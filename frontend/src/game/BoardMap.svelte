@@ -20,10 +20,10 @@
   import { shouldShowNodeLabel, showsMapLabel } from "./boardLabels";
   import { gasGiantMarkers, SOL_MARKER } from "./gasGiants";
   import {
-    LOCATION_ICON_SCALE,
     bodyDiskRadius,
     locationIconFill,
     locationIconPath,
+    locationIconScale,
     markerTop,
     ownerRingRadius,
     usesDeedMarker,
@@ -475,7 +475,7 @@
             {@const icon = locationIconPath(node.kind, node)}
             <g
               class:pointer={canPickLanding && landable}
-              transform={`scale(${LOCATION_ICON_SCALE})`}
+              transform={`scale(${locationIconScale(node.kind)})`}
               onclick={() => handleNodeClick(node.id)}
             >
               {#if icon}
