@@ -78,7 +78,7 @@ cd frontend && npm test && npm run check
 One command starts the in-memory API (`TABLE_NAME=:memory:`) and the Vite dev
 server (API proxied on port 5173). Open
 [the game](http://127.0.0.1:5173/src/game/index.html) in multiple tabs; host a
-2–4 player table, copy the join link per seat, and play with phase-aware
+2–4 player table, share one join link (opens the lobby on **Spectate** by default; pick a seat to play), with phase-aware
 controls. The event log shows rolls, rent, Solar Flare draws, and eliminations.
 Enable **Dev dice override** in the lobby only when running locally—production
 builds never expose it.

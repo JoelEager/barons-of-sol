@@ -1,6 +1,7 @@
 <script lang="ts">
   import { shieldMapGestures } from "./panelGesture";
   import type { PlayerRow } from "./api";
+  import { isSpectator } from "./spectator";
 
   interface Props {
     gameId: string;
@@ -78,7 +79,13 @@
       </div>
       {#if copyHint}<p class="hint">{copyHint}</p>{/if}
       {#if !token}
-        <p class="warn">Join as {playerId} to take actions for this seat.</p>
+        <p class="warn">
+          {#if isSpectator(playerId)}
+            Spectating — quit and pick a seat to play.
+          {:else}
+            Join as {playerId} to take actions for this seat.
+          {/if}
+        </p>
       {/if}
       {#if devDiceAvailable}
         <div class="dev">

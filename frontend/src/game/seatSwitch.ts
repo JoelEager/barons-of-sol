@@ -27,10 +27,12 @@ export async function activateSeat(
   return joined.token;
 }
 
-export function syncSeatInUrl(seat: string, href = ""): string {
+/** Keep the game id in the URL; join links never include a seat param. */
+export function syncGameInUrl(gameId: string, href = ""): string {
   const base = href || (typeof window !== "undefined" ? window.location.href : "http://local/");
   const url = new URL(base);
-  url.searchParams.set("seat", seat);
+  if (gameId) url.searchParams.set("game", gameId);
+  url.searchParams.delete("seat");
   if (typeof window !== "undefined") {
     window.history.replaceState({}, "", url);
   }

@@ -15,7 +15,8 @@
   } from "./gameLayout";
   import { playerDisplayName } from "./playerNames";
   import { clearSession, loadSession, saveSession } from "./session";
-  import { activateSeat, clearGameFromUrl, saveHostSeatTokens, syncSeatInUrl } from "./seatSwitch";
+  import { activateSeat, clearGameFromUrl, saveHostSeatTokens, syncGameInUrl } from "./seatSwitch";
+  import { isSpectator, SPECTATOR_ID } from "./spectator";
   import { aiSeatIds, lobbySeats, setSeatAi } from "./lobby";
   import { shouldPollGame } from "./polling";
   import {
@@ -33,7 +34,7 @@
   const ALL_SEATS = ["ada", "bea", "cy", "dee"] as const;
 
   let gameId = $state("");
-  let playerId = $state("ada");
+  let playerId = $state(SPECTATOR_ID);
   let token = $state("");
   let snapshot = $state<GameSnapshot | null>(null);
   let error = $state("");
@@ -73,7 +74,7 @@
     if (!gameId || typeof window === "undefined") return "";
     const url = new URL(window.location.href);
     url.searchParams.set("game", gameId);
-    url.searchParams.set("seat", playerId);
+    url.searchParams.delete("seat");
     return url.toString();
   });
 
@@ -106,7 +107,7 @@
     } catch {
       diceOverride = false;
     }
-    if (gameId && playerId) {
+    if (gameId && playerId && !isSpectator(playerId)) {
       token = loadSession(localStorage, gameId, playerId)?.token ?? "";
     }
   }
@@ -116,14 +117,29 @@
     const params = new URLSearchParams(window.location.search);
     const gid = params.get("game");
     const seat = params.get("seat");
-    if (gid) gameId = gid;
-    if (seat) playerId = seat;
+    if (!gid) return;
+    gameId = gid;
+    if (seat) {
+      playerId = seat;
+      token = loadSession(localStorage, gid, seat)?.token ?? "";
+      return;
+    }
+    const seatedToken = !isSpectator(playerId)
+      ? loadSession(localStorage, gid, playerId)?.token ?? ""
+      : "";
+    if (seatedToken) {
+      token = seatedToken;
+      return;
+    }
+    playerId = SPECTATOR_ID;
+    token = "";
   }
 
   function persistSession() {
     try {
-      saveSession(localStorage, { gameId, playerId, token });
       localStorage.setItem(LAST_SEAT_KEY, JSON.stringify({ gameId, playerId }));
+      if (isSpectator(playerId) || !token) return;
+      saveSession(localStorage, { gameId, playerId, token });
     } catch {
       // The in-memory credentials still work when browser storage is blocked.
     }
@@ -132,9 +148,12 @@
   function changeSeat(seat: string) {
     if (seat === playerId) return;
     playerId = seat;
-    token = gameId ? loadSession(localStorage, gameId, seat)?.token ?? "" : "";
+    token =
+      gameId && !isSpectator(seat)
+        ? loadSession(localStorage, gameId, seat)?.token ?? ""
+        : "";
     error = "";
-    syncSeatInUrl(seat);
+    if (gameId) syncGameInUrl(gameId);
   }
 
   async function switchLocalSeat(seat: string) {
@@ -145,7 +164,7 @@
       playerId = seat;
       token = await activateSeat(localStorage, gameId, seat, joinGame);
       persistSession();
-      syncSeatInUrl(seat);
+      syncGameInUrl(gameId);
     } catch (err) {
       token = loadSession(localStorage, gameId, seat)?.token ?? "";
       error = err instanceof Error ? err.message : "seat switch failed";
@@ -176,10 +195,13 @@
       // A seat switch or quit while pending must not restore stale state.
       if (gameId !== requestedGame || playerId !== requestedSeat) return;
       snapshot = next;
-      if (snapshot.state.players.find((player) => player.id === playerId)?.is_ai) {
+      if (
+        !isSpectator(playerId) &&
+        snapshot.state.players.find((player) => player.id === playerId)?.is_ai
+      ) {
         playerId = snapshot.state.players.find((player) => !player.is_ai)?.id ?? playerId;
         token = "";
-        syncSeatInUrl(playerId);
+        syncGameInUrl(gameId);
       }
       error = "";
       refreshFailed = false;
@@ -253,7 +275,7 @@
       snapshot = created;
       refreshFailed = false;
       persistSession();
-      syncSeatInUrl(playerId);
+      syncGameInUrl(gameId);
       bumpMapFit();
     } catch (err) {
       error = err instanceof Error ? err.message : "create failed";
@@ -262,14 +284,32 @@
     }
   }
 
+  async function watchGame() {
+    busy = true;
+    error = "";
+    try {
+      await refresh();
+      persistSession();
+      syncGameInUrl(gameId);
+      bumpMapFit();
+    } catch (err) {
+      error = err instanceof Error ? err.message : "watch failed";
+    } finally {
+      busy = false;
+    }
+  }
+
   async function resumeGame() {
+    if (isSpectator(playerId)) {
+      return watchGame();
+    }
     busy = true;
     error = "";
     try {
       const joined = await joinGame(gameId, playerId);
       token = joined.token;
       persistSession();
-      syncSeatInUrl(playerId);
+      syncGameInUrl(gameId);
       await refresh();
       bumpMapFit();
     } catch (err) {
@@ -282,7 +322,9 @@
   async function act(action: string, args?: Record<string, unknown>) {
     if (!snapshot) return;
     if (!token) {
-      error = `Join as ${playerId} before taking actions.`;
+      error = isSpectator(playerId)
+        ? "Choose a player seat in the lobby to take actions."
+        : `Join as ${playerId} before taking actions.`;
       return;
     }
     busy = true;
@@ -302,7 +344,8 @@
   }
 
   const myTurn = $derived(
-    snapshot?.state.currentPlayerId === playerId &&
+    !isSpectator(playerId) &&
+      snapshot?.state.currentPlayerId === playerId &&
       !busy &&
       snapshot?.state.phase !== "game_over",
   );
@@ -423,12 +466,15 @@
             value={playerId}
             onchange={(event) => changeSeat(event.currentTarget.value)}
           >
-            {#each ALL_SEATS as seat}
-              <option value={seat}>{seat}</option>
+            <option value={SPECTATOR_ID}>Spectate</option>
+            {#each lobbySeats(ALL_SEATS, []) as seat (seat.id)}
+              <option value={seat.id}>{seat.name}</option>
             {/each}
           </select>
         </label>
-        <button type="button" disabled={busy || !gameId} onclick={resumeGame}>Join / resume</button>
+        <button type="button" disabled={busy || !gameId} onclick={resumeGame}>
+          {isSpectator(playerId) ? "Watch" : "Join / resume"}
+        </button>
       </div>
       {#if error}<p class="error">{error}</p>{/if}
     </section>
