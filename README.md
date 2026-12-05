@@ -1,4 +1,6 @@
-# Barons of Sol
+<p align="center">
+  <img src="docs/banner.png" width="1280" alt="Barons of Sol" />
+</p>
 **Become a space-age land baron charging rent across the solar system.** A turn-based, 
 Monopoly-style real estate game. [Click here to play](https://sol.joeleager.me).
 
