@@ -553,6 +553,11 @@
       </div>
     </section>
     {#if error}<p class="error lobby-error">{error}</p>{/if}
+    <p class="disclaimer">
+      A fan project inspired by
+      <a href="https://en.wikipedia.org/wiki/Solarquest" target="_blank" rel="noopener">SolarQuest</a>
+      (1986). Not affiliated with or endorsed by the rights holders.
+    </p>
   {:else}
     <div class="game-stage" class:mobile={isMobile}>
       {#if !isMobile}
@@ -905,6 +910,20 @@
   }
   .lobby-error {
     margin-top: 0.5rem;
+  }
+  .disclaimer {
+    margin: 0.75rem 0 0;
+    color: var(--bos-text-muted);
+    font-size: 0.78rem;
+    line-height: 1.35;
+    text-align: center;
+  }
+  .disclaimer a {
+    color: var(--bos-neon-cyan);
+    text-decoration-color: rgba(60, 242, 255, 0.45);
+  }
+  .disclaimer a:hover {
+    text-decoration-color: var(--bos-neon-cyan);
   }
   .seat-config {
     display: flex;

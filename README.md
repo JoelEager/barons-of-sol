@@ -5,6 +5,10 @@
 **Become a space-age land baron charging rent across the solar system in this turn-based, 
 Monopoly-style real estate game. [Click here to play](https://sol.joeleager.me).**
 
+Inspired by [SolarQuest](https://en.wikipedia.org/wiki/Solarquest) (Western Publishing, 
+1986). Barons of Sol is an independent fan project, not affiliated with or endorsed by 
+the rights holders. All code, art, and text are original.
+
 *Currently in an early stage, work in progress state.* Development notes in 
 [CONTRIBUTING.md](CONTRIBUTING.md). The architecture is a simple AWS serverless 
 stack optimized for low cost and easy setup. See [DEPLOYMENT.md](DEPLOYMENT.md) 
