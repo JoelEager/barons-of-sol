@@ -31,3 +31,6 @@ export const SPECTATOR_ID = "spectator";
 export const LAST_SEAT_KEY = "barons-of-sol-last-seat";
 export const DICE_OVERRIDE_KEY = "barons-dev-dice";
 export const EVENT_LOG_OPEN_KEY = "barons-event-log-open";
+
+export type { DeedFlavorEntry } from "./deedFlavor";
+export { DEED_FLAVOR } from "./deedFlavor";

@@ -6,6 +6,7 @@
   import GameMenuPill from "./GameMenuPill.svelte";
   import MobileGameSheet from "./MobileGameSheet.svelte";
   import PlayerCards from "./PlayerCards.svelte";
+  import DeedCardLayer from "./DeedCardLayer.svelte";
   import { shieldMapGestures } from "./panelGesture";
   import {
     desktopOverlayInsets,
@@ -62,6 +63,8 @@
   let mobileSheetHeight = $state(140);
   let boardMap: BoardMap | undefined = $state();
   let animatingPlayerId = $state("");
+  let deedCardNodeId = $state<string | null>(null);
+  let deedCardFromMap = $state(false);
 
   const displayedCurrentPlayerId = $derived(
     animatingPlayerId || snapshot?.state.currentPlayerId || "",
@@ -369,6 +372,21 @@
     Boolean(token && myTurn && snapshot?.state.phase === "choose_move" && landingChoices.length > 0),
   );
 
+  function openDeedCard(nodeId: string, fromMap = false) {
+    deedCardNodeId = nodeId;
+    deedCardFromMap = fromMap;
+  }
+
+  function closeDeedCard() {
+    deedCardNodeId = null;
+    deedCardFromMap = false;
+  }
+
+  const deedCardAnchor = $derived.by(() => {
+    if (!deedCardNodeId || !deedCardFromMap || isMobileLayout(viewportWidth)) return null;
+    return boardMap?.nodeClientPoint(deedCardNodeId) ?? null;
+  });
+
   const showDiceInputs = $derived(devDiceAvailable && diceOverride);
 
   const myPlayer = $derived(
@@ -562,6 +580,16 @@
           onAnimationPlayerChange={(id) => {
             animatingPlayerId = id;
           }}
+          onOpenDeed={(nodeId) => openDeedCard(nodeId, true)}
+        />
+
+        <DeedCardLayer
+          nodeId={deedCardNodeId}
+          deeds={snapshot.state.deeds}
+          players={snapshot.state.players}
+          mobile={isMobile}
+          anchor={deedCardAnchor}
+          onClose={closeDeedCard}
         />
 
         {#if winner}
@@ -599,6 +627,7 @@
               viewerId={playerId}
               deeds={snapshot.state.deeds}
               currentPlayerId={displayedCurrentPlayerId}
+              onOpenDeed={(nodeId) => openDeedCard(nodeId, false)}
             />
           </div>
 
@@ -619,6 +648,7 @@
                 bind:dieB
                 {pickDice}
                 {act}
+                onOpenDeed={(nodeId) => openDeedCard(nodeId, false)}
               />
               {#if error}<p class="error">{error}</p>{/if}
             </div>
@@ -664,6 +694,7 @@
               bumpMapFit();
             }
           }}
+          onOpenDeed={(nodeId) => openDeedCard(nodeId, false)}
         />
         {#if error}
           <p class="mobile-error" use:shieldMapGestures>{error}</p>
