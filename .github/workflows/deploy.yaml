@@ -41,10 +41,17 @@ jobs:
         run: sam build
 
       - name: Deploy SAM application
+        env:
+          WEB_ACL_ID: ${{ vars.WEB_ACL_ID }}
         run: |
+          set -euo pipefail
+          overrides=(Stage=prod)
+          if [[ -n "${WEB_ACL_ID:-}" ]]; then
+            overrides+=("WebACLId=$WEB_ACL_ID")
+          fi
           sam deploy --stack-name barons-of-sol \
             --no-confirm-changeset --no-fail-on-empty-changeset \
-            --parameter-overrides Stage=prod
+            --parameter-overrides "${overrides[@]}"
 
       - name: Sync front end to S3
         run: |
