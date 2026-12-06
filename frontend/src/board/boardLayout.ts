@@ -116,7 +116,7 @@ export const orreryLayoutMeta = layoutDocument.meta;
 export const orreryMoonClusters = layoutDocument.clusters;
 export const orrerySatRings = layoutDocument.sat_rings;
 
-/** Layout generator enforces this minimum center-to-center gap (see tools/orrery-layout/layout.py). */
+/** Layout generator enforces this minimum center-to-center gap (see dev/orrery-layout/layout.py). */
 export const LAYOUT_MIN_NODE_DISTANCE = 28;
 
 export const layoutById = (): Map<string, LayoutNode> =>
