@@ -37,7 +37,16 @@
     sleepWhileVisible,
     type ShipPose,
   } from "./shipMotion";
-  import { viewportFitInArea, type MapInsets } from "../layout/gameLayout";
+  import {
+    viewportFitInArea,
+    viewportFocusOnPoint,
+    type MapInsets,
+  } from "../layout/gameLayout";
+  import {
+    orreryLayoutMeta,
+    orreryMoonClusters,
+    orrerySatRings,
+  } from "./boardLayout";
   import { deedStateBeforeArrival, moveEventIndex, sortMovesByEventOrder } from "../deeds/deedPlayback";
   import type { DeedRow, GameEvent, PlayerRow } from "../api";
 
@@ -50,6 +59,7 @@
     onPickLanding?: (nodeId: string) => void;
     overlayInsets?: MapInsets;
     fitTick?: number;
+    mobileMap?: boolean;
     currentPlayerId?: string;
     events?: GameEvent[];
     onAnimationPlayerChange?: (playerId: string) => void;
@@ -65,6 +75,7 @@
     onPickLanding,
     overlayInsets = { left: 0, right: 0, top: 0, bottom: 0 },
     fitTick = 0,
+    mobileMap = false,
     currentPlayerId = "",
     events = [],
     onAnimationPlayerChange,
@@ -74,6 +85,31 @@
   const positions = layoutById();
   const giants = gasGiantMarkers(positions);
   const baseViewport = parseViewBox(layoutViewBox(48));
+  const orbitSquash = orreryLayoutMeta?.orbit_squash ?? 0.5;
+  const planetOrbits = orreryLayoutMeta
+    ? Object.entries(orreryLayoutMeta.orbit_rx)
+    : [];
+  const moonClusterRings = orreryMoonClusters ? Object.values(orreryMoonClusters) : [];
+  const satelliteRings = orrerySatRings ? Object.values(orrerySatRings) : [];
+  const skyStars = $derived.by(() => {
+    if (!orreryLayoutMeta) return [] as { x: number; y: number; r: number; o: number }[];
+    const [vx, vy, vw, vh] = layoutViewBox(44).split(/\s+/).map(Number);
+    const out: { x: number; y: number; r: number; o: number }[] = [];
+    let seed = 7;
+    const rnd = () => {
+      seed = (seed * 16807) % 2147483647;
+      return seed / 2147483647;
+    };
+    for (let i = 0; i < 140; i++) {
+      out.push({
+        x: vx + rnd() * vw,
+        y: vy + rnd() * vh,
+        r: rnd() * 0.9 + 0.3,
+        o: rnd() * 0.35 + 0.08,
+      });
+    }
+    return out;
+  });
   const edges = $derived(buildBoardEdges(data.nodes));
   const choiceSet = $derived(new Set(landingChoices));
 
@@ -352,9 +388,27 @@
     mapWidthPx = rect().width;
   }
 
+  function shipFocusNodeId(): string | null {
+    const id = presentedCurrentPlayerId;
+    if (!id) return null;
+    const player = players.find((p) => p.id === id);
+    if (!player || player.eliminated || !player.node_id) return null;
+    return player.node_id;
+  }
+
   function fitToVisibleArea() {
     const box = rect();
-    viewport = viewportFitInArea(baseViewport, { width: box.width, height: box.height }, overlayInsets);
+    const mapSize = { width: box.width, height: box.height };
+    if (mobileMap) {
+      const focusId = shipFocusNodeId();
+      const focus = focusId ? positions.get(focusId) : null;
+      if (focus) {
+        viewport = viewportFocusOnPoint(focus, mapSize, overlayInsets);
+        syncMapWidth();
+        return;
+      }
+    }
+    viewport = viewportFitInArea(baseViewport, mapSize, overlayInsets);
     syncMapWidth();
   }
 
@@ -387,6 +441,8 @@
 
   $effect(() => {
     fitTick;
+    presentedCurrentPlayerId;
+    mobileMap;
     if (!svgEl) return;
     queueMicrotask(() => fitToVisibleArea());
   });
@@ -419,8 +475,39 @@
       <filter id="glow-legal" x="-50%" y="-50%" width="200%" height="200%">
         <feDropShadow dx="0" dy="0" stdDeviation="4" flood-color="#74c0fc" flood-opacity="0.9" />
       </filter>
+      <filter id="glow-sun" x="-100%" y="-100%" width="300%" height="300%">
+        <feGaussianBlur stdDeviation="14" />
+      </filter>
+      <radialGradient id="sungrad">
+        <stop offset="0" stop-color="#fff3b0" />
+        <stop offset="0.6" stop-color="#ffd43b" />
+        <stop offset="1" stop-color="#ff9f1c" />
+      </radialGradient>
+      <radialGradient id="planet-shade" cx="0.35" cy="0.3" r="0.85">
+        <stop offset="0" stop-color="#fff" stop-opacity="0.28" />
+        <stop offset="0.55" stop-color="#fff" stop-opacity="0" />
+        <stop offset="1" stop-color="#000" stop-opacity="0.35" />
+      </radialGradient>
     </defs>
     <rect class="sky" x="-9999" y="-9999" width="19998" height="19998" />
+    {#if orreryLayoutMeta}
+      <g class="sky-dust" pointer-events="none">
+        {#each skyStars as star, index (index)}
+          <circle cx={star.x} cy={star.y} r={star.r} fill="#cfe0ff" fill-opacity={star.o} />
+        {/each}
+      </g>
+      <g class="orrery-rings" pointer-events="none">
+        {#each planetOrbits as [name, rx] (name)}
+          <ellipse class="orbit" cx="0" cy="0" {rx} ry={rx * orbitSquash} />
+        {/each}
+        {#each moonClusterRings as ring, index (index)}
+          <ellipse class="moonring" cx={ring.cx} cy={ring.cy} rx={ring.rx} ry={ring.ry} />
+        {/each}
+        {#each satelliteRings as ring, index (`sat-${index}`)}
+          <ellipse class="moonring" cx={ring.cx} cy={ring.cy} rx={ring.rx} ry={ring.ry} />
+        {/each}
+      </g>
+    {/if}
     <g class="edges">
       {#each edges as edge (`${edge.from}-${edge.to}`)}
         {@const a = positions.get(edge.from)}
@@ -431,7 +518,22 @@
       {/each}
     </g>
     <g class="sol" pointer-events="none">
-      <circle cx={SOL_MARKER.cx} cy={SOL_MARKER.cy} r={SOL_MARKER.r} fill="#ffd43b" />
+      {#if orreryLayoutMeta}
+        <circle
+          cx={SOL_MARKER.cx}
+          cy={SOL_MARKER.cy}
+          r={SOL_MARKER.r * 1.5}
+          fill="#ffb020"
+          opacity="0.5"
+          filter="url(#glow-sun)"
+        />
+      {/if}
+      <circle
+        cx={SOL_MARKER.cx}
+        cy={SOL_MARKER.cy}
+        r={SOL_MARKER.r}
+        fill={orreryLayoutMeta ? "url(#sungrad)" : "#ffd43b"}
+      />
       <text
         class="body-name"
         class:visible={showGiantNames}
@@ -443,7 +545,20 @@
     </g>
     <g class="giants" pointer-events="none">
       {#each giants as giant (giant.id)}
+        {#if giant.id === "Saturn" && orreryLayoutMeta}
+          <ellipse
+            class="saturn-ring"
+            cx={giant.cx}
+            cy={giant.cy}
+            rx={giant.r * 1.9}
+            ry={giant.r * 0.62}
+            transform={`rotate(-14 ${giant.cx} ${giant.cy})`}
+          />
+        {/if}
         <circle cx={giant.cx} cy={giant.cy} r={giant.r} fill={groupColor(giant.id)} />
+        {#if orreryLayoutMeta}
+          <circle cx={giant.cx} cy={giant.cy} r={giant.r} fill="url(#planet-shade)" />
+        {/if}
         <text
           class="body-name"
           class:visible={showGiantNames}
@@ -601,6 +716,25 @@
   }
   .sky {
     fill: #060a14;
+  }
+  .orbit {
+    fill: none;
+    stroke: #8fb4ff;
+    stroke-opacity: 0.16;
+    stroke-width: 1;
+  }
+  .moonring {
+    fill: none;
+    stroke: #8fb4ff;
+    stroke-opacity: 0.22;
+    stroke-width: 0.9;
+    stroke-dasharray: 3 4;
+  }
+  .saturn-ring {
+    fill: none;
+    stroke: #e9c46a;
+    stroke-width: 4;
+    stroke-opacity: 0.55;
   }
   .edge {
     stroke: #5c8fd6;
