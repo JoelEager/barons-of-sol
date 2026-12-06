@@ -16,6 +16,16 @@ Parameters:
   TableName:
     Type: String
     Default: barons-of-sol-state
+  WebACLId:
+    Type: String
+    Default: ""
+    Description: >-
+      Optional WAFv2 web ACL ARN (CloudFront/global scope). Required only when
+      this distribution is subscribed to a CloudFront flat-rate pricing plan.
+
+Conditions:
+  UseWebACL: !Not [!Equals [!Ref WebACLId, ""]]
+
 Resources:
   HttpApi:
     Type: AWS::Serverless::HttpApi
@@ -139,6 +149,7 @@ Resources:
             OriginRequestPolicyId: b689b0a8-53d0-40ab-baf2-68738e2966ac  # Managed-AllViewerExceptHostHeader
         PriceClass: PriceClass_100
         HttpVersion: http2and3
+        WebACLId: !If [UseWebACL, !Ref WebACLId, !Ref AWS::NoValue]
 
 Outputs:
   ApiUrl:
