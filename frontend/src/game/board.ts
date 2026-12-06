@@ -47,7 +47,6 @@ export interface Bonus {
 
 export interface BoardNode {
   id: string;
-  name: string;
   kind: NodeKind;
   /** Exit lane first. A second id is the orbit lane. */
   next: string[];
@@ -59,10 +58,6 @@ export interface BoardNode {
    * Sinope is the only node that sets it.
    */
   arrivalMinFuel?: number;
-}
-
-export interface BoardGroup {
-  name: string;
 }
 
 export interface BoardRules {
@@ -82,7 +77,7 @@ export interface BoardRules {
 
 export interface BoardData {
   id: string;
-  groups: Record<GroupId, BoardGroup>;
+  groups: GroupId[];
   rules: BoardRules;
   nodes: BoardNode[];
 }
@@ -159,11 +154,7 @@ export const board: BoardData = parseBoard(raw);
 function isBoard(data: unknown): data is BoardData {
   if (!isRecord(data)) return false;
   if (typeof data.id !== "string" || data.id.length === 0) return false;
-  if (!isRecord(data.groups) || !sameKeys(data.groups, GROUP_IDS)) return false;
-  for (const group of Object.values(data.groups)) {
-    if (!isRecord(group)) return false;
-    if (typeof group.name !== "string" || group.name.length === 0) return false;
-  }
+  if (!Array.isArray(data.groups) || !sameMembers(data.groups, GROUP_IDS)) return false;
   if (!isRecord(data.rules) || !sameKeys(data.rules, RULE_KEYS)) return false;
   for (const key of RULE_KEYS) {
     if (!isWhole(data.rules[key])) return false;
@@ -175,7 +166,6 @@ function isBoard(data: unknown): data is BoardData {
 function isNode(value: unknown): value is BoardNode {
   if (!isRecord(value)) return false;
   if (typeof value.id !== "string" || value.id.length === 0) return false;
-  if (typeof value.name !== "string" || value.name.length === 0) return false;
   if (typeof value.kind !== "string" || !NODE_KINDS.includes(value.kind as NodeKind)) return false;
   if (!Array.isArray(value.next) || value.next.length < 1 || value.next.length > 2) return false;
   if (!value.next.every((item) => typeof item === "string" && item.length > 0)) return false;
@@ -216,4 +206,11 @@ function sameKeys(value: Record<string, unknown>, keys: readonly string[]): bool
   const present = Object.keys(value).sort();
   const expected = [...keys].sort();
   return present.length === expected.length && present.every((key, index) => key === expected[index]);
+}
+
+function sameMembers(value: unknown[], members: readonly string[]): boolean {
+  if (!value.every((item) => typeof item === "string")) return false;
+  const present = [...(value as string[])].sort();
+  const expected = [...members].sort();
+  return present.length === expected.length && present.every((item, index) => item === expected[index]);
 }

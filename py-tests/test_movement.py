@@ -335,16 +335,16 @@ class TestSyntheticGraph(unittest.TestCase):
     def setUp(self):
         rules = get_board().rules
         nodes = [
-            Node("Hub", "Hub", "body", ("ExitBody", "Around"), start=True),
-            Node("ExitBody", "Exit", "body", ("Pit",), arrival_min_fuel=5),
-            Node("Pit", "Pit", "well_orbit", ("Out",)),
-            Node("Out", "Out", "space", ("End",)),
-            Node("End", "End", "space", ("Hub",)),
-            Node("Around", "Around", "space", ("Loop",)),
-            Node("Loop", "Loop", "body", ("Hub",)),
-            Node("Home", "Home", "body", ("Pull",)),
-            Node("Pull", "Pull", "well_pull", ("Far",)),
-            Node("Far", "Far", "body", ("Home",)),
+            Node("Hub", "body", ("ExitBody", "Around"), start=True),
+            Node("ExitBody", "body", ("Pit",), arrival_min_fuel=5),
+            Node("Pit", "well_orbit", ("Out",)),
+            Node("Out", "space", ("End",)),
+            Node("End", "space", ("Hub",)),
+            Node("Around", "space", ("Loop",)),
+            Node("Loop", "body", ("Hub",)),
+            Node("Home", "body", ("Pull",)),
+            Node("Pull", "well_pull", ("Far",)),
+            Node("Far", "body", ("Home",)),
         ]
         # Home is a second component; the canonical loader is not used.
         # Two start flags would throw, so only Hub starts. Home is still
@@ -381,7 +381,7 @@ def _board(nodes, rules):
 
     return Board(
         id="synthetic",
-        groups={},
+        groups=(),
         rules=rules,
         nodes={node.id: node for node in nodes},
     )

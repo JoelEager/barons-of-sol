@@ -12,6 +12,20 @@ export const FUEL_UNIT_NAME = "Fusion Pellets";
 export const FUEL_UNIT_NAME_SINGULAR = "Fusion Pellet";
 export const BANK_NAME = "The Syndicate";
 
+export const GROUP_NAMES: Record<GroupId, string> = {
+  Earth: "Earth",
+  Mercury: "Mercury",
+  Venus: "Venus",
+  Mars: "Mars",
+  Jupiter: "Jupiter",
+  Saturn: "Saturn",
+  Uranus: "Uranus",
+  Neptune: "Neptune",
+  Pluto: "Pluto",
+  Labs: "Research Labs",
+  Docks: "Space Docks",
+};
+
 export const GROUP_COLORS: Record<GroupId, string> = {
   Earth: "green",
   Mercury: "brown",

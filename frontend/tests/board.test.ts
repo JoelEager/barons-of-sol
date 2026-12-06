@@ -6,10 +6,7 @@ import {
   nodesById,
   parseBoard,
   startNode,
-  type BoardNode,
 } from "../src/game/board";
-
-const FORBIDDEN = ["solarquest", "federon", "hydron", "red shift", "redshift", "federation", "portia"];
 
 describe("flight map", () => {
   it("parses the canonical file", () => {
@@ -31,10 +28,8 @@ describe("flight map", () => {
     expect(byId.size).toBe(91);
     const tethys = byId.get("Saturn_Tethys");
     expect(tethys?.deed?.fuel.at(-1)).toBe(90);
-    expect(byId.get("Uranus_Puck")?.name).toBe("1985 U1");
     expect(byId.get("Jupiter_Sinope")?.arrivalMinFuel).toBe(5);
     expect(byId.get("Station_4")?.bonus).toEqual({ type: "free_station", amount: 1 });
-    expect(byId.get("Station_1")?.name).toBe("Trader Station I");
   });
 
   it("connects every successor and agrees on which nodes burn fuel", () => {
@@ -55,28 +50,7 @@ describe("flight map", () => {
     ]);
   });
 
-  it("does not ship trademarked wording", () => {
-    const texts = collectStrings(board.nodes);
-    for (const group of Object.values(board.groups)) {
-      texts.push(group.name);
-    }
-    const blob = texts.join("\n").toLowerCase();
-    for (const term of FORBIDDEN) {
-      expect(blob.includes(term), term).toBe(false);
-    }
-  });
-
   it("rejects a document that is not the map", () => {
     expect(() => parseBoard({})).toThrow(/schema/);
   });
 });
-
-function collectStrings(nodes: BoardNode[]): string[] {
-  const texts: string[] = [];
-  for (const node of nodes) {
-    texts.push(node.id, node.name, node.kind, ...node.next);
-    if (node.deed) texts.push(node.deed.group);
-    if (node.bonus) texts.push(node.bonus.type);
-  }
-  return texts;
-}

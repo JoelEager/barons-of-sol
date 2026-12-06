@@ -1,40 +1,18 @@
 {
   "id": "barons-of-sol.board",
-  "groups": {
-    "Earth": {
-      "name": "Earth"
-    },
-    "Mercury": {
-      "name": "Mercury"
-    },
-    "Venus": {
-      "name": "Venus"
-    },
-    "Mars": {
-      "name": "Mars"
-    },
-    "Jupiter": {
-      "name": "Jupiter"
-    },
-    "Saturn": {
-      "name": "Saturn"
-    },
-    "Uranus": {
-      "name": "Uranus"
-    },
-    "Neptune": {
-      "name": "Neptune"
-    },
-    "Pluto": {
-      "name": "Pluto"
-    },
-    "Labs": {
-      "name": "Research Labs"
-    },
-    "Docks": {
-      "name": "Space Docks"
-    }
-  },
+  "groups": [
+    "Earth",
+    "Mercury",
+    "Venus",
+    "Mars",
+    "Jupiter",
+    "Saturn",
+    "Uranus",
+    "Neptune",
+    "Pluto",
+    "Labs",
+    "Docks"
+  ],
   "rules": {
     "startCredits": 1995,
     "startFuel": 25,
@@ -51,7 +29,6 @@
   "nodes": [
     {
       "id": "Earth",
-      "name": "Earth",
       "kind": "body",
       "next": [
         "Well_Earth_1"
@@ -60,7 +37,6 @@
     },
     {
       "id": "Well_Earth_1",
-      "name": "Earth Gravity Well",
       "kind": "well_pull",
       "next": [
         "Earth_Moon"
@@ -69,7 +45,6 @@
     },
     {
       "id": "Earth_Moon",
-      "name": "Moon",
       "kind": "body",
       "next": [
         "Dock_Solar"
@@ -88,7 +63,6 @@
     },
     {
       "id": "Dock_Solar",
-      "name": "Solar Space Dock",
       "kind": "dock",
       "next": [
         "Mercury"
@@ -115,7 +89,6 @@
     },
     {
       "id": "Mercury",
-      "name": "Mercury",
       "kind": "body",
       "next": [
         "Station_1"
@@ -134,7 +107,6 @@
     },
     {
       "id": "Station_1",
-      "name": "Trader Station I",
       "kind": "station",
       "next": [
         "Space_Earth_Jupiter_1"
@@ -147,7 +119,6 @@
     },
     {
       "id": "Space_Earth_Jupiter_1",
-      "name": "Earth-Jupiter Lane 1",
       "kind": "space",
       "next": [
         "Space_Earth_Jupiter_2"
@@ -156,7 +127,6 @@
     },
     {
       "id": "Space_Earth_Jupiter_2",
-      "name": "Earth-Jupiter Lane 2",
       "kind": "space",
       "next": [
         "Jupiter_Io"
@@ -165,7 +135,6 @@
     },
     {
       "id": "Jupiter_Io",
-      "name": "Io",
       "kind": "body",
       "next": [
         "Dock_Jupiter"
@@ -204,7 +173,6 @@
     },
     {
       "id": "Dock_Jupiter",
-      "name": "Jupiter Space Dock",
       "kind": "dock",
       "next": [
         "Space_Jupiter_1"
@@ -231,7 +199,6 @@
     },
     {
       "id": "Space_Jupiter_1",
-      "name": "Jupiter Lane 1",
       "kind": "space",
       "next": [
         "Jupiter_Elara"
@@ -240,7 +207,6 @@
     },
     {
       "id": "Jupiter_Elara",
-      "name": "Elara",
       "kind": "body",
       "next": [
         "Jupiter_Callisto"
@@ -279,7 +245,6 @@
     },
     {
       "id": "Jupiter_Callisto",
-      "name": "Callisto",
       "kind": "body",
       "next": [
         "Station_2"
@@ -318,7 +283,6 @@
     },
     {
       "id": "Station_2",
-      "name": "Trader Station II",
       "kind": "station",
       "next": [
         "Jupiter_Thebe"
@@ -331,7 +295,6 @@
     },
     {
       "id": "Jupiter_Thebe",
-      "name": "Thebe",
       "kind": "body",
       "next": [
         "Space_Jupiter_2"
@@ -370,7 +333,6 @@
     },
     {
       "id": "Space_Jupiter_2",
-      "name": "Jupiter Lane 2",
       "kind": "space",
       "next": [
         "Jupiter_Metis"
@@ -379,7 +341,6 @@
     },
     {
       "id": "Jupiter_Metis",
-      "name": "Metis",
       "kind": "body",
       "next": [
         "Jupiter_Ganymede"
@@ -418,7 +379,6 @@
     },
     {
       "id": "Jupiter_Ganymede",
-      "name": "Ganymede",
       "kind": "body",
       "next": [
         "Jupiter_Sinope",
@@ -458,7 +418,6 @@
     },
     {
       "id": "Jupiter_Sinope",
-      "name": "Sinope",
       "kind": "body",
       "next": [
         "Well_Jupiter_1"
@@ -498,7 +457,6 @@
     },
     {
       "id": "Well_Jupiter_1",
-      "name": "Jupiter Gravity Well 1",
       "kind": "well_orbit",
       "next": [
         "Well_Jupiter_2"
@@ -507,7 +465,6 @@
     },
     {
       "id": "Well_Jupiter_2",
-      "name": "Jupiter Gravity Well 2",
       "kind": "well_orbit",
       "next": [
         "Well_Jupiter_3"
@@ -516,7 +473,6 @@
     },
     {
       "id": "Well_Jupiter_3",
-      "name": "Jupiter Gravity Well 3",
       "kind": "well_orbit",
       "next": [
         "Well_Jupiter_4"
@@ -525,7 +481,6 @@
     },
     {
       "id": "Well_Jupiter_4",
-      "name": "Jupiter Gravity Well 4",
       "kind": "well_orbit",
       "next": [
         "Station_3"
@@ -534,7 +489,6 @@
     },
     {
       "id": "Station_3",
-      "name": "Trader Station III",
       "kind": "station",
       "next": [
         "Space_Jupiter_Uranus_1"
@@ -547,7 +501,6 @@
     },
     {
       "id": "Space_Jupiter_Uranus_1",
-      "name": "Jupiter-Uranus Lane",
       "kind": "space",
       "next": [
         "Uranus_Miranda"
@@ -556,7 +509,6 @@
     },
     {
       "id": "Uranus_Miranda",
-      "name": "Miranda",
       "kind": "body",
       "next": [
         "Dock_Uranus"
@@ -585,7 +537,6 @@
     },
     {
       "id": "Dock_Uranus",
-      "name": "Uranus Space Dock",
       "kind": "dock",
       "next": [
         "Uranus_Umbriel"
@@ -612,7 +563,6 @@
     },
     {
       "id": "Uranus_Umbriel",
-      "name": "Umbriel",
       "kind": "body",
       "next": [
         "Uranus_Oberon"
@@ -641,7 +591,6 @@
     },
     {
       "id": "Uranus_Oberon",
-      "name": "Oberon",
       "kind": "body",
       "next": [
         "Uranus_Puck"
@@ -670,7 +619,6 @@
     },
     {
       "id": "Uranus_Puck",
-      "name": "1985 U1",
       "kind": "body",
       "next": [
         "Lab_Uranus"
@@ -699,7 +647,6 @@
     },
     {
       "id": "Lab_Uranus",
-      "name": "Uranus Research Lab",
       "kind": "lab",
       "next": [
         "Space_Uranus_1"
@@ -721,7 +668,6 @@
     },
     {
       "id": "Space_Uranus_1",
-      "name": "Uranus Lane",
       "kind": "space",
       "next": [
         "Uranus_Ariel"
@@ -730,7 +676,6 @@
     },
     {
       "id": "Uranus_Ariel",
-      "name": "Ariel",
       "kind": "body",
       "next": [
         "Well_Uranus_1",
@@ -760,7 +705,6 @@
     },
     {
       "id": "Well_Uranus_1",
-      "name": "Uranus Gravity Well 1",
       "kind": "well_orbit",
       "next": [
         "Well_Uranus_2"
@@ -769,7 +713,6 @@
     },
     {
       "id": "Well_Uranus_2",
-      "name": "Uranus Gravity Well 2",
       "kind": "well_orbit",
       "next": [
         "Well_Uranus_3"
@@ -778,7 +721,6 @@
     },
     {
       "id": "Well_Uranus_3",
-      "name": "Uranus Gravity Well 3",
       "kind": "well_orbit",
       "next": [
         "Pluto"
@@ -787,7 +729,6 @@
     },
     {
       "id": "Pluto",
-      "name": "Pluto",
       "kind": "body",
       "next": [
         "Pluto_Charon"
@@ -808,7 +749,6 @@
     },
     {
       "id": "Pluto_Charon",
-      "name": "Charon",
       "kind": "body",
       "next": [
         "Space_Pluto_Mars_1"
@@ -829,7 +769,6 @@
     },
     {
       "id": "Space_Pluto_Mars_1",
-      "name": "Pluto-Mars Lane 1",
       "kind": "space",
       "next": [
         "Station_5"
@@ -838,7 +777,6 @@
     },
     {
       "id": "Station_5",
-      "name": "Trader Station V",
       "kind": "station",
       "next": [
         "Space_Pluto_Mars_2"
@@ -851,7 +789,6 @@
     },
     {
       "id": "Space_Pluto_Mars_2",
-      "name": "Pluto-Mars Lane 2",
       "kind": "space",
       "next": [
         "Space_Pluto_Mars_3"
@@ -860,7 +797,6 @@
     },
     {
       "id": "Space_Pluto_Mars_3",
-      "name": "Pluto-Mars Lane 3",
       "kind": "space",
       "next": [
         "Mars_Phobos"
@@ -869,7 +805,6 @@
     },
     {
       "id": "Mars_Phobos",
-      "name": "Phobos",
       "kind": "body",
       "next": [
         "Mars"
@@ -892,7 +827,6 @@
     },
     {
       "id": "Mars",
-      "name": "Mars",
       "kind": "body",
       "next": [
         "Mars_Deimos"
@@ -915,7 +849,6 @@
     },
     {
       "id": "Mars_Deimos",
-      "name": "Deimos",
       "kind": "body",
       "next": [
         "Space_Mars_Venus_1"
@@ -938,7 +871,6 @@
     },
     {
       "id": "Space_Mars_Venus_1",
-      "name": "Mars-Venus Lane",
       "kind": "space",
       "next": [
         "Lab_Venus"
@@ -947,7 +879,6 @@
     },
     {
       "id": "Lab_Venus",
-      "name": "Venus Research Lab",
       "kind": "lab",
       "next": [
         "Venus"
@@ -969,7 +900,6 @@
     },
     {
       "id": "Venus",
-      "name": "Venus",
       "kind": "body",
       "next": [
         "Well_Venus_1"
@@ -988,7 +918,6 @@
     },
     {
       "id": "Well_Venus_1",
-      "name": "Venus Gravity Well",
       "kind": "well_pull",
       "next": [
         "Saturn_Phoebe"
@@ -997,7 +926,6 @@
     },
     {
       "id": "Saturn_Phoebe",
-      "name": "Phoebe",
       "kind": "body",
       "next": [
         "Saturn_Mimas"
@@ -1034,7 +962,6 @@
     },
     {
       "id": "Saturn_Mimas",
-      "name": "Mimas",
       "kind": "body",
       "next": [
         "Dock_Saturn"
@@ -1071,7 +998,6 @@
     },
     {
       "id": "Dock_Saturn",
-      "name": "Saturn Space Dock",
       "kind": "dock",
       "next": [
         "Saturn_Dione"
@@ -1098,7 +1024,6 @@
     },
     {
       "id": "Saturn_Dione",
-      "name": "Dione",
       "kind": "body",
       "next": [
         "Space_Saturn_1"
@@ -1135,7 +1060,6 @@
     },
     {
       "id": "Space_Saturn_1",
-      "name": "Saturn Lane",
       "kind": "space",
       "next": [
         "Saturn_Iapetus"
@@ -1144,7 +1068,6 @@
     },
     {
       "id": "Saturn_Iapetus",
-      "name": "Iapetus",
       "kind": "body",
       "next": [
         "Saturn_Rhea"
@@ -1181,7 +1104,6 @@
     },
     {
       "id": "Saturn_Rhea",
-      "name": "Rhea",
       "kind": "body",
       "next": [
         "Saturn_Tethys"
@@ -1218,7 +1140,6 @@
     },
     {
       "id": "Saturn_Tethys",
-      "name": "Tethys",
       "kind": "body",
       "next": [
         "Station_6"
@@ -1255,7 +1176,6 @@
     },
     {
       "id": "Station_6",
-      "name": "Trader Station VI",
       "kind": "station",
       "next": [
         "Saturn_Janus"
@@ -1268,7 +1188,6 @@
     },
     {
       "id": "Saturn_Janus",
-      "name": "Janus",
       "kind": "body",
       "next": [
         "Saturn_Enceladus"
@@ -1305,7 +1224,6 @@
     },
     {
       "id": "Saturn_Enceladus",
-      "name": "Enceladus",
       "kind": "body",
       "next": [
         "Lab_Saturn"
@@ -1342,7 +1260,6 @@
     },
     {
       "id": "Lab_Saturn",
-      "name": "Saturn Research Lab",
       "kind": "lab",
       "next": [
         "Saturn_Hyperion"
@@ -1364,7 +1281,6 @@
     },
     {
       "id": "Saturn_Hyperion",
-      "name": "Hyperion",
       "kind": "body",
       "next": [
         "Well_Saturn_1",
@@ -1402,7 +1318,6 @@
     },
     {
       "id": "Well_Saturn_1",
-      "name": "Saturn Gravity Well 1",
       "kind": "well_orbit",
       "next": [
         "Well_Saturn_2"
@@ -1411,7 +1326,6 @@
     },
     {
       "id": "Well_Saturn_2",
-      "name": "Saturn Gravity Well 2",
       "kind": "well_orbit",
       "next": [
         "Well_Saturn_3"
@@ -1420,7 +1334,6 @@
     },
     {
       "id": "Well_Saturn_3",
-      "name": "Saturn Gravity Well 3",
       "kind": "well_orbit",
       "next": [
         "Well_Saturn_4"
@@ -1429,7 +1342,6 @@
     },
     {
       "id": "Well_Saturn_4",
-      "name": "Saturn Gravity Well 4",
       "kind": "well_orbit",
       "next": [
         "Station_8"
@@ -1438,7 +1350,6 @@
     },
     {
       "id": "Station_8",
-      "name": "Trader Station VIII",
       "kind": "station",
       "next": [
         "Space_Saturn_Neptune_1"
@@ -1451,7 +1362,6 @@
     },
     {
       "id": "Space_Saturn_Neptune_1",
-      "name": "Saturn-Neptune Lane",
       "kind": "space",
       "next": [
         "Neptune_Nereid"
@@ -1460,7 +1370,6 @@
     },
     {
       "id": "Neptune_Nereid",
-      "name": "Nereid",
       "kind": "body",
       "next": [
         "Space_Neptune_1"
@@ -1481,7 +1390,6 @@
     },
     {
       "id": "Space_Neptune_1",
-      "name": "Neptune Lane 1",
       "kind": "space",
       "next": [
         "Dock_Neptune"
@@ -1490,7 +1398,6 @@
     },
     {
       "id": "Dock_Neptune",
-      "name": "Neptune Space Dock",
       "kind": "dock",
       "next": [
         "Space_Neptune_2"
@@ -1517,7 +1424,6 @@
     },
     {
       "id": "Space_Neptune_2",
-      "name": "Neptune Lane 2",
       "kind": "space",
       "next": [
         "Lab_Neptune"
@@ -1526,7 +1432,6 @@
     },
     {
       "id": "Lab_Neptune",
-      "name": "Neptune Research Lab",
       "kind": "lab",
       "next": [
         "Space_Neptune_3"
@@ -1548,7 +1453,6 @@
     },
     {
       "id": "Space_Neptune_3",
-      "name": "Neptune Lane 3",
       "kind": "space",
       "next": [
         "Neptune_Triton"
@@ -1557,7 +1461,6 @@
     },
     {
       "id": "Neptune_Triton",
-      "name": "Triton",
       "kind": "body",
       "next": [
         "Station_9"
@@ -1578,7 +1481,6 @@
     },
     {
       "id": "Station_9",
-      "name": "Trader Station IX",
       "kind": "station",
       "next": [
         "Space_Neptune_4"
@@ -1591,7 +1493,6 @@
     },
     {
       "id": "Space_Neptune_4",
-      "name": "Neptune Lane 4",
       "kind": "space",
       "next": [
         "Well_Neptune_1",
@@ -1601,7 +1502,6 @@
     },
     {
       "id": "Well_Neptune_1",
-      "name": "Neptune Gravity Well 1",
       "kind": "well_orbit",
       "next": [
         "Well_Neptune_2"
@@ -1610,7 +1510,6 @@
     },
     {
       "id": "Well_Neptune_2",
-      "name": "Neptune Gravity Well 2",
       "kind": "well_orbit",
       "next": [
         "Well_Neptune_3"
@@ -1619,7 +1518,6 @@
     },
     {
       "id": "Well_Neptune_3",
-      "name": "Neptune Gravity Well 3",
       "kind": "well_orbit",
       "next": [
         "Lab_Earth"
@@ -1628,7 +1526,6 @@
     },
     {
       "id": "Lab_Earth",
-      "name": "Earth Research Lab",
       "kind": "lab",
       "next": [
         "Earth"
@@ -1650,7 +1547,6 @@
     },
     {
       "id": "Lab_Jupiter",
-      "name": "Jupiter Research Lab",
       "kind": "lab",
       "next": [
         "Jupiter_Himalia"
@@ -1672,7 +1568,6 @@
     },
     {
       "id": "Jupiter_Himalia",
-      "name": "Himalia",
       "kind": "body",
       "next": [
         "Jupiter_Europa"
@@ -1711,7 +1606,6 @@
     },
     {
       "id": "Jupiter_Europa",
-      "name": "Europa",
       "kind": "body",
       "next": [
         "Jupiter_Amalthea"
@@ -1750,7 +1644,6 @@
     },
     {
       "id": "Jupiter_Amalthea",
-      "name": "Amalthea",
       "kind": "body",
       "next": [
         "Jupiter_Adrastea"
@@ -1789,7 +1682,6 @@
     },
     {
       "id": "Jupiter_Adrastea",
-      "name": "Adrastea",
       "kind": "body",
       "next": [
         "Jupiter_Io"
@@ -1828,7 +1720,6 @@
     },
     {
       "id": "Station_4",
-      "name": "Trader Station IV",
       "kind": "station",
       "next": [
         "Uranus_Titania"
@@ -1841,7 +1732,6 @@
     },
     {
       "id": "Uranus_Titania",
-      "name": "Titania",
       "kind": "body",
       "next": [
         "Uranus_Miranda"
@@ -1870,7 +1760,6 @@
     },
     {
       "id": "Saturn_Titan",
-      "name": "Titan",
       "kind": "body",
       "next": [
         "Station_7"
@@ -1907,7 +1796,6 @@
     },
     {
       "id": "Station_7",
-      "name": "Trader Station VII",
       "kind": "station",
       "next": [
         "Saturn_Mimas"
@@ -1920,7 +1808,6 @@
     },
     {
       "id": "Space_Neptune_5",
-      "name": "Neptune Lane 5",
       "kind": "space",
       "next": [
         "Neptune_Nereid"

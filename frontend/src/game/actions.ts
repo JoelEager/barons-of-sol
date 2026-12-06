@@ -1,11 +1,12 @@
 import type { DeedRow, PlayerRow } from "./api";
 import { board, consumesFuel, nodesById } from "./board";
 import { CURRENCY_NAME, FUEL_UNIT_NAME } from "./config";
+import { NODE_NAMES } from "./nodeNames";
 
 export type Affordance = { ok: true } | { ok: false; reason: string };
 
 export function nodeLabel(nodeId: string): string {
-  return nodesById().get(nodeId)?.name ?? nodeId;
+  return NODE_NAMES[nodeId] ?? nodeId;
 }
 
 export function isOnTraderStation(player: PlayerRow): boolean {

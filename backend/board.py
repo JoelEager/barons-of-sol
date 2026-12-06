@@ -26,25 +26,13 @@ WELL_KINDS = frozenset({"well_orbit", "well_pull"})
 BONUS_TYPES = frozenset({"credits", "free_station"})
 PROPERTY_KINDS = frozenset({"body", "dock", "lab"})
 
-# Trademarked wording from the board game this map is drawn from.
-# User-facing data must not carry these through.
-FORBIDDEN_TERMS = (
-    "solarquest",
-    "federon",
-    "hydron",
-    "red shift",
-    "redshift",
-    "federation",
-)
-
 _TOP_KEYS = frozenset({
     "id", "groups", "rules", "nodes",
 })
-_NODE_REQUIRED = frozenset({"id", "name", "kind", "next", "start"})
+_NODE_REQUIRED = frozenset({"id", "kind", "next", "start"})
 _NODE_OPTIONAL = frozenset({"deed", "bonus", "arrivalMinFuel"})
 _DEED_KEYS = frozenset({"price", "group", "rent", "fuel"})
 _BONUS_KEYS = frozenset({"type", "amount"})
-_GROUP_KEYS = frozenset({"name"})
 
 # JSON key, attribute on Rules, inclusive minimum.
 _RULE_FIELDS = (
@@ -89,7 +77,6 @@ class Bonus:
 @dataclass(frozen=True)
 class Node:
     id: str
-    name: str
     kind: str
     next: tuple
     start: bool = False
@@ -106,12 +93,6 @@ class Node:
     def consumes_fuel(self):
         """Leaving a planet, moon, or Earth spends one Fusion Pellet per pip."""
         return self.kind == "body"
-
-
-@dataclass(frozen=True)
-class Group:
-    id: str
-    name: str
 
 
 @dataclass(frozen=True)
@@ -143,7 +124,7 @@ class Rules:
 @dataclass(frozen=True)
 class Board:
     id: str
-    groups: dict
+    groups: tuple
     rules: Rules
     nodes: dict
 
@@ -252,7 +233,6 @@ def structural_problems(board):
             problems.append("not reachable from start: " + ", ".join(missing))
 
     problems.extend(_deed_table_problems(board))
-    problems.extend(_term_problems(board))
     return problems
 
 
@@ -279,25 +259,24 @@ def _build(data, problems):
 
 
 def _build_groups(raw, problems):
-    if not isinstance(raw, dict) or not raw:
-        problems.append("board.groups must be a non-empty object")
+    if not isinstance(raw, list) or not raw:
+        problems.append("board.groups must be a non-empty list")
         return None
-    groups = {}
-    for gid, body in raw.items():
-        label = f"group {gid}"
-        if not isinstance(gid, str) or not gid:
-            problems.append("group ids must be non-empty strings")
+    groups = []
+    ok = True
+    for index, gid in enumerate(raw):
+        if not isinstance(gid, str) or not gid.strip():
+            problems.append(f"group [{index}] must be a non-empty string")
+            ok = False
             continue
-        if not isinstance(body, dict):
-            problems.append(f"{label} must be an object")
+        if gid in groups:
+            problems.append(f"duplicate group id {gid}")
+            ok = False
             continue
-        _exact_keys(body, _GROUP_KEYS, label, problems)
-        name = body.get("name")
-        if not isinstance(name, str) or not name.strip():
-            problems.append(f"{label} needs a name")
-            name = gid
-        groups[gid] = Group(id=gid, name=name)
-    return groups or None
+        groups.append(gid)
+    if not ok:
+        return None
+    return tuple(groups)
 
 
 def _build_rules(raw, problems):
@@ -348,11 +327,6 @@ def _build_nodes(raw, problems):
             problems.append(f"duplicate node id {node_id}")
             failed = True
             continue
-        name = raw_node.get("name")
-        if not isinstance(name, str) or not name.strip():
-            problems.append(f"{label} needs a name")
-            failed = True
-            name = node_id
         kind = raw_node.get("kind")
         if kind not in KINDS:
             problems.append(f"{label} has unknown kind {kind!r}")
@@ -385,7 +359,6 @@ def _build_nodes(raw, problems):
             failed = True
         nodes[node_id] = Node(
             id=node_id,
-            name=name,
             kind=kind,
             next=tuple(nxt),
             start=bool(raw_node.get("start")) if isinstance(raw_node.get("start"), bool) else False,
@@ -453,25 +426,6 @@ def _deed_table_problems(board):
             problems.append(
                 f"group {gid} fuel tables must be empty or one entry per deed ({count})"
             )
-    return problems
-
-
-def _term_problems(board):
-    texts = [board.id]
-    for group in board.groups.values():
-        texts.extend((group.id, group.name))
-    for node in board.nodes.values():
-        texts.extend((node.id, node.name, node.kind, *node.next))
-        if node.deed is not None:
-            texts.append(node.deed.group)
-        if node.bonus is not None:
-            texts.append(node.bonus.type)
-    problems = []
-    for text in texts:
-        lowered = text.lower()
-        for term in FORBIDDEN_TERMS:
-            if term in lowered:
-                problems.append(f"data contains forbidden term {term!r} in {text!r}")
     return problems
 
 

@@ -18,6 +18,7 @@
     type Viewport,
   } from "./boardViewport";
   import { shouldShowNodeLabel, showsMapLabel } from "./boardLabels";
+  import { NODE_NAMES } from "./nodeNames";
   import { gasGiantMarkers, SOL_MARKER } from "./gasGiants";
   import {
     bodyDiskRadius,
@@ -454,7 +455,7 @@
             if (hoveredNodeId === node.id) hoveredNodeId = null;
           }}
         >
-          <title>{node.name}</title>
+          <title>{NODE_NAMES[node.id] ?? node.id}</title>
           <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
           {#if ownerStroke}
             <circle

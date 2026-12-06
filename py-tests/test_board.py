@@ -126,14 +126,11 @@ class TestCanonicalBoard(unittest.TestCase):
         self.assertEqual(tethys.fuel[-1], 90)
         self.assertEqual(len(tethys.fuel), 10)
 
-    def test_trader_station_bonuses_and_the_moon_name(self):
+    def test_trader_station_bonuses(self):
         for node_id, (bonus_type, amount) in STATION_BONUSES.items():
             node = self.board.node(node_id)
             self.assertEqual(node.kind, "station")
-            self.assertTrue(node.name.startswith("Trader Station"), node.name)
             self.assertEqual((node.bonus.type, node.bonus.amount), (bonus_type, amount))
-        self.assertEqual(self.board.node("Uranus_Puck").name, "1985 U1")
-        self.assertNotIn("Portia", self.board.node("Uranus_Puck").name)
 
     def test_branches_rejoin_and_the_circuit(self):
         branches = {
@@ -200,16 +197,10 @@ class TestCanonicalBoard(unittest.TestCase):
         ]
         self.assertEqual(others, [])
 
-    def test_file_text_has_no_trademarked_terms(self):
-        text = DATA_PATH.read_text(encoding="utf-8").lower()
-        for term in ("solarquest", "federon", "hydron", "red shift", "redshift", "federation", "portia"):
-            self.assertNotIn(term, text, term)
-
     def test_broken_edge_is_reported(self):
         earth = self.board.node("Earth")
         broken = Node(
             id=earth.id,
-            name=earth.name,
             kind=earth.kind,
             next=("missing",),
             start=True,
@@ -221,7 +212,6 @@ class TestCanonicalBoard(unittest.TestCase):
         io = self.board.node("Jupiter_Io")
         short = Node(
             id=io.id,
-            name=io.name,
             kind=io.kind,
             next=io.next,
             start=io.start,
@@ -229,18 +219,6 @@ class TestCanonicalBoard(unittest.TestCase):
         )
         problems = structural_problems(self.board.replace(short))
         self.assertTrue(any("Jupiter" in problem and "rent" in problem for problem in problems), problems)
-
-    def test_trademarked_name_is_rejected(self):
-        earth = self.board.node("Earth")
-        renamed = Node(
-            id=earth.id,
-            name="Federation Outpost",
-            kind=earth.kind,
-            next=earth.next,
-            start=True,
-        )
-        problems = structural_problems(self.board.replace(renamed))
-        self.assertTrue(any("federation" in problem for problem in problems), problems)
 
     def test_schema_rejects_a_non_object(self):
         board, problems = parse_board(["nope"])

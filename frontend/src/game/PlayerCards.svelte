@@ -2,6 +2,7 @@
   import { deedsGroupedByPlayer, nodeLabel } from "./actions";
   import { board, nodesById, type GroupId } from "./board";
   import { groupColor, playerShipColor } from "./boardLayout";
+  import { GROUP_NAMES } from "./config";
   import { shieldMapGestures } from "./panelGesture";
   import type { DeedRow, PlayerRow, PublicState } from "./api";
 
@@ -31,8 +32,8 @@
     nodeIds: string[];
   }
 
-  const deedGroupOrder = new Map(
-    Object.keys(board.groups).map((groupId, index) => [groupId, index]),
+  const deedGroupOrder = new Map<string, number>(
+    board.groups.map((groupId, index) => [groupId, index]),
   );
 
   function deedDisplayGroups(playerId: string): DeedDisplayGroup[] {
@@ -49,7 +50,7 @@
       )
       .map(([id, nodeIds]) => ({
         id,
-        name: board.groups[id as GroupId]?.name ?? id,
+        name: GROUP_NAMES[id as GroupId] ?? id,
         color: groupColor(id),
         nodeIds,
       }));
