@@ -14,8 +14,9 @@ the rights holders. All code, art, and text are original.
 Barons of Sol is a turn-based, multiplayer game. Ships circle the solar
 system buying deeds on planets, moons, and space stations, then charging rent
 to anyone who lands on them. Moving burns Fusion Pellets, refueled at
-docks and Fuel Depots, and rolling doubles draws a Solar Flare card. The last 
-player left wins — join a table with a game code, no accounts needed.
+docks and Fuel Depots, and rolling doubles draws a Solar Flare card. Players who 
+go bankrupt or run out of fuel are eliminated, and the last player left wins. 
+Join a table with a game code, no accounts needed.
 
 ## Repository structure
 

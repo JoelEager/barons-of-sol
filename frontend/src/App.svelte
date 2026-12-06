@@ -484,7 +484,12 @@
         </a>
       </div>
       <p class="tagline">
-        Become a space-age land baron in this turn-based, Monopoly-style real estate game.
+        Become a space-age land baron in this turn-based, multiplayer real estate game.
+        Circle the solar system buying deeds on planets, moons, and space stations,
+        then charge rent to anyone who lands on them. Moving burns Fusion Pellets,
+        refueled at docks and Fuel Depots, and rolling doubles draws a Solar Flare
+        card. Players who go bankrupt or run out of fuel are eliminated, and the
+        last player left wins.
       </p>
     </header>
     <section class="panel lobby">
