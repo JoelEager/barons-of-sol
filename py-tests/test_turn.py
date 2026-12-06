@@ -1,6 +1,6 @@
 """The turn loop: dice in, a new GameState out.
 
-Numbers below are the 1986 tables (Earth 500/1000, Moon rent 440, Mercury
+Numbers below are the published tables (Earth 500/1000, Moon rent 440, Mercury
 rent 1035, Io's third tier 255, Trader Station I pays 450). Dice are always
 passed in. Doubles, an unpaid rent, and a stranded ship stop on a hook
 instead of resolving a later rules slice.

@@ -1,6 +1,6 @@
 """Where a roll lands, and what it costs in Fusion Pellets.
 
-The walk is the 1986 flight rule. On the canonical map every node has one
+The walk is the flight rule. On the canonical map every node has one
 successor, except four branches, whose first successor is the exit lane
 and whose second keeps the ship in orbit. The walker itself reads whatever
 graph it is given. The exit is attempted first. If that lane would

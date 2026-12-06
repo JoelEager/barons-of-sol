@@ -1,6 +1,6 @@
 """Integrity of the canonical flight map.
 
-Census numbers (91 nodes, 48 deeds, price sum 8810) are the 1986 board.
+Census numbers (91 nodes, 48 deeds, price sum 8810) are the canonical board.
 Structural checks live in board.structural_problems so a broken edge fails
 even if a census assertion is not looking at it.
 """
@@ -126,7 +126,7 @@ class TestCanonicalBoard(unittest.TestCase):
         self.assertEqual(tethys.fuel[-1], 90)
         self.assertEqual(len(tethys.fuel), 10)
 
-    def test_trader_station_bonuses_and_the_1986_moon_name(self):
+    def test_trader_station_bonuses_and_the_moon_name(self):
         for node_id, (bonus_type, amount) in STATION_BONUSES.items():
             node = self.board.node(node_id)
             self.assertEqual(node.kind, "station")
@@ -180,9 +180,8 @@ class TestCanonicalBoard(unittest.TestCase):
             seen = _reachable(self.board, node_id)
             self.assertIn(self.board.start_id, seen, node_id)
 
-    def test_rules_record_the_1986_numbers_once(self):
+    def test_rules_record_the_numbers_once(self):
         rules = self.board.rules
-        self.assertEqual(self.board.ruleset, "1986")
         self.assertEqual(rules.start_credits, 1995)
         self.assertEqual(rules.start_fuel, 25)
         self.assertEqual(rules.max_fuel, 25)

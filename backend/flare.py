@@ -1,4 +1,4 @@
-"""The 36-card Solar Flare deck (1986 effects, original titles).
+"""The 36-card Solar Flare deck.
 
 Loads `data/solar_flare.json`. Game logic lives in `turn.py`; this file
 only supplies card metadata.

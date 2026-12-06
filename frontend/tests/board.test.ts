@@ -14,11 +14,10 @@ const FORBIDDEN = ["solarquest", "federon", "hydron", "red shift", "redshift", "
 describe("flight map", () => {
   it("parses the canonical file", () => {
     expect(parseBoard(board)).toBe(board);
-    expect(board.ruleset).toBe("1986");
     expect(startNode().id).toBe("Earth");
   });
 
-  it("has the 1986 census", () => {
+  it("has the canonical census", () => {
     expect(board.nodes).toHaveLength(91);
     const deeds = board.nodes.filter((node) => node.deed);
     expect(deeds).toHaveLength(48);
@@ -58,7 +57,6 @@ describe("flight map", () => {
 
   it("does not ship trademarked wording", () => {
     const texts = collectStrings(board.nodes);
-    texts.push(board.ruleset);
     for (const group of Object.values(board.groups)) {
       texts.push(group.name);
     }
@@ -69,7 +67,7 @@ describe("flight map", () => {
   });
 
   it("rejects a document that is not the map", () => {
-    expect(() => parseBoard({ ruleset: "later" })).toThrow(/schema/);
+    expect(() => parseBoard({})).toThrow(/schema/);
   });
 });
 

@@ -1,6 +1,6 @@
 """Fusion pellets, fuel stations, and the low-tank takeover.
 
-Prices are the 1986 columns: Earth is 25 Credits a pellet, Dock Solar's
+Prices are the published columns: Earth is 25 Credits a pellet, Dock Solar's
 tiers are 10/15/20/30/40, Io's third tier is 25. A ship under 2 pellets
 is stranded only when this space cannot sell enough to close the gap.
 """

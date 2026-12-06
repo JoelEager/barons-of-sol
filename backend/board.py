@@ -5,7 +5,7 @@ plain objects and checks that the graph and the deed tables are usable.
 The front end imports that same file; its types live in
 `frontend/src/game/board.ts`.
 
-There is one rule set, the 1986 printing. Numbers that later turn
+Numbers that later turn
 resolution will need (starting Credits, Earth bonuses, pellet prices)
 sit in the file so they are not hardcoded twice. This module does not
 branch on them. Buy-back is allowed anywhere and Solar Flare chains are
@@ -38,7 +38,7 @@ FORBIDDEN_TERMS = (
 )
 
 _TOP_KEYS = frozenset({
-    "id", "ruleset", "groups", "rules", "nodes",
+    "id", "groups", "rules", "nodes",
 })
 _NODE_REQUIRED = frozenset({"id", "name", "kind", "next", "start"})
 _NODE_OPTIONAL = frozenset({"deed", "bonus", "arrivalMinFuel"})
@@ -116,7 +116,7 @@ class Group:
 
 @dataclass(frozen=True)
 class Rules:
-    """1986 constants recorded for later turn resolution.
+    """Constants recorded for later turn resolution.
 
     Movement does not read this object. The turn loop and the fuel prices
     do: Earth bonuses, `earth_fuel_price`, `station_price`, `max_fuel`,
@@ -143,7 +143,6 @@ class Rules:
 @dataclass(frozen=True)
 class Board:
     id: str
-    ruleset: str
     groups: dict
     rules: Rules
     nodes: dict
@@ -168,7 +167,6 @@ class Board:
             updated[node.id] = node
         return Board(
             id=self.id,
-            ruleset=self.ruleset,
             groups=self.groups,
             rules=self.rules,
             nodes=updated,
@@ -263,7 +261,7 @@ def _build(data, problems):
         problems.append("board document must be an object")
         return None
     _exact_keys(data, _TOP_KEYS, "board", problems)
-    for key in ("id", "ruleset"):
+    for key in ("id",):
         if key in data and (not isinstance(data[key], str) or not data[key].strip()):
             problems.append(f"board.{key} must be a non-empty string")
 
@@ -274,7 +272,6 @@ def _build(data, problems):
         return None
     return Board(
         id=data.get("id") if isinstance(data.get("id"), str) else "",
-        ruleset=data.get("ruleset") if isinstance(data.get("ruleset"), str) else "",
         groups=groups,
         rules=rules,
         nodes=nodes,
@@ -460,7 +457,7 @@ def _deed_table_problems(board):
 
 
 def _term_problems(board):
-    texts = [board.id, board.ruleset]
+    texts = [board.id]
     for group in board.groups.values():
         texts.extend((group.id, group.name))
     for node in board.nodes.values():

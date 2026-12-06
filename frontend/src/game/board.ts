@@ -82,7 +82,6 @@ export interface BoardRules {
 
 export interface BoardData {
   id: string;
-  ruleset: "1986";
   groups: Record<GroupId, BoardGroup>;
   rules: BoardRules;
   nodes: BoardNode[];
@@ -154,12 +153,11 @@ export function nodesById(data: BoardData = board): Map<string, BoardNode> {
 }
 
 // JSON imports widen string literals, so the runtime guard is what locks
-// the ruleset. `npm test` fails if it throws.
+// the schema. `npm test` fails if it throws.
 export const board: BoardData = parseBoard(raw);
 
 function isBoard(data: unknown): data is BoardData {
   if (!isRecord(data)) return false;
-  if (data.ruleset !== "1986") return false;
   if (typeof data.id !== "string" || data.id.length === 0) return false;
   if (!isRecord(data.groups) || !sameKeys(data.groups, GROUP_IDS)) return false;
   for (const group of Object.values(data.groups)) {

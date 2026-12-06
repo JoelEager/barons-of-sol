@@ -88,7 +88,7 @@ def state_from_document(doc: dict) -> GameState:
 
 
 def state_to_public(state: GameState) -> dict:
-    """API-safe snapshot (full table knowledge; no hidden information in 1986 rules)."""
+    """API-safe snapshot (full table knowledge; no hidden information in the rules)."""
     doc = state_to_document(state)
     doc["currentPlayerId"] = state.players[state.turn_index].id
     return doc

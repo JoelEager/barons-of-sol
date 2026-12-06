@@ -1,4 +1,4 @@
-"""Movement against the 1986 flight rule.
+"""Movement against the flight rule.
 
 The destination table is the published roll check. Path tests lock the
 decision that a failed exit is not flown. Fuel tests lock when pellets
@@ -381,7 +381,6 @@ def _board(nodes, rules):
 
     return Board(
         id="synthetic",
-        ruleset="1986",
         groups={},
         rules=rules,
         nodes={node.id: node for node in nodes},

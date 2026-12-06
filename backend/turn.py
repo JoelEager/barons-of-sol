@@ -1,7 +1,7 @@
 """One turn, as plain data.
 
 Callers pass the dice. Nothing here reads a clock or a random source, and
-nothing here writes DynamoDB. `new_game` deals the 1986 starting Credits,
+nothing here writes DynamoDB. `new_game` deals the starting Credits,
 Fusion Pellets, and Fuel Depots. `roll` then either moves, asks
 for a destination, or stops on a hook this slice does not resolve:
 

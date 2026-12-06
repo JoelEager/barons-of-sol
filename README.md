@@ -42,7 +42,7 @@ TypeScript shape; the Python loader is `backend/board.py`.
 Where a roll lands, including orbit exits, gravity wells, and the pellet
 cost of leaving a planet or moon, is `backend/movement.py`. It is a pure
 function of the map, a distance, and (when the caller knows it) the pellet
-tank. There is one rule set, the 1986 printing. Nothing in this layer
+tank. Nothing in this layer
 switches rules.
 
 `backend/turn.py` plays one turn on top of that. Pass the two dice in;
