@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { flushSync, mount, unmount } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { clearSession, loadSession, saveSession } from "../src/game/session";
-import type { GameSnapshot } from "../src/game/api";
+import { clearSession, loadSession, saveSession } from "../src/session";
+import type { GameSnapshot } from "../src/api";
 
 const api = vi.hoisted(() => ({
   createGame: vi.fn(),
@@ -12,7 +12,7 @@ const api = vi.hoisted(() => ({
   sendAction: vi.fn(),
 }));
 
-vi.mock("../src/game/api", () => api);
+vi.mock("../src/api", () => api);
 
 let rendered: ReturnType<typeof mount> | undefined;
 
@@ -137,7 +137,7 @@ describe("game sessions", () => {
   });
 
   it("polls only while another player can update the game", async () => {
-    const { default: App } = await import("../src/game/App.svelte");
+    const { default: App } = await import("../src/App.svelte");
     api.createGame.mockResolvedValue({
       ...hostedGame(),
       state: { ...hostedGame().state, phase: "post_roll" },
@@ -174,7 +174,7 @@ describe("game sessions", () => {
   });
 
   it("ignores an in-flight refresh after quitting", async () => {
-    const { default: App } = await import("../src/game/App.svelte");
+    const { default: App } = await import("../src/App.svelte");
     saveSession(localStorage, { gameId: "game-1", playerId: "ada", token: "ada-token" });
     localStorage.setItem(
       "barons-of-sol-last-seat",
@@ -212,7 +212,7 @@ describe("game sessions", () => {
   });
 
   it("quits the current seat and returns to a fresh lobby", async () => {
-    const { default: App } = await import("../src/game/App.svelte");
+    const { default: App } = await import("../src/App.svelte");
     saveSession(localStorage, { gameId: "game-1", playerId: "bea", token: "bea-token" });
     api.createGame.mockResolvedValue(hostedGame());
     api.fetchGame.mockResolvedValue(hostedGame());

@@ -5,9 +5,13 @@
     "predev": "node dev/ensure-config.mjs",
     "dev:api": "node dev/start-api.mjs",
     "dev:web": "npm run dev --prefix frontend -- --host 127.0.0.1 --port 5173",
-    "dev": "concurrently -k -n api,web -c blue,green \"npm:dev:api\" \"npm:dev:web\""
+    "dev": "concurrently -k -n api,web -c blue,green \"npm:dev:api\" \"npm:dev:web\"",
+    "favicons": "node dev/generate-favicons.mjs",
+    "readme-banner": "node dev/generate-readme-banner.mjs"
   },
   "devDependencies": {
-    "concurrently": "^9.2.1"
+    "concurrently": "^9.2.1",
+    "opentype.js": "^2.0.0",
+    "sharp": "^0.34.5"
   }
 }

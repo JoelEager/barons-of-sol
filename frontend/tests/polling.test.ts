@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { GameSnapshot } from "../src/game/api";
-import { shouldPollGame, shouldReplaceSnapshot } from "../src/game/polling";
+import type { GameSnapshot } from "../src/api";
+import { shouldPollGame, shouldReplaceSnapshot } from "../src/polling";
 
 function game(currentPlayerId: string, phase = "pre_roll", isAi = false): GameSnapshot {
   return {

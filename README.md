@@ -36,7 +36,7 @@ for details.
 The flight map is [`backend/data/board.json`](backend/data/board.json). That
 file is the only copy: the Lambda package includes it with the rest of
 `backend/`, and the front end imports the same file.
-[`frontend/src/game/board.ts`](frontend/src/game/board.ts) is the
+[`frontend/src/board/board.ts`](frontend/src/board/board.ts) is the
 TypeScript shape; the Python loader is `backend/board.py`.
 
 Where a roll lands, including orbit exits, gravity wells, and the pellet
@@ -80,7 +80,7 @@ cd frontend && npm test && npm run check
 
 One command starts the in-memory API (`TABLE_NAME=:memory:`) and the Vite dev
 server (API proxied on port 5173). Open
-[the game](http://127.0.0.1:5173/src/game/index.html) in multiple tabs; host a
+[the game](http://127.0.0.1:5173/src/index.html) in multiple tabs; host a
 2–4 player table, share one join link (opens the lobby on **Spectate** by default; pick a seat to play), with phase-aware
 controls. The event log shows rolls, rent, Solar Flare draws, and eliminations.
 Enable **Dev dice override** in the lobby only when running locally—production

@@ -32,7 +32,7 @@ graph, deed tables). `py-tests/test_movement.py` checks where a roll lands.
 rent, and buying. `py-tests/test_fuel.py` checks pellet prices, fuel
 stations, and the low-tank takeover. `py-tests/test_debt.py` checks
 buy-back, debt settlement, bankruptcy, and stranding. The board tests read `backend/data/board.json`, which is
-also what `frontend/src/game/board.ts` imports. `frontend/tests/board.test.ts`
+also what `frontend/src/board/board.ts` imports. `frontend/tests/board/board.test.ts`
 checks that file against the TypeScript types, so the two sides cannot drift.
 
 ## Local playtest (recommended)
@@ -47,7 +47,14 @@ npm run dev
 
 The two install commands are needed on first setup to install the root dev
 tools and frontend dependencies respectively. Open
-http://127.0.0.1:5173/src/game/index.html to play.
+http://127.0.0.1:5173/src/index.html to play.
+
+To test a production build instead, run `npm run build` in `frontend/`. The
+entry point is `frontend/dist/src/index.html` (not `dist/index.html`), so serve
+`frontend/dist` with a static server and open `/src/index.html`, for example
+`npx vite preview` from `frontend/` and then
+http://127.0.0.1:4173/src/index.html. The same path is the CloudFront
+`DefaultRootObject`.
 
 See the README **Local playtesting** section. The default dev config uses an
 in-memory store (no AWS).

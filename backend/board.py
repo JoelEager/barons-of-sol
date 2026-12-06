@@ -3,7 +3,7 @@
 `data/board.json` is the only copy of the board. This module loads it into
 plain objects and checks that the graph and the deed tables are usable.
 The front end imports that same file; its types live in
-`frontend/src/game/board.ts`.
+`frontend/src/board/board.ts`.
 
 Numbers that later turn
 resolution will need (starting Credits, Earth bonuses, pellet prices)

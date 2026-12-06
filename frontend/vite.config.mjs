@@ -12,7 +12,7 @@ export default defineConfig({
     outDir: "dist",
     emptyOutDir: true,
     rollupOptions: {
-      input: "src/game/index.html",
+      input: "src/index.html",
     },
   },
   // Svelte's browser export supports component tests mounted in jsdom.
