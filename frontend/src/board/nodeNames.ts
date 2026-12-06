@@ -32,7 +32,7 @@ export const NODE_NAMES: Record<string, string> = {
   Dock_Uranus: "Uranus Space Dock",
   Uranus_Umbriel: "Umbriel",
   Uranus_Oberon: "Oberon",
-  Uranus_Puck: "1985 U1",
+  Uranus_Puck: "Puck",
   Lab_Uranus: "Uranus Research Lab",
   Space_Uranus_1: "Uranus Lane",
   Uranus_Ariel: "Ariel",
