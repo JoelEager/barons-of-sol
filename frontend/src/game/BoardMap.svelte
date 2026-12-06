@@ -53,6 +53,7 @@
     currentPlayerId?: string;
     events?: GameEvent[];
     onAnimationPlayerChange?: (playerId: string) => void;
+    onOpenDeed?: (nodeId: string) => void;
   }
 
   let {
@@ -67,6 +68,7 @@
     currentPlayerId = "",
     events = [],
     onAnimationPlayerChange,
+    onOpenDeed,
   }: Props = $props();
 
   const positions = layoutById();
@@ -206,6 +208,32 @@
   function handleNodeClick(nodeId: string) {
     if (suppressClick || !canPickLanding || !choiceSet.has(nodeId)) return;
     onPickLanding?.(nodeId);
+  }
+
+  function handleDeedOpen(node: BoardNode) {
+    if (suppressClick || !node.deed || !onOpenDeed) return;
+    onOpenDeed(node.id);
+  }
+
+  function handleNodeActivate(node: BoardNode) {
+    if (canPickLanding && choiceSet.has(node.id)) {
+      handleNodeClick(node.id);
+      return;
+    }
+    handleDeedOpen(node);
+  }
+
+  export function nodeClientPoint(nodeId: string): { x: number; y: number } | null {
+    const pos = positions.get(nodeId);
+    if (!pos || !svgEl) return null;
+    const box = svgEl.getBoundingClientRect();
+    if (box.width <= 0 || box.height <= 0) return null;
+    const relX = (pos.x - viewport.x) / viewport.width;
+    const relY = (pos.y - viewport.y) / viewport.height;
+    return {
+      x: box.left + relX * box.width,
+      y: box.top + relY * box.height,
+    };
   }
 
   function shipRingOffset(index: number, total: number, deed: boolean): { dx: number; dy: number } {
@@ -475,14 +503,16 @@
               opacity="1"
               filter={landable ? "url(#glow-legal)" : undefined}
               class:pointer={canPickLanding && landable}
-              onclick={() => handleNodeClick(node.id)}
+              class:deed-pointer={Boolean(node.deed && onOpenDeed)}
+              onclick={() => handleNodeActivate(node)}
             />
           {:else}
             {@const icon = locationIconPath(node.kind, node)}
             <g
               class:pointer={canPickLanding && landable}
+              class:deed-inspect={Boolean(node.deed && onOpenDeed)}
               transform={`scale(${locationIconScale(node.kind)})`}
-              onclick={() => handleNodeClick(node.id)}
+              onclick={() => handleNodeActivate(node)}
             >
               {#if icon}
                 <path
@@ -578,7 +608,9 @@
     stroke-opacity: 0.9;
     filter: drop-shadow(0 0 2px rgba(60, 242, 255, 0.35));
   }
-  .node.clickable .pointer {
+  .node.clickable .pointer,
+  .node .deed-inspect,
+  .node .deed-pointer {
     cursor: pointer;
   }
   .depot {
