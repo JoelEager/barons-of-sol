@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { layoutById } from "../../src/board/boardLayout";
+import { layoutById, orreryMoonClusters } from "../../src/board/boardLayout";
 import { gasGiantMarkers, SOL_MARKER } from "../../src/board/gasGiants";
 
 describe("gas giant markers", () => {
@@ -13,17 +13,14 @@ describe("gas giant markers", () => {
       "Uranus",
       "Neptune",
     ]);
-    for (const marker of markers) {
-      expect(marker.r).toBeGreaterThan(48);
-    }
+    expect(markers.map((marker) => marker.r)).toEqual([40, 34, 25, 25]);
     const uranus = markers.find((marker) => marker.id === "Uranus")!;
     const neptune = markers.find((marker) => marker.id === "Neptune")!;
     expect(neptune.r).toBe(uranus.r);
-    expect(neptune.r).toBeLessThan(markers.find((marker) => marker.id === "Saturn")!.r);
-    expect(gasGiantMarkers().find((marker) => marker.id === "Saturn")!.r).toBe(80.13548687383707);
     const jupiter = markers.find((marker) => marker.id === "Jupiter")!;
-    expect(jupiter.r).toBeLessThan(SOL_MARKER.r);
     expect(jupiter.r).toBeGreaterThan(markers.find((marker) => marker.id === "Saturn")!.r);
+    expect(jupiter.cx).toBeCloseTo(orreryMoonClusters!.Jupiter.cx, 0);
+    expect(SOL_MARKER).toEqual({ cx: 0, cy: 0, r: 24 });
   });
 
   it("keeps each disk clear of its orbit nodes", () => {

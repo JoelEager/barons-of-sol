@@ -1,460 +1,523 @@
 {
- "source": "node coordinates from the GPL fan implementation view_1985.xml; layout only",
+ "source": "Tilted-orrery layout (Sun at 0,0; +x right, +y down). Positions only; graph topology unchanged.",
+ "meta": {
+  "source": "backend/data/board.json",
+  "crossings": 0,
+  "orbit_squash": 0.5,
+  "orbit_rx": {
+   "Mercury": 108.0,
+   "Venus": 189.3,
+   "Earth": 232.8,
+   "Mars": 288.3,
+   "Jupiter": 451.3,
+   "Saturn": 531.1,
+   "Uranus": 616.4,
+   "Neptune": 665.5,
+   "Pluto": 720.0
+  },
+  "note": "Sun at (0,0); +x right, +y down. Only positions; topology unchanged."
+ },
+ "clusters": {
+  "Jupiter": {
+   "cx": -450.5,
+   "cy": 13.3,
+   "rx": 128,
+   "ry": 70.4
+  },
+  "Uranus": {
+   "cx": 258.6,
+   "cy": -279.8,
+   "rx": 96,
+   "ry": 52.8
+  },
+  "Saturn": {
+   "cx": 429.2,
+   "cy": 156.5,
+   "rx": 122,
+   "ry": 67.1
+  },
+  "Neptune": {
+   "cx": -345.2,
+   "cy": 284.5,
+   "rx": 96,
+   "ry": 52.8
+  }
+ },
+ "sat_rings": {
+  "Earth": {
+   "cx": 149.8,
+   "cy": 89.1,
+   "rx": 46,
+   "ry": 25.3
+  },
+  "Pluto": {
+   "cx": 717.8,
+   "cy": 28.4,
+   "rx": 38,
+   "ry": 20.9
+  },
+  "Mars": {
+   "cx": 263.8,
+   "cy": -58.1,
+   "rx": 40,
+   "ry": 22.0
+  }
+ },
  "nodes": [
   {
    "id": "Earth",
-   "x": 708,
-   "y": 860
+   "x": 149.8,
+   "y": 89.1
   },
   {
    "id": "Well_Earth_1",
-   "x": 716,
-   "y": 778
+   "x": 121.8,
+   "y": 51.1
   },
   {
    "id": "Earth_Moon",
-   "x": 731,
-   "y": 731
+   "x": 97.8,
+   "y": 107.1
   },
   {
    "id": "Dock_Solar",
-   "x": 747,
-   "y": 672
+   "x": -8.9,
+   "y": 69.4
   },
   {
    "id": "Mercury",
-   "x": 787,
-   "y": 610
+   "x": -79.5,
+   "y": 36.5
   },
   {
    "id": "Station_1",
-   "x": 824,
-   "y": 549
+   "x": -146.2,
+   "y": 45.5
   },
   {
    "id": "Space_Earth_Jupiter_1",
-   "x": 859,
-   "y": 511
+   "x": -215.1,
+   "y": 41.6
   },
   {
    "id": "Space_Earth_Jupiter_2",
-   "x": 911,
-   "y": 474
+   "x": -276.1,
+   "y": 25.4
   },
   {
    "id": "Jupiter_Io",
-   "x": 989,
-   "y": 449
+   "x": -325.1,
+   "y": -0.9
   },
   {
    "id": "Dock_Jupiter",
-   "x": 1077,
-   "y": 426
+   "x": -330.1,
+   "y": 37.1
   },
   {
    "id": "Space_Jupiter_1",
-   "x": 1138,
-   "y": 391
+   "x": -358.1,
+   "y": 62.0
   },
   {
    "id": "Jupiter_Elara",
-   "x": 1184,
-   "y": 339
+   "x": -394.5,
+   "y": 76.6
   },
   {
    "id": "Jupiter_Callisto",
-   "x": 1201,
-   "y": 251
+   "x": -435.3,
+   "y": 83.2
   },
   {
    "id": "Station_2",
-   "x": 1170,
-   "y": 169
+   "x": -478.6,
+   "y": 82.0
   },
   {
    "id": "Jupiter_Thebe",
-   "x": 1104,
-   "y": 106
+   "x": -522.8,
+   "y": 71.4
   },
   {
    "id": "Space_Jupiter_2",
-   "x": 1028,
-   "y": 76
+   "x": -563.2,
+   "y": 46.7
   },
   {
    "id": "Jupiter_Metis",
-   "x": 944,
-   "y": 70
+   "x": -578.0,
+   "y": 6.9
   },
   {
    "id": "Jupiter_Ganymede",
-   "x": 836,
-   "y": 97
-  },
-  {
-   "id": "Lab_Jupiter",
-   "x": 749,
-   "y": 168
-  },
-  {
-   "id": "Jupiter_Himalia",
-   "x": 720,
-   "y": 233
-  },
-  {
-   "id": "Jupiter_Europa",
-   "x": 725,
-   "y": 315
-  },
-  {
-   "id": "Jupiter_Amalthea",
-   "x": 785,
-   "y": 401
-  },
-  {
-   "id": "Jupiter_Adrastea",
-   "x": 873,
-   "y": 440
+   "x": -558.5,
+   "y": -24.5
   },
   {
    "id": "Jupiter_Sinope",
-   "x": 750,
-   "y": 110
+   "x": -526.2,
+   "y": -86.0
   },
   {
    "id": "Well_Jupiter_1",
-   "x": 690,
-   "y": 110
+   "x": -468.1,
+   "y": -141.6
   },
   {
    "id": "Well_Jupiter_2",
-   "x": 636,
-   "y": 99
+   "x": -387.9,
+   "y": -189.0
   },
   {
    "id": "Well_Jupiter_3",
-   "x": 585,
-   "y": 82
+   "x": -289.9,
+   "y": -226.1
   },
   {
    "id": "Well_Jupiter_4",
-   "x": 531,
-   "y": 59
+   "x": -179.1,
+   "y": -251.7
   },
   {
    "id": "Station_3",
-   "x": 469,
-   "y": 59
+   "x": -60.3,
+   "y": -264.6
   },
   {
    "id": "Space_Jupiter_Uranus_1",
-   "x": 417,
-   "y": 90
+   "x": 60.9,
+   "y": -264.2
   },
   {
    "id": "Uranus_Miranda",
-   "x": 409,
-   "y": 161
+   "x": 178.8,
+   "y": -250.4
   },
   {
    "id": "Dock_Uranus",
-   "x": 424,
-   "y": 237
+   "x": 164.1,
+   "y": -289.1
   },
   {
    "id": "Uranus_Umbriel",
-   "x": 409,
-   "y": 330
+   "x": 187.0,
+   "y": -315.0
   },
   {
    "id": "Uranus_Oberon",
-   "x": 328,
-   "y": 392
+   "x": 226.6,
+   "y": -329.5
   },
   {
    "id": "Uranus_Puck",
-   "x": 256,
-   "y": 362
+   "x": 278.7,
+   "y": -331.4
   },
   {
    "id": "Lab_Uranus",
-   "x": 219,
-   "y": 302
+   "x": 338.3,
+   "y": -309.2
   },
   {
    "id": "Space_Uranus_1",
-   "x": 203,
-   "y": 241
+   "x": 353.1,
+   "y": -270.4
   },
   {
    "id": "Uranus_Ariel",
-   "x": 196,
-   "y": 158
-  },
-  {
-   "id": "Station_4",
-   "x": 231,
-   "y": 64
-  },
-  {
-   "id": "Uranus_Titania",
-   "x": 368,
-   "y": 66
+   "x": 330.1,
+   "y": -244.6
   },
   {
    "id": "Well_Uranus_1",
-   "x": 175,
-   "y": 97
+   "x": 452.0,
+   "y": -195.5
   },
   {
    "id": "Well_Uranus_2",
-   "x": 124,
-   "y": 71
+   "x": 558.3,
+   "y": -134.5
   },
   {
    "id": "Well_Uranus_3",
-   "x": 81,
-   "y": 119
+   "x": 651.3,
+   "y": -61.0
   },
   {
    "id": "Pluto",
-   "x": 64,
-   "y": 192
+   "x": 717.8,
+   "y": 28.4
   },
   {
    "id": "Pluto_Charon",
-   "x": 57,
-   "y": 262
+   "x": 685.3,
+   "y": 17.5
   },
   {
    "id": "Space_Pluto_Mars_1",
-   "x": 58,
-   "y": 329
+   "x": 614.8,
+   "y": -6.1
   },
   {
    "id": "Station_5",
-   "x": 67,
-   "y": 387
+   "x": 513.3,
+   "y": -30.6
   },
   {
    "id": "Space_Pluto_Mars_2",
-   "x": 86,
-   "y": 448
+   "x": 420.4,
+   "y": -46.4
   },
   {
    "id": "Space_Pluto_Mars_3",
-   "x": 134,
-   "y": 495
+   "x": 338.2,
+   "y": -55.3
   },
   {
    "id": "Mars_Phobos",
-   "x": 208,
-   "y": 496
+   "x": 303.7,
+   "y": -56.6
   },
   {
    "id": "Mars",
-   "x": 304,
-   "y": 512
+   "x": 263.8,
+   "y": -58.1
   },
   {
    "id": "Mars_Deimos",
-   "x": 364,
-   "y": 586
+   "x": 228.4,
+   "y": -68.4
   },
   {
    "id": "Space_Mars_Venus_1",
-   "x": 390,
-   "y": 636
+   "x": 172.0,
+   "y": -84.7
   },
   {
    "id": "Lab_Venus",
-   "x": 411,
-   "y": 693
+   "x": 86.9,
+   "y": -94.8
   },
   {
    "id": "Venus",
-   "x": 471,
-   "y": 778
+   "x": 12.7,
+   "y": -94.4
   },
   {
    "id": "Well_Venus_1",
-   "x": 524,
-   "y": 871
+   "x": 124.1,
+   "y": -59.2
   },
   {
    "id": "Saturn_Phoebe",
-   "x": 510,
-   "y": 944
+   "x": 244.4,
+   "y": 156.5
   },
   {
    "id": "Saturn_Mimas",
-   "x": 412,
-   "y": 954
+   "x": 312.4,
+   "y": 137.1
   },
   {
    "id": "Dock_Saturn",
-   "x": 331,
-   "y": 921
+   "x": 351.0,
+   "y": 105.0
   },
   {
    "id": "Saturn_Dione",
-   "x": 242,
-   "y": 898
+   "x": 398.0,
+   "y": 91.6
   },
   {
    "id": "Space_Saturn_1",
-   "x": 149,
-   "y": 893
+   "x": 443.2,
+   "y": 89.8
   },
   {
    "id": "Saturn_Iapetus",
-   "x": 76,
-   "y": 945
+   "x": 484.6,
+   "y": 96.7
   },
   {
    "id": "Saturn_Rhea",
-   "x": 82,
-   "y": 1032
+   "x": 520.4,
+   "y": 111.9
   },
   {
    "id": "Saturn_Tethys",
-   "x": 136,
-   "y": 1098
+   "x": 546.2,
+   "y": 137.4
   },
   {
    "id": "Station_6",
-   "x": 208,
-   "y": 1156
+   "x": 546.0,
+   "y": 175.9
   },
   {
    "id": "Saturn_Janus",
-   "x": 288,
-   "y": 1190
+   "x": 507.4,
+   "y": 207.9
   },
   {
    "id": "Saturn_Enceladus",
-   "x": 381,
-   "y": 1218
+   "x": 460.4,
+   "y": 221.3
   },
   {
    "id": "Lab_Saturn",
-   "x": 486,
-   "y": 1218
+   "x": 415.2,
+   "y": 223.1
   },
   {
    "id": "Saturn_Hyperion",
-   "x": 564,
-   "y": 1180
-  },
-  {
-   "id": "Saturn_Titan",
-   "x": 561,
-   "y": 1091
-  },
-  {
-   "id": "Station_7",
-   "x": 505,
-   "y": 1014
+   "x": 373.8,
+   "y": 216.2
   },
   {
    "id": "Well_Saturn_1",
-   "x": 597,
-   "y": 1139
+   "x": 298.8,
+   "y": 241.6
   },
   {
    "id": "Well_Saturn_2",
-   "x": 641,
-   "y": 1097
+   "x": 218.6,
+   "y": 262.3
   },
   {
    "id": "Well_Saturn_3",
-   "x": 694,
-   "y": 1069
+   "x": 134.5,
+   "y": 279.6
   },
   {
    "id": "Well_Saturn_4",
-   "x": 751,
-   "y": 1055
+   "x": 45.5,
+   "y": 294.4
   },
   {
    "id": "Station_8",
-   "x": 814,
-   "y": 1062
+   "x": -50.2,
+   "y": 306.2
   },
   {
    "id": "Space_Saturn_Neptune_1",
-   "x": 868,
-   "y": 1080
+   "x": -153.7,
+   "y": 313.2
   },
   {
    "id": "Neptune_Nereid",
-   "x": 936,
-   "y": 1129
+   "x": -264.2,
+   "y": 312.9
   },
   {
    "id": "Space_Neptune_1",
-   "x": 1017,
-   "y": 1186
+   "x": -322.9,
+   "y": 335.9
   },
   {
    "id": "Dock_Neptune",
-   "x": 1108,
-   "y": 1184
+   "x": -375.1,
+   "y": 334.7
   },
   {
    "id": "Space_Neptune_2",
-   "x": 1181,
-   "y": 1131
+   "x": -415.2,
+   "y": 320.6
   },
   {
    "id": "Lab_Neptune",
-   "x": 1208,
-   "y": 1061
+   "x": -439.2,
+   "y": 295.0
   },
   {
    "id": "Space_Neptune_3",
-   "x": 1194,
-   "y": 977
+   "x": -426.1,
+   "y": 256.1
   },
   {
    "id": "Neptune_Triton",
-   "x": 1133,
-   "y": 914
+   "x": -367.4,
+   "y": 233.2
   },
   {
    "id": "Station_9",
-   "x": 1020,
-   "y": 904
+   "x": -315.2,
+   "y": 234.4
   },
   {
    "id": "Space_Neptune_4",
-   "x": 952,
-   "y": 940
-  },
-  {
-   "id": "Space_Neptune_5",
-   "x": 909,
-   "y": 1032
+   "x": -275.1,
+   "y": 248.4
   },
   {
    "id": "Well_Neptune_1",
-   "x": 879,
-   "y": 976
+   "x": -125.6,
+   "y": 231.8
   },
   {
    "id": "Well_Neptune_2",
-   "x": 826,
-   "y": 993
+   "x": -9.5,
+   "y": 200.3
   },
   {
    "id": "Well_Neptune_3",
-   "x": 775,
-   "y": 992
+   "x": 71.9,
+   "y": 162.9
   },
   {
    "id": "Lab_Earth",
-   "x": 722,
-   "y": 958
+   "x": 123.5,
+   "y": 125.2
+  },
+  {
+   "id": "Lab_Jupiter",
+   "x": -525.4,
+   "y": -43.8
+  },
+  {
+   "id": "Jupiter_Himalia",
+   "x": -486.5,
+   "y": -54.3
+  },
+  {
+   "id": "Jupiter_Europa",
+   "x": -444.3,
+   "y": -57.0
+  },
+  {
+   "id": "Jupiter_Amalthea",
+   "x": -400.3,
+   "y": -51.5
+  },
+  {
+   "id": "Jupiter_Adrastea",
+   "x": -356.8,
+   "y": -34.7
+  },
+  {
+   "id": "Station_4",
+   "x": 290.6,
+   "y": -230.0
+  },
+  {
+   "id": "Uranus_Titania",
+   "x": 238.4,
+   "y": -228.1
+  },
+  {
+   "id": "Saturn_Titan",
+   "x": 337.9,
+   "y": 201.0
+  },
+  {
+   "id": "Station_7",
+   "x": 312.2,
+   "y": 175.5
+  },
+  {
+   "id": "Space_Neptune_5",
+   "x": -251.1,
+   "y": 274.0
   }
  ]
 }

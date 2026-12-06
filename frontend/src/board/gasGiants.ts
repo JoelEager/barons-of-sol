@@ -1,14 +1,26 @@
 import type { GroupId } from "./board";
-import { layoutById, type LayoutNode } from "./boardLayout";
+import {
+  layoutById,
+  orreryMoonClusters,
+  type LayoutNode,
+} from "./boardLayout";
 
 interface GasGiantOrbit {
   id: GroupId;
   name: string;
-  /** Moon-orbit nodes. The gravity-well exit is left out so it does not pull the center. */
+  /** Moon-orbit nodes. Phoebe is routed from Venus and is not part of Saturn's ring fit. */
   nodes: string[];
 }
 
-/** Room left between the disk edge and the nearest orbit icon. */
+/** Fixed disc radius inside the moon ring (tilted-orrery layout). */
+const GIANT_DISC_R: Record<"Jupiter" | "Saturn" | "Uranus" | "Neptune", number> = {
+  Jupiter: 40,
+  Saturn: 34,
+  Uranus: 25,
+  Neptune: 25,
+};
+
+/** Room left between the disk edge and the nearest orbit icon (legacy fallback). */
 const ORBIT_CLEARANCE = 34;
 
 /** Applied after the orbit fit so every giant sits a little smaller in its ring. */
@@ -40,7 +52,6 @@ const GAS_GIANT_ORBITS: GasGiantOrbit[] = [
     id: "Saturn",
     name: "Saturn",
     nodes: [
-      "Saturn_Phoebe",
       "Saturn_Mimas",
       "Dock_Saturn",
       "Saturn_Dione",
@@ -91,7 +102,7 @@ const GAS_GIANT_ORBITS: GasGiantOrbit[] = [
   },
 ];
 
-export const SOL_MARKER = { cx: 580, cy: 560, r: 118 };
+export const SOL_MARKER = { cx: 0, cy: 0, r: 24 };
 
 export interface GasGiantMarker {
   id: GroupId;
@@ -101,9 +112,7 @@ export interface GasGiantMarker {
   r: number;
 }
 
-export function gasGiantMarkers(
-  positions: Map<string, LayoutNode> = layoutById(),
-): GasGiantMarker[] {
+function legacyGasGiantMarkers(positions: Map<string, LayoutNode>): GasGiantMarker[] {
   return GAS_GIANT_ORBITS.map((giant) => {
     const points = giant.nodes.map((id) => {
       const point = positions.get(id);
@@ -113,12 +122,31 @@ export function gasGiantMarkers(
     const cx = points.reduce((sum, point) => sum + point.x, 0) / points.length;
     const cy = points.reduce((sum, point) => sum + point.y, 0) / points.length;
     const nearest = Math.min(...points.map((point) => Math.hypot(point.x - cx, point.y - cy)));
-    const r = giant.id === "Jupiter"
-      ? SOL_MARKER.r * 0.78
-      : (nearest - ORBIT_CLEARANCE) * GIANT_SCALE;
+    const r = giant.id === "Jupiter" ? 118 * 0.78 : (nearest - ORBIT_CLEARANCE) * GIANT_SCALE;
     return { id: giant.id, name: giant.name, cx, cy, r };
   }).map((marker, _index, markers) => {
     const uranus = markers.find((item) => item.id === "Uranus");
     return marker.id === "Neptune" && uranus ? { ...marker, r: uranus.r } : marker;
+  });
+}
+
+export function gasGiantMarkers(
+  positions: Map<string, LayoutNode> = layoutById(),
+): GasGiantMarker[] {
+  const clusters = orreryMoonClusters;
+  if (!clusters) {
+    return legacyGasGiantMarkers(positions);
+  }
+  return GAS_GIANT_ORBITS.map((giant) => {
+    const cluster = clusters[giant.id];
+    if (!cluster) throw new Error(`orrery cluster missing for ${giant.id}`);
+    const discR = GIANT_DISC_R[giant.id as keyof typeof GIANT_DISC_R];
+    return {
+      id: giant.id,
+      name: giant.name,
+      cx: cluster.cx,
+      cy: cluster.cy,
+      r: discR,
+    };
   });
 }

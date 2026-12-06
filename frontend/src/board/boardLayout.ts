@@ -9,6 +9,25 @@ export interface LayoutNode {
   y: number;
 }
 
+export interface OrreryRing {
+  cx: number;
+  cy: number;
+  rx: number;
+  ry: number;
+}
+
+export interface OrreryLayoutMeta {
+  orbit_squash: number;
+  orbit_rx: Record<string, number>;
+}
+
+interface LayoutDocument {
+  nodes: LayoutNode[];
+  meta?: OrreryLayoutMeta;
+  clusters?: Record<string, OrreryRing>;
+  sat_rings?: Record<string, OrreryRing>;
+}
+
 export interface BoardEdge {
   from: string;
   to: string;
@@ -38,9 +57,7 @@ export const PLAYER_SHIP_COLORS: Record<string, string> = {
 
 const DEFAULT_SHIP_COLOR = "#e9ecef";
 
-export function parseLayout(data: unknown): LayoutNode[] {
-  if (!data || typeof data !== "object") throw new Error("board layout must be an object");
-  const nodes = (data as { nodes?: unknown }).nodes;
+function parseLayoutNodes(nodes: unknown): LayoutNode[] {
   if (!Array.isArray(nodes) || nodes.length === 0) {
     throw new Error("board layout nodes missing");
   }
@@ -54,10 +71,127 @@ export function parseLayout(data: unknown): LayoutNode[] {
   });
 }
 
-export const boardLayout: LayoutNode[] = parseLayout(layoutDoc);
+function parseRingMap(raw: unknown): Record<string, OrreryRing> | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const out: Record<string, OrreryRing> = {};
+  for (const [key, value] of Object.entries(raw)) {
+    if (!value || typeof value !== "object") continue;
+    const { cx, cy, rx, ry } = value as OrreryRing;
+    if ([cx, cy, rx, ry].every((n) => Number.isFinite(n))) {
+      out[key] = { cx: Number(cx), cy: Number(cy), rx: Number(rx), ry: Number(ry) };
+    }
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
+export function parseLayoutDocument(data: unknown): LayoutDocument {
+  if (!data || typeof data !== "object") throw new Error("board layout must be an object");
+  const doc = data as LayoutDocument;
+  const nodes = parseLayoutNodes(doc.nodes);
+  const metaRaw = (doc as { meta?: unknown }).meta;
+  let meta: OrreryLayoutMeta | undefined;
+  if (metaRaw && typeof metaRaw === "object") {
+    const squash = (metaRaw as OrreryLayoutMeta).orbit_squash;
+    const orbitRx = (metaRaw as OrreryLayoutMeta).orbit_rx;
+    if (Number.isFinite(squash) && orbitRx && typeof orbitRx === "object") {
+      meta = { orbit_squash: Number(squash), orbit_rx: orbitRx };
+    }
+  }
+  return {
+    nodes,
+    meta,
+    clusters: parseRingMap((doc as LayoutDocument).clusters),
+    sat_rings: parseRingMap((doc as LayoutDocument).sat_rings),
+  };
+}
+
+export function parseLayout(data: unknown): LayoutNode[] {
+  return parseLayoutDocument(data).nodes;
+}
+
+const layoutDocument = parseLayoutDocument(layoutDoc);
+
+export const boardLayout: LayoutNode[] = layoutDocument.nodes;
+export const orreryLayoutMeta = layoutDocument.meta;
+export const orreryMoonClusters = layoutDocument.clusters;
+export const orrerySatRings = layoutDocument.sat_rings;
+
+/** Layout generator enforces this minimum center-to-center gap (see tools/orrery-layout/layout.py). */
+export const LAYOUT_MIN_NODE_DISTANCE = 28;
 
 export const layoutById = (): Map<string, LayoutNode> =>
   new Map(boardLayout.map((node) => [node.id, node]));
+
+function orient2d(
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+  cx: number,
+  cy: number,
+): number {
+  return (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+}
+
+export interface LayoutEdgeCrossing {
+  a: BoardEdge;
+  b: BoardEdge;
+}
+
+/** Undirected edges that cross at a point interior to both segments (shared endpoints OK). */
+export interface LayoutNodesTooClose {
+  a: string;
+  b: string;
+  distance: number;
+}
+
+export function findLayoutNodesTooClose(
+  minDistance = LAYOUT_MIN_NODE_DISTANCE,
+  coords: Map<string, LayoutNode> = layoutById(),
+): LayoutNodesTooClose[] {
+  const ids = [...coords.keys()];
+  const tooClose: LayoutNodesTooClose[] = [];
+  for (let i = 0; i < ids.length; i++) {
+    for (let j = i + 1; j < ids.length; j++) {
+      const a = coords.get(ids[i])!;
+      const b = coords.get(ids[j])!;
+      const distance = Math.hypot(a.x - b.x, a.y - b.y);
+      if (distance < minDistance) {
+        tooClose.push({ a: ids[i], b: ids[j], distance });
+      }
+    }
+  }
+  return tooClose;
+}
+
+export function findLayoutEdgeCrossings(
+  coords: Map<string, LayoutNode> = layoutById(),
+  edges: BoardEdge[] = buildBoardEdges(),
+): LayoutEdgeCrossing[] {
+  const crossings: LayoutEdgeCrossing[] = [];
+  for (let i = 0; i < edges.length; i++) {
+    for (let j = i + 1; j < edges.length; j++) {
+      const e1 = edges[i];
+      const e2 = edges[j];
+      if (e1.from === e2.from || e1.from === e2.to || e1.to === e2.from || e1.to === e2.to) {
+        continue;
+      }
+      const a = coords.get(e1.from);
+      const b = coords.get(e1.to);
+      const c = coords.get(e2.from);
+      const d = coords.get(e2.to);
+      if (!a || !b || !c || !d) continue;
+      const o1 = orient2d(a.x, a.y, b.x, b.y, c.x, c.y);
+      const o2 = orient2d(a.x, a.y, b.x, b.y, d.x, d.y);
+      const o3 = orient2d(c.x, c.y, d.x, d.y, a.x, a.y);
+      const o4 = orient2d(c.x, c.y, d.x, d.y, b.x, b.y);
+      if (o1 * o2 < 0 && o3 * o4 < 0) {
+        crossings.push({ a: e1, b: e2 });
+      }
+    }
+  }
+  return crossings;
+}
 
 export function buildBoardEdges(nodes: BoardNode[] = board.nodes): BoardEdge[] {
   const edges: BoardEdge[] = [];

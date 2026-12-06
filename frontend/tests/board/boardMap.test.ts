@@ -82,6 +82,13 @@ function shipNode(): string {
   return /translate\(([-\d.]+) ([-\d.]+)\)/.exec(match)?.slice(1).join(",") ?? match;
 }
 
+function shipTranslate(): { x: number; y: number } {
+  const match = /translate\(([-\d.]+) ([-\d.]+)\)/.exec(
+    document.querySelector(".ships > g")?.getAttribute("transform") ?? "",
+  );
+  return { x: Number(match?.[1]), y: Number(match?.[2]) };
+}
+
 describe("ship animation", () => {
   it("keeps the ship at its origin on the first frame of a move", async () => {
     const harness = mount(BoardMapHarness, { target: document.body });
@@ -91,9 +98,22 @@ describe("ship animation", () => {
     harness.moveTo("Station_1");
     flushSync();
     expect(shipNode()).toBe(origin);
-    await vi.waitFor(() => expect(shipNode()).toBe("738,778"), { timeout: 1000 });
-    expect(shipNode()).not.toBe("846,549");
-    await vi.waitFor(() => expect(shipNode()).toBe("846,549"), { timeout: 3000 });
+    await vi.waitFor(
+      () => {
+        const { x, y } = shipTranslate();
+        expect(x).toBeCloseTo(143.8, 1);
+        expect(y).toBeCloseTo(51.1, 1);
+      },
+      { timeout: 1000 },
+    );
+    await vi.waitFor(
+      () => {
+        const { x, y } = shipTranslate();
+        expect(x).toBeCloseTo(-124.2, 1);
+        expect(y).toBeCloseTo(45.5, 1);
+      },
+      { timeout: 3000 },
+    );
     unmount(rendered);
     rendered = undefined;
   });
@@ -217,7 +237,7 @@ describe("gas giant labels", () => {
     expect(labels).toHaveLength(4);
     expect(labels.every((label) => !label.hasAttribute("font-size"))).toBe(true);
     expect(labels.every((label) => !label.hasAttribute("stroke-width"))).toBe(true);
-    expect(document.querySelector(".sol circle")?.getAttribute("fill")).toBe("#ffd43b");
+    expect(document.querySelector('.sol circle[fill="url(#sungrad)"]')).not.toBeNull();
     expect(document.querySelector(".sol .body-name")?.textContent).toBe("Sol");
 
     (rendered as unknown as { zoomOut: () => void }).zoomOut();
