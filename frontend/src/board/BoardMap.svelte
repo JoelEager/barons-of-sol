@@ -75,6 +75,7 @@
   const giants = gasGiantMarkers(positions);
   const baseViewport = parseViewBox(layoutViewBox(48));
   const edges = $derived(buildBoardEdges(data.nodes));
+  const boardNodesById = $derived(new Map(data.nodes.map((node) => [node.id, node])));
   const choiceSet = $derived(new Set(landingChoices));
 
   let viewport = $state<Viewport>({ ...baseViewport });
@@ -205,22 +206,28 @@
     });
   });
 
-  function handleNodeClick(nodeId: string) {
-    if (suppressClick || !canPickLanding || !choiceSet.has(nodeId)) return;
-    onPickLanding?.(nodeId);
+  type NodeClickAction = "landing" | "deed";
+
+  function nodeClickAction(node: BoardNode): NodeClickAction | null {
+    if (canPickLanding && choiceSet.has(node.id)) return "landing";
+    if (node.deed && onOpenDeed) return "deed";
+    return null;
   }
 
-  function handleDeedOpen(node: BoardNode) {
-    if (suppressClick || !node.deed || !onOpenDeed) return;
-    onOpenDeed(node.id);
+  function nodeFromTarget(target: EventTarget | null): BoardNode | null {
+    const element = target as Element | null;
+    const nodeId = element?.closest(".node")?.getAttribute("data-node-id");
+    return nodeId ? (boardNodesById.get(nodeId) ?? null) : null;
   }
 
   function handleNodeActivate(node: BoardNode) {
-    if (canPickLanding && choiceSet.has(node.id)) {
-      handleNodeClick(node.id);
+    if (suppressClick) return;
+    const action = nodeClickAction(node);
+    if (action === "landing") {
+      onPickLanding?.(node.id);
       return;
     }
-    handleDeedOpen(node);
+    if (action === "deed") onOpenDeed?.(node.id);
   }
 
   export function nodeClientPoint(nodeId: string): { x: number; y: number } | null {
@@ -267,8 +274,9 @@
     dragStartY = event.clientY;
     dragViewport = { ...viewport };
     // Capturing on pointerdown retargets the browser's click to the SVG,
-    // bypassing the destination marker. Preserve its click until it is a drag.
-    deferCaptureToDrag = (event.target as Element).closest(".node.clickable") !== null;
+    // bypassing interactive markers. Preserve their clicks until they become drags.
+    const targetNode = nodeFromTarget(event.target);
+    deferCaptureToDrag = targetNode ? nodeClickAction(targetNode) !== null : false;
     if (!deferCaptureToDrag) {
       (event.currentTarget as Element).setPointerCapture?.(event.pointerId);
     }
@@ -458,6 +466,7 @@
       {@const pos = positions.get(node.id)}
       {#if pos}
         {@const landable = choiceSet.has(node.id)}
+        {@const clickAction = nodeClickAction(node)}
         {@const hasStation = mapDeeds[node.id]?.has_station}
         {@const ownerId = mapDeeds[node.id]?.owner_id}
         {@const deed = usesDeedMarker(node)}
@@ -473,7 +482,8 @@
         <g
           class="node"
           class:landable
-          class:clickable={canPickLanding && landable}
+          class:clickable={clickAction !== null}
+          data-node-id={node.id}
           transform={`translate(${pos.x}, ${pos.y})`}
           role="group"
           onpointerenter={() => {
@@ -502,15 +512,15 @@
               stroke-width={landable ? 3 : 1.2}
               opacity="1"
               filter={landable ? "url(#glow-legal)" : undefined}
-              class:pointer={canPickLanding && landable}
-              class:deed-pointer={Boolean(node.deed && onOpenDeed)}
+              class:pointer={clickAction === "landing"}
+              class:deed-pointer={clickAction === "deed"}
               onclick={() => handleNodeActivate(node)}
             />
           {:else}
             {@const icon = locationIconPath(node.kind, node)}
             <g
-              class:pointer={canPickLanding && landable}
-              class:deed-inspect={Boolean(node.deed && onOpenDeed)}
+              class:pointer={clickAction === "landing"}
+              class:deed-inspect={clickAction === "deed"}
               transform={`scale(${locationIconScale(node.kind)})`}
               onclick={() => handleNodeActivate(node)}
             >

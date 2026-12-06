@@ -43,6 +43,28 @@ function renderMap(onPickLanding = vi.fn()) {
   return { svg, marker, onPickLanding };
 }
 
+function nodeByName(name: string): Element {
+  const node = [...document.querySelectorAll(".node")].find(
+    (group) => group.querySelector("title")?.textContent === name,
+  );
+  expect(node, `${name} node`).toBeDefined();
+  return node!;
+}
+
+function renderDeedMap(onOpenDeed = vi.fn()) {
+  rendered = mount(BoardMap, {
+    target: document.body,
+    props: {
+      players: [],
+      deeds: {},
+      onOpenDeed,
+    },
+  });
+  flushSync();
+  const svg = document.querySelector("svg.board") as SVGSVGElement;
+  return { svg, onOpenDeed };
+}
+
 function ship(node_id: string): PlayerRow {
   return {
     id: "ada",
@@ -209,6 +231,55 @@ describe("gas giant labels", () => {
       if (labels.every((label) => label.classList.contains("visible"))) break;
     }
     expect(labels.every((label) => label.classList.contains("visible"))).toBe(true);
+  });
+});
+
+describe("deed inspection", () => {
+  it("keeps a stationary planet click intact instead of capturing it for panning", () => {
+    const { svg, onOpenDeed } = renderDeedMap();
+    const marker = nodeByName("Mars").querySelector("circle.deed-pointer")!;
+    const capture = vi.fn();
+    Object.assign(svg, { setPointerCapture: capture, releasePointerCapture: vi.fn() });
+
+    pointer(marker, "pointerdown", 100);
+    expect(capture).not.toHaveBeenCalled();
+    pointer(marker, "pointerup", 100);
+    marker.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+
+    expect(onOpenDeed).toHaveBeenCalledWith("Mars");
+  });
+
+  it("keeps a stationary facility-icon click intact instead of capturing it for panning", () => {
+    const { svg, onOpenDeed } = renderDeedMap();
+    const icon = nodeByName("Solar Space Dock").querySelector(".deed-inspect")!;
+    const target = icon.querySelector("path") ?? icon;
+    const capture = vi.fn();
+    Object.assign(svg, { setPointerCapture: capture, releasePointerCapture: vi.fn() });
+
+    pointer(target, "pointerdown", 100);
+    expect(capture).not.toHaveBeenCalled();
+    pointer(target, "pointerup", 100);
+    target.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+
+    expect(onOpenDeed).toHaveBeenCalledWith("Dock_Solar");
+  });
+
+  it("captures a deed-marker gesture once it becomes a drag and suppresses inspection", async () => {
+    const { svg, onOpenDeed } = renderDeedMap();
+    const marker = nodeByName("Mars").querySelector("circle.deed-pointer")!;
+    const capture = vi.fn();
+    Object.assign(svg, { setPointerCapture: capture, releasePointerCapture: vi.fn() });
+
+    pointer(marker, "pointerdown", 100);
+    pointer(svg, "pointermove", 120);
+    expect(capture).toHaveBeenCalledWith(1);
+    pointer(svg, "pointerup", 120);
+    marker.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    expect(onOpenDeed).not.toHaveBeenCalled();
+
+    await new Promise((resolve) => queueMicrotask(resolve));
+    marker.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    expect(onOpenDeed).toHaveBeenCalledWith("Mars");
   });
 });
 
