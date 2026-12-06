@@ -6,14 +6,11 @@ import { svelte } from "@sveltejs/vite-plugin-svelte";
 const frontendRoot = path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
-  publicDir: "public",
+  publicDir: "static",
   plugins: [svelte()],
   build: {
     outDir: "dist",
     emptyOutDir: true,
-    rollupOptions: {
-      input: "src/index.html",
-    },
   },
   // Svelte's browser export supports component tests mounted in jsdom.
   resolve: {

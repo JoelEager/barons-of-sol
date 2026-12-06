@@ -32,8 +32,7 @@ aws cloudformation describe-stacks --stack-name barons-of-sol \
 ```
 
 The build output is `frontend/dist`, and the game's entry point inside it is
-`src/index.html` (`DefaultRootObject` in `aws-template.yaml`). Keep that path in
-sync if the Vite `input` in `frontend/vite.config.mjs` ever moves.
+`index.html` (`DefaultRootObject` in `aws-template.yaml`).
 
 The `SiteUrl` output (or `DistributionDomain` without a custom domain) is your
 game URL. Re-run step 2 after every front-end change (`aws cloudfront

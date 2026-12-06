@@ -120,8 +120,8 @@ describe("sound assets", () => {
   it("ships each selected sound in Ogg and AAC formats", () => {
     for (const file of Object.values(SOUND_EFFECT_FILES)) {
       const id = path.basename(file).replace(/\.(ogg|m4a)$/, "");
-      expect(existsSync(path.join("public", "sfx", `${id}.ogg`)), `${id}.ogg`).toBe(true);
-      expect(existsSync(path.join("public", "sfx", `${id}.m4a`)), `${id}.m4a`).toBe(true);
+      expect(existsSync(path.join("static", "sfx", `${id}.ogg`)), `${id}.ogg`).toBe(true);
+      expect(existsSync(path.join("static", "sfx", `${id}.m4a`)), `${id}.m4a`).toBe(true);
     }
   });
 });

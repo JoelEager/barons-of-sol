@@ -166,7 +166,7 @@ Resources:
       DistributionConfig:
         Enabled: true
         Comment: !Sub "Barons of Sol ${Stage} front end"
-        DefaultRootObject: src/index.html
+        DefaultRootObject: index.html
         Origins:
           - Id: static
             DomainName: !GetAtt StaticBucket.RegionalDomainName
