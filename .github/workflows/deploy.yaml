@@ -44,6 +44,8 @@ jobs:
         env:
           WEB_ACL_ID: ${{ vars.WEB_ACL_ID }}
           FLAT_RATE_PLAN: ${{ vars.FLAT_RATE_PLAN }}
+          DOMAIN_NAME: ${{ vars.DOMAIN_NAME }}
+          CERTIFICATE_ARN: ${{ vars.CERTIFICATE_ARN }}
         run: |
           set -euo pipefail
           overrides=(Stage=prod)
@@ -52,6 +54,16 @@ jobs:
           fi
           if [[ "${FLAT_RATE_PLAN:-}" == "true" ]]; then
             overrides+=("FlatRatePlan=true")
+          fi
+          if [[ -n "${DOMAIN_NAME:-}" || -n "${CERTIFICATE_ARN:-}" ]]; then
+            if [[ -z "${DOMAIN_NAME:-}" || -z "${CERTIFICATE_ARN:-}" ]]; then
+              echo "DomainName and CertificateArn must both be set or both be absent." >&2
+              exit 1
+            fi
+            overrides+=(
+              "DomainName=$DOMAIN_NAME"
+              "CertificateArn=$CERTIFICATE_ARN"
+            )
           fi
           sam deploy --stack-name barons-of-sol \
             --no-confirm-changeset --no-fail-on-empty-changeset \

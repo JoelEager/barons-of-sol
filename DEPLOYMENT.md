@@ -35,9 +35,14 @@ The build output is `frontend/dist`, and the game's entry point inside it is
 `src/index.html` (`DefaultRootObject` in `aws-template.yaml`). Keep that path in
 sync if the Vite `input` in `frontend/vite.config.mjs` ever moves.
 
-The `DistributionDomain` output is your game URL. Re-run step 2 after every
-front-end change (`aws cloudfront create-invalidation` if you need to flush
-the cache).
+The `SiteUrl` output (or `DistributionDomain` without a custom domain) is your
+game URL. Re-run step 2 after every front-end change (`aws cloudfront
+create-invalidation` if you need to flush the cache).
+
+**Console changes:** CloudFormation applies the full distribution configuration
+on each deploy. Settings you add only in the CloudFront console (alternate
+domain, certificate, web ACL, and so on) are removed on the next deploy unless
+they are represented in `aws-template.yaml` or passed as SAM parameters.
 
 ## Authentication
 
@@ -62,6 +67,8 @@ Push to a `prod` branch with:
   prod distribution is on a CloudFront flat-rate plan (see below).
 - `WEB_ACL_ID` (repository variable, optional): global-scope WAFv2 web ACL ARN
   (required when `FLAT_RATE_PLAN` is `true`).
+- `DOMAIN_NAME` and `CERTIFICATE_ARN` (repository variables, optional; see
+  custom domain below).
 
 `deploy.yaml` then builds, tests, deploys the stack, syncs the front end,
 and invalidates the cache on every push to `prod`.
@@ -87,6 +94,22 @@ unset: pay-as-you-go pricing, `PriceClass_100`, and no WAF.
 If you cancel the flat-rate plan, **clear both `FLAT_RATE_PLAN` and
 `WEB_ACL_ID`** so later deploys do not keep omitting price class or referencing
 a pay-as-you-go WAF ACL.
+
+### Custom domain (alternate domain name)
+
+To serve the game at your own hostname (for example `game.example.com`):
+
+1. Request or import an ACM certificate in **us-east-1** (required for
+   CloudFront) and complete DNS validation.
+2. Deploy with `DomainName` and `CertificateArn` SAM parameters, or set CI
+   variables `DOMAIN_NAME` and `CERTIFICATE_ARN` to the hostname and cert ARN.
+3. Create a DNS record at your registrar or DNS host (CNAME or alias) pointing
+   at the distribution's `DistributionDomain` output. DNS is outside this
+   template.
+
+Leave both parameters empty (and both CI variables unset) to use the default
+`*.cloudfront.net` domain only. The stack's `SiteUrl` output reflects the
+custom hostname when configured.
 
 ### Deployment role policy
 
