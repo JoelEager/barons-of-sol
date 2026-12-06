@@ -148,6 +148,31 @@ describe("player cards", () => {
     flushSync();
     expect(document.querySelectorAll(".empty-deeds")).toHaveLength(1);
   });
+
+  it("uses the presented player override for the current-turn indicator", () => {
+    rendered = mount(PlayerCards, {
+      target: document.body,
+      props: {
+        gameState: {
+          phase: "pre_roll",
+          currentPlayerId: "ada",
+          players: [
+            player(),
+            { ...player({ id: "cy", name: "Cy" }), node_id: "Earth" },
+          ],
+          deeds: {},
+        },
+        viewerId: "ada",
+        deeds: {},
+        currentPlayerId: "cy",
+      },
+    });
+    flushSync();
+
+    const cards = [...document.querySelectorAll(".card")];
+    expect(cards[0].classList.contains("turn")).toBe(false);
+    expect(cards[1].classList.contains("turn")).toBe(true);
+  });
 });
 
 describe("game action affordances", () => {

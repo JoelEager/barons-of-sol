@@ -17,6 +17,7 @@
     aiPlayers: Record<string, boolean>;
     playerId: string;
     myTurn: boolean;
+    currentPlayerId?: string;
     hasToken: boolean;
     showDiceInputs: boolean;
     dieA: number;
@@ -33,6 +34,7 @@
     aiPlayers,
     playerId,
     myTurn,
+    currentPlayerId = "",
     hasToken,
     showDiceInputs,
     dieA = $bindable(),
@@ -51,6 +53,7 @@
   let previousLogEventCount = 0;
 
   const publicState = $derived(snapshot.state as PublicState);
+  const activePlayerId = $derived(currentPlayerId || publicState.currentPlayerId);
   const events = $derived((snapshot.state.log ?? []) as GameEvent[]);
 
   $effect(() => {
@@ -130,13 +133,14 @@
     {#if tab === "action"}
       {#if publicState.phase !== "game_over"}
         <p class="turn-line">
-          Turn: <strong>{playerDisplayName(publicState.currentPlayerId, publicState.players, names)}</strong>
+          Turn: <strong>{playerDisplayName(activePlayerId, publicState.players, names)}</strong>
           {#if myTurn}(your move){/if}
         </p>
         <ActionPanel
           gameState={publicState}
           {playerId}
           {myTurn}
+          currentPlayerId={activePlayerId}
           {hasToken}
           showDiceInputs={false}
           bind:dieA
@@ -150,7 +154,13 @@
     {:else if tab === "log"}
       <EventLog {events} {names} {aiPlayers} variant="drawer" />
     {:else}
-      <PlayerCards gameState={publicState} viewerId={playerId} {deeds} compact={false} />
+      <PlayerCards
+        gameState={publicState}
+        viewerId={playerId}
+        {deeds}
+        compact={false}
+        currentPlayerId={activePlayerId}
+      />
     {/if}
   </div>
 </section>

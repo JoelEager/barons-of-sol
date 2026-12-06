@@ -26,6 +26,7 @@
     gameState: PublicState;
     playerId: string;
     myTurn: boolean;
+    currentPlayerId?: string;
     hasToken: boolean;
     showDiceInputs: boolean;
     dieA: number;
@@ -38,6 +39,7 @@
     gameState,
     playerId,
     myTurn,
+    currentPlayerId = "",
     hasToken,
     showDiceInputs,
     dieA = $bindable(),
@@ -108,12 +110,13 @@
     return rule.ok ? undefined : rule.reason;
   }
 
+  const activePlayerId = $derived(currentPlayerId || gameState.currentPlayerId);
   const currentSeatName = $derived(
-    playerDisplayName(gameState.currentPlayerId, gameState.players),
+    playerDisplayName(activePlayerId, gameState.players),
   );
 </script>
 
-{#if gameState.players.find((player) => player.id === gameState.currentPlayerId)?.is_ai}
+{#if gameState.players.find((player) => player.id === activePlayerId)?.is_ai}
   <p>AI is taking this turn.</p>
 {:else if !myTurn}
   <p>Waiting for {currentSeatName}.</p>

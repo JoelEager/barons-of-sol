@@ -10,11 +10,13 @@
     viewerId: string;
     deeds: Record<string, DeedRow>;
     compact?: boolean;
+    currentPlayerId?: string;
   }
 
-  let { gameState, viewerId, deeds, compact = true }: Props = $props();
+  let { gameState, viewerId, deeds, compact = true, currentPlayerId = "" }: Props = $props();
 
   let expandedIds = $state<string[]>([]);
+  const activePlayerId = $derived(currentPlayerId || gameState.currentPlayerId);
 
   const groups = $derived(deedsGroupedByPlayer(gameState.players, deeds));
 
@@ -72,7 +74,7 @@
   aria-label="Players"
 >
   {#each gameState.players as player (player.id)}
-    {@const isTurn = gameState.currentPlayerId === player.id}
+    {@const isTurn = activePlayerId === player.id}
     {@const deedsForPlayer = deedList(player.id)}
     {@const open = expandedIds.includes(player.id)}
     <article

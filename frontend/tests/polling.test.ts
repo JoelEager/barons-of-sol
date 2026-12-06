@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { GameSnapshot } from "../src/game/api";
-import { shouldPollGame } from "../src/game/polling";
+import { shouldPollGame, shouldReplaceSnapshot } from "../src/game/polling";
 
 function game(currentPlayerId: string, phase = "pre_roll", isAi = false): GameSnapshot {
   return {
@@ -42,5 +42,13 @@ describe("game polling", () => {
     expect(shouldPollGame(game("ada"), "ada", false)).toBe(true);
     expect(shouldPollGame(game("ada"), "ada", true, true)).toBe(true);
     expect(shouldPollGame(game("ada", "game_over"), "ada", false)).toBe(false);
+  });
+
+  it("only replaces the snapshot when the game version changes", () => {
+    const current = { gameId: "game-1", version: 2 };
+    expect(shouldReplaceSnapshot(null, current)).toBe(true);
+    expect(shouldReplaceSnapshot(current, { gameId: "game-1", version: 2 })).toBe(false);
+    expect(shouldReplaceSnapshot(current, { gameId: "game-1", version: 3 })).toBe(true);
+    expect(shouldReplaceSnapshot(current, { gameId: "game-2", version: 2 })).toBe(true);
   });
 });

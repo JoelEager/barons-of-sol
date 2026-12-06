@@ -3,6 +3,7 @@ import {
   HOP_MS,
   bobDelayForPlayer,
   detectPositionChanges,
+  hopDurationMs,
   hopPath,
   reserveShipOrigins,
   shouldSnapMoves,
@@ -23,6 +24,14 @@ function player(id: string, node_id: string) {
 describe("shipMotion", () => {
   it("exports hop timing", () => {
     expect(HOP_MS).toBe(250);
+  });
+
+  it("accelerates long movement animations without dropping below a readable hop speed", () => {
+    expect(hopDurationMs(1)).toBe(250);
+    expect(hopDurationMs(7)).toBe(250);
+    expect(hopDurationMs(8)).toBe(225);
+    expect(hopDurationMs(18)).toBe(100);
+    expect(hopDurationMs(30)).toBe(70);
   });
 
   it("detects single position changes", () => {

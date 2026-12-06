@@ -18,7 +18,7 @@
   import { activateSeat, clearGameFromUrl, saveHostSeatTokens, syncGameInUrl } from "./seatSwitch";
   import { isSpectator, SPECTATOR_ID } from "./spectator";
   import { aiSeatIds, lobbySeats, setSeatAi } from "./lobby";
-  import { shouldPollGame } from "./polling";
+  import { shouldPollGame, shouldReplaceSnapshot } from "./polling";
   import {
     createTabAttentionController,
     maybeRequestNotificationPermission,
@@ -63,6 +63,11 @@
   let fitTick = $state(0);
   let mobileSheetHeight = $state(140);
   let boardMap: BoardMap | undefined = $state();
+  let animatingPlayerId = $state("");
+
+  const displayedCurrentPlayerId = $derived(
+    animatingPlayerId || snapshot?.state.currentPlayerId || "",
+  );
 
   const nameMap = $derived(
     Object.fromEntries(
@@ -200,12 +205,14 @@
       const next = await fetchGame(requestedGame);
       // A seat switch or quit while pending must not restore stale state.
       if (gameId !== requestedGame || playerId !== requestedSeat) return;
-      snapshot = next;
+      if (shouldReplaceSnapshot(snapshot, next)) {
+        snapshot = next;
+      }
       if (
         !isSpectator(playerId) &&
-        snapshot.state.players.find((player) => player.id === playerId)?.is_ai
+        next.state.players.find((player) => player.id === playerId)?.is_ai
       ) {
-        playerId = snapshot.state.players.find((player) => !player.is_ai)?.id ?? playerId;
+        playerId = next.state.players.find((player) => !player.is_ai)?.id ?? playerId;
         token = "";
         syncGameInUrl(gameId);
       }
@@ -356,6 +363,7 @@
     !isSpectator(playerId) &&
       snapshot?.state.currentPlayerId === playerId &&
       !busy &&
+      !animatingPlayerId &&
       snapshot?.state.phase !== "game_over",
   );
 
@@ -405,7 +413,7 @@
       hasToken: Boolean(token),
       gameOver: snapshot?.state.phase === "game_over",
       currentPlayerName: snapshot
-        ? playerDisplayName(snapshot.state.currentPlayerId, snapshot.state.players, nameMap)
+        ? playerDisplayName(displayedCurrentPlayerId, snapshot.state.players, nameMap)
         : "",
     });
   });
@@ -545,8 +553,11 @@
           onPickLanding={pickLanding}
           overlayInsets={mapOverlayInsets}
           {fitTick}
-          currentPlayerId={snapshot.state.currentPlayerId}
+          currentPlayerId={displayedCurrentPlayerId}
           events={snapshot.state.log ?? []}
+          onAnimationPlayerChange={(id) => {
+            animatingPlayerId = id;
+          }}
         />
 
         {#if winner}
@@ -583,19 +594,21 @@
               gameState={snapshot.state}
               viewerId={playerId}
               deeds={snapshot.state.deeds}
+              currentPlayerId={displayedCurrentPlayerId}
             />
           </div>
 
           {#if snapshot.state.phase !== "game_over"}
             <div class="hud bottom-center action-card" use:shieldMapGestures>
               <p class="turn-line">
-                Turn: <strong>{playerDisplayName(snapshot.state.currentPlayerId, snapshot.state.players, nameMap)}</strong>
+                Turn: <strong>{playerDisplayName(displayedCurrentPlayerId, snapshot.state.players, nameMap)}</strong>
                 {#if myTurn}(your move){/if}
               </p>
               <ActionPanel
                 gameState={snapshot.state}
                 {playerId}
                 {myTurn}
+                currentPlayerId={displayedCurrentPlayerId}
                 hasToken={Boolean(token)}
                 showDiceInputs={false}
                 bind:dieA
@@ -633,6 +646,7 @@
           aiPlayers={aiPlayerMap}
           {playerId}
           {myTurn}
+          currentPlayerId={displayedCurrentPlayerId}
           hasToken={Boolean(token)}
           showDiceInputs={devDiceAvailable && diceOverride}
           bind:dieA

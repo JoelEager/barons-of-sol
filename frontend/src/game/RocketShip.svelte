@@ -43,7 +43,7 @@
   ];
 </script>
 
-<g transform={`translate(${x} ${y})`}>
+<g data-player-id={playerId} transform={`translate(${x} ${y})`}>
   <g
     class="rocket-inner"
     class:bob={bobOn}

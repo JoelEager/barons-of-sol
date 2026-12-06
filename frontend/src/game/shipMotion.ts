@@ -1,4 +1,11 @@
 export const HOP_MS = 250;
+export const LONG_MOVE_MS = 1800;
+export const FASTEST_HOP_MS = 70;
+
+export function hopDurationMs(hopCount: number): number {
+  if (hopCount <= 0) return HOP_MS;
+  return Math.max(FASTEST_HOP_MS, Math.min(HOP_MS, Math.ceil(LONG_MOVE_MS / hopCount)));
+}
 
 export interface ShipPose {
   nodeId: string;

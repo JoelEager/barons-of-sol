@@ -3,6 +3,7 @@ import { flushSync, mount, unmount } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import BoardMap from "../src/game/BoardMap.svelte";
 import BoardMapHarness from "./BoardMapHarness.svelte";
+import BoardMapPlaybackHarness from "./BoardMapPlaybackHarness.svelte";
 import type { PlayerRow } from "../src/game/api";
 
 let rendered: ReturnType<typeof mount> | undefined;
@@ -71,6 +72,113 @@ describe("ship animation", () => {
     await vi.waitFor(() => expect(shipNode()).toBe("738,778"), { timeout: 1000 });
     expect(shipNode()).not.toBe("846,549");
     await vi.waitFor(() => expect(shipNode()).toBe("846,549"), { timeout: 3000 });
+    unmount(rendered);
+    rendered = undefined;
+  });
+});
+
+describe("movement playback", () => {
+  it("holds post-movement deed changes and marks the moving ship as current", async () => {
+    const harness = mount(BoardMapPlaybackHarness, { target: document.body });
+    rendered = harness as ReturnType<typeof mount>;
+    flushSync();
+
+    const lightspeed = (playerId: string) =>
+      document.querySelector(`.ships [data-player-id="${playerId}"] .lightspeed`) !== null;
+    const ownerRingCount = () =>
+      document.querySelectorAll('.node circle[stroke-width="3"]').length;
+
+    expect(lightspeed("bea")).toBe(true);
+    harness.moveTo(
+      "Mercury",
+      { Mercury: { owner_id: "ada", has_station: true } },
+      [
+        {
+          kind: "moved",
+          player_id: "ada",
+          node_id: "Mercury",
+          path: ["Earth", "Well_Earth_1", "Earth_Moon", "Dock_Solar", "Mercury"],
+        },
+        { kind: "bought", player_id: "ada", node_id: "Mercury" },
+        { kind: "placed_station", player_id: "ada", node_id: "Mercury" },
+      ],
+    );
+    flushSync();
+
+    expect(lightspeed("ada")).toBe(true);
+    expect(lightspeed("bea")).toBe(false);
+    expect(document.querySelector(".depot")).toBeNull();
+    expect(ownerRingCount()).toBe(0);
+
+    await vi.waitFor(() => expect(document.querySelector(".depot")).not.toBeNull(), {
+      timeout: 3000,
+    });
+    expect(ownerRingCount()).toBe(1);
+    expect(lightspeed("ada")).toBe(false);
+    expect(lightspeed("bea")).toBe(true);
+    unmount(rendered);
+    rendered = undefined;
+  });
+
+  it("animates consecutive AI moves with each turn's deed checkpoint", async () => {
+    const harness = mount(BoardMapPlaybackHarness, { target: document.body });
+    rendered = harness as ReturnType<typeof mount>;
+    flushSync();
+
+    const lightspeed = (playerId: string) =>
+      document.querySelector(`.ships [data-player-id="${playerId}"] .lightspeed`) !== null;
+    const node = (name: string) =>
+      [...document.querySelectorAll(".node")].find(
+        (group) => group.querySelector("title")?.textContent === name,
+      );
+    const hasDepot = (name: string) => node(name)?.querySelector(".depot") != null;
+    const hasOwnerRing = (name: string) =>
+      node(name)?.querySelector('circle[stroke-width="3"]') != null;
+
+    harness.movePlayers(
+      { ada: "Mercury", cy: "Mars" },
+      {
+        Mercury: { owner_id: "ada", has_station: true },
+        Mars: { owner_id: "cy", has_station: true },
+      },
+      [
+        {
+          kind: "moved",
+          player_id: "ada",
+          node_id: "Mercury",
+          path: ["Earth", "Well_Earth_1", "Earth_Moon", "Dock_Solar", "Mercury"],
+        },
+        { kind: "bought", player_id: "ada", node_id: "Mercury" },
+        { kind: "placed_station", player_id: "ada", node_id: "Mercury" },
+        { kind: "turn_ended", player_id: "ada", other_id: "cy" },
+        {
+          kind: "moved",
+          player_id: "cy",
+          node_id: "Mars",
+          path: ["Venus", "Well_Venus_1", "Mars"],
+        },
+        { kind: "bought", player_id: "cy", node_id: "Mars" },
+        { kind: "placed_station", player_id: "cy", node_id: "Mars" },
+        { kind: "turn_ended", player_id: "cy", other_id: "bea" },
+      ],
+    );
+    flushSync();
+
+    expect(lightspeed("ada")).toBe(true);
+    expect(hasDepot("Mercury")).toBe(false);
+    expect(hasDepot("Mars")).toBe(false);
+
+    await vi.waitFor(() => expect(hasDepot("Mercury")).toBe(true), { timeout: 3000 });
+    flushSync();
+    expect(hasOwnerRing("Mercury")).toBe(true);
+    expect(lightspeed("cy")).toBe(true);
+    expect(hasDepot("Mars")).toBe(false);
+    expect(hasOwnerRing("Mars")).toBe(false);
+
+    await vi.waitFor(() => expect(hasDepot("Mars")).toBe(true), { timeout: 3000 });
+    expect(hasOwnerRing("Mars")).toBe(true);
+    expect(lightspeed("cy")).toBe(false);
+    expect(lightspeed("bea")).toBe(true);
     unmount(rendered);
     rendered = undefined;
   });

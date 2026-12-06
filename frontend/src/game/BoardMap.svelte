@@ -31,12 +31,13 @@
   import RocketShip from "./RocketShip.svelte";
   import {
     hopPath,
-    HOP_MS,
+    hopDurationMs,
     reserveShipOrigins,
     sleepWhileVisible,
     type ShipPose,
   } from "./shipMotion";
   import { viewportFitInArea, type MapInsets } from "./gameLayout";
+  import { deedStateBeforeArrival, moveEventIndex, sortMovesByEventOrder } from "./deedPlayback";
   import type { DeedRow, GameEvent, PlayerRow } from "./api";
 
   interface Props {
@@ -50,6 +51,7 @@
     fitTick?: number;
     currentPlayerId?: string;
     events?: GameEvent[];
+    onAnimationPlayerChange?: (playerId: string) => void;
   }
 
   let {
@@ -63,6 +65,7 @@
     fitTick = 0,
     currentPlayerId = "",
     events = [],
+    onAnimationPlayerChange,
   }: Props = $props();
 
   const positions = layoutById();
@@ -88,7 +91,11 @@
   let knownNodes: Record<string, string> = {};
   let animating = false;
   let motionPaused = $state(false);
+  let playbackDeeds = $state<Record<string, DeedRow> | null>(null);
+  let animatingPlayerId = $state("");
 
+  const mapDeeds = $derived(playbackDeeds ?? deeds);
+  const presentedCurrentPlayerId = $derived(animatingPlayerId || currentPlayerId);
   const viewBox = $derived(viewBoxString(viewport));
   const showGiantNames = $derived(shouldShowNodeLabel(viewport, mapWidthPx));
 
@@ -134,27 +141,16 @@
   }
 
   function flownPath(playerId: string, from: string, to: string): string[] | null {
-    for (let i = events.length - 1; i >= 0; i--) {
-      const event = events[i];
-      if (
-        event.player_id === playerId &&
-        (event.kind === "moved" || event.kind === "flare_advance") &&
-        event.node_id === to &&
-        event.path &&
-        event.path[0] === from &&
-        event.path[event.path.length - 1] === to
-      ) {
-        return event.path;
-      }
-    }
-    return null;
+    const index = moveEventIndex(events, { playerId, from, to });
+    return index >= 0 ? (events[index].path ?? null) : null;
   }
 
   async function animateChange(playerId: string, from: string, to: string) {
     const path = hopPath(from, to, flownPath(playerId, from, to));
+    const hopMs = hopDurationMs(path.length - 1);
     shipPoses = { ...shipPoses, [playerId]: { nodeId: from, hopping: true } };
     for (let i = 1; i < path.length; i++) {
-      await sleepWhileVisible(HOP_MS, () => motionPaused);
+      await sleepWhileVisible(hopMs, () => motionPaused);
       shipPoses = { ...shipPoses, [playerId]: { nodeId: path[i], hopping: true } };
     }
     shipPoses = { ...shipPoses, [playerId]: { nodeId: to, hopping: false } };
@@ -178,13 +174,21 @@
         return;
       }
 
-      const change = moves[0];
+      const orderedMoves = sortMovesByEventOrder(moves, events);
       void (async () => {
         animating = true;
         try {
-          await animateChange(change.playerId, change.from, change.to);
+          for (const change of orderedMoves) {
+            animatingPlayerId = change.playerId;
+            onAnimationPlayerChange?.(change.playerId);
+            playbackDeeds = deedStateBeforeArrival(deeds, events, change);
+            await animateChange(change.playerId, change.from, change.to);
+          }
         } finally {
           animating = false;
+          animatingPlayerId = "";
+          onAnimationPlayerChange?.("");
+          playbackDeeds = null;
         }
         const { poses: settled, moves: follow } = reserveShipOrigins(
           shipPoses,
@@ -349,6 +353,7 @@
 
   onDestroy(() => {
     animating = false;
+    if (animatingPlayerId) onAnimationPlayerChange?.("");
   });
 
   $effect(() => {
@@ -424,8 +429,8 @@
       {@const pos = positions.get(node.id)}
       {#if pos}
         {@const landable = choiceSet.has(node.id)}
-        {@const hasStation = deeds[node.id]?.has_station}
-        {@const ownerId = deeds[node.id]?.owner_id}
+        {@const hasStation = mapDeeds[node.id]?.has_station}
+        {@const ownerId = mapDeeds[node.id]?.owner_id}
         {@const deed = usesDeedMarker(node)}
         {@const disk = deed || node.start}
         {@const shipsHere = drawnShips.filter((s) => s.pose.nodeId === node.id).length}
@@ -526,7 +531,7 @@
             playerName={ship.name}
             x={pos.x + off.dx}
             y={pos.y + off.dy}
-            current={ship.id === currentPlayerId}
+            current={ship.id === presentedCurrentPlayerId}
             hopping={ship.pose.hopping}
             {motionPaused}
           />

@@ -1,5 +1,13 @@
 import type { GameSnapshot } from "./api";
 
+export function shouldReplaceSnapshot(
+  current: Pick<GameSnapshot, "gameId" | "version"> | null,
+  next: Pick<GameSnapshot, "gameId" | "version">,
+): boolean {
+  if (!current) return true;
+  return current.gameId !== next.gameId || current.version !== next.version;
+}
+
 /** Poll only while another seat can change the game or resume an AI turn. */
 export function shouldPollGame(
   snapshot: Pick<GameSnapshot, "state"> | null,
