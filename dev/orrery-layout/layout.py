@@ -22,10 +22,10 @@ R['Neptune'] -= 18; R['Uranus'] -= 8   # keep Neptune/Pluto from touching
 
 # ---- cluster definitions (moon rings around gas giants) -------------------------------
 CLUSTERS = {
- 'Jupiter': dict(cycle=['Jupiter_Io','Dock_Jupiter','Space_Jupiter_1','Jupiter_Elara','Jupiter_Callisto','Station_2','Jupiter_Thebe','Space_Jupiter_2','Jupiter_Metis','Jupiter_Ganymede','Lab_Jupiter','Jupiter_Himalia','Jupiter_Europa','Jupiter_Amalthea','Jupiter_Adrastea'], rx=128),
- 'Uranus':  dict(cycle=['Uranus_Miranda','Dock_Uranus','Uranus_Umbriel','Uranus_Oberon','Uranus_Puck','Lab_Uranus','Space_Uranus_1','Uranus_Ariel','Station_4','Uranus_Titania'], rx=96),
- 'Saturn':  dict(cycle=['Saturn_Mimas','Dock_Saturn','Saturn_Dione','Space_Saturn_1','Saturn_Iapetus','Saturn_Rhea','Saturn_Tethys','Station_6','Saturn_Janus','Saturn_Enceladus','Lab_Saturn','Saturn_Hyperion','Saturn_Titan','Station_7'], rx=122),
- 'Neptune': dict(cycle=['Neptune_Nereid','Space_Neptune_1','Dock_Neptune','Space_Neptune_2','Lab_Neptune','Space_Neptune_3','Neptune_Triton','Station_9','Space_Neptune_4','Space_Neptune_5'], rx=96),
+ 'Jupiter': dict(cycle=['Jupiter_Io','Dock_Jupiter','Space_Jupiter_1','Jupiter_Elara','Jupiter_Callisto','Station_2','Jupiter_Thebe','Space_Jupiter_2','Jupiter_Metis','Jupiter_Ganymede','Lab_Jupiter','Jupiter_Himalia','Jupiter_Europa','Jupiter_Amalthea','Jupiter_Adrastea'], rx=160),
+ 'Uranus':  dict(cycle=['Uranus_Miranda','Dock_Uranus','Uranus_Umbriel','Uranus_Oberon','Uranus_Puck','Lab_Uranus','Space_Uranus_1','Uranus_Ariel','Station_4','Uranus_Titania'], rx=120),
+ 'Saturn':  dict(cycle=['Saturn_Mimas','Dock_Saturn','Saturn_Dione','Space_Saturn_1','Saturn_Iapetus','Saturn_Rhea','Saturn_Tethys','Station_6','Saturn_Janus','Saturn_Enceladus','Lab_Saturn','Saturn_Hyperion','Saturn_Titan','Station_7'], rx=152.5),
+ 'Neptune': dict(cycle=['Neptune_Nereid','Space_Neptune_1','Dock_Neptune','Space_Neptune_2','Lab_Neptune','Space_Neptune_3','Neptune_Triton','Station_9','Space_Neptune_4','Space_Neptune_5'], rx=120),
 }
 # Planet anchors on the route (single nodes that sit on an orbit)
 ANCHORS = {'Earth':'Earth','Mercury':'Mercury','Pluto':'Pluto','Mars':'Mars','Venus':'Venus'}
@@ -249,9 +249,9 @@ def main():
     pos=place(p)
     c,cr,P=cost(p,ctx,True)
     assert set(pos)==set(ctx.ids), set(ctx.ids)^set(pos)
-    out={'meta':{'source':'backend/data/board.json','crossings':cr,'orbit_squash':RHO,'orbit_rx':{k:round(v,1) for k,v in R.items()},'note':'Sun at (0,0); +x right, +y down. Only positions; topology unchanged.'},
+    out={'source':'Tilted-orrery layout (Sun at 0,0; +x right, +y down). Positions only; graph topology unchanged.',
+         'meta':{'source':'backend/data/board.json','crossings':cr,'orbit_squash':RHO,'orbit_rx':{k:round(v,1) for k,v in R.items()},'note':'Sun at (0,0); +x right, +y down. Only positions; topology unchanged.'},
          'clusters':{g:{'cx':round(float(LAST_CENTERS[g][0]),1),'cy':round(float(LAST_CENTERS[g][1]),1),'rx':CLUSTERS[g]['rx'],'ry':round(CLUSTERS[g]['rx']*MOON_RHO,1)} for g in CLUSTERS},
-         'sat_rings':{a:{'cx':round(float(LAST_CENTERS[a][0]),1),'cy':round(float(LAST_CENTERS[a][1]),1),'rx':SAT_D[a],'ry':round(SAT_D[a]*MOON_RHO,1)} for a in SAT_D},
          'nodes':[{'id':i,'x':round(float(pos[i][0]),1),'y':round(float(pos[i][1]),1)} for i in ctx.ids]}
     json.dump(out, open(os.path.join(HERE,'positions.json'),'w'), indent=1)
     print('cost',round(c),'crossings',cr)

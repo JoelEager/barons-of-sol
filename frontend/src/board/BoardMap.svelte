@@ -42,11 +42,7 @@
     viewportFocusOnPoint,
     type MapInsets,
   } from "../layout/gameLayout";
-  import {
-    orreryLayoutMeta,
-    orreryMoonClusters,
-    orrerySatRings,
-  } from "./boardLayout";
+  import { orreryLayoutMeta } from "./boardLayout";
   import { deedStateBeforeArrival, moveEventIndex, sortMovesByEventOrder } from "../deeds/deedPlayback";
   import type { DeedRow, GameEvent, PlayerRow } from "../api";
 
@@ -89,8 +85,6 @@
   const planetOrbits = orreryLayoutMeta
     ? Object.entries(orreryLayoutMeta.orbit_rx)
     : [];
-  const moonClusterRings = orreryMoonClusters ? Object.values(orreryMoonClusters) : [];
-  const satelliteRings = orrerySatRings ? Object.values(orrerySatRings) : [];
   const skyStars = $derived.by(() => {
     if (!orreryLayoutMeta) return [] as { x: number; y: number; r: number; o: number }[];
     const [vx, vy, vw, vh] = layoutViewBox(44).split(/\s+/).map(Number);
@@ -508,12 +502,6 @@
         {#each planetOrbits as [name, rx] (name)}
           <ellipse class="orbit" cx="0" cy="0" {rx} ry={rx * orbitSquash} />
         {/each}
-        {#each moonClusterRings as ring, index (index)}
-          <ellipse class="moonring" cx={ring.cx} cy={ring.cy} rx={ring.rx} ry={ring.ry} />
-        {/each}
-        {#each satelliteRings as ring, index (`sat-${index}`)}
-          <ellipse class="moonring" cx={ring.cx} cy={ring.cy} rx={ring.rx} ry={ring.ry} />
-        {/each}
       </g>
     {/if}
     <g class="edges">
@@ -732,13 +720,6 @@
     stroke: #8fb4ff;
     stroke-opacity: 0.16;
     stroke-width: 1;
-  }
-  .moonring {
-    fill: none;
-    stroke: #8fb4ff;
-    stroke-opacity: 0.22;
-    stroke-width: 0.9;
-    stroke-dasharray: 3 4;
   }
   .saturn-ring {
     fill: none;

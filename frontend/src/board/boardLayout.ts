@@ -25,7 +25,6 @@ interface LayoutDocument {
   nodes: LayoutNode[];
   meta?: OrreryLayoutMeta;
   clusters?: Record<string, OrreryRing>;
-  sat_rings?: Record<string, OrreryRing>;
 }
 
 export interface BoardEdge {
@@ -101,7 +100,6 @@ export function parseLayoutDocument(data: unknown): LayoutDocument {
     nodes,
     meta,
     clusters: parseRingMap((doc as LayoutDocument).clusters),
-    sat_rings: parseRingMap((doc as LayoutDocument).sat_rings),
   };
 }
 
@@ -114,7 +112,6 @@ const layoutDocument = parseLayoutDocument(layoutDoc);
 export const boardLayout: LayoutNode[] = layoutDocument.nodes;
 export const orreryLayoutMeta = layoutDocument.meta;
 export const orreryMoonClusters = layoutDocument.clusters;
-export const orrerySatRings = layoutDocument.sat_rings;
 
 /** Layout generator enforces this minimum center-to-center gap (see dev/orrery-layout/layout.py). */
 export const LAYOUT_MIN_NODE_DISTANCE = 28;

@@ -76,3 +76,18 @@ class BoardLayoutTests(unittest.TestCase):
         ellipse = ((phoebe[0] - cx) / rx) ** 2 + ((phoebe[1] - cy) / ry) ** 2
         self.assertGreater(ellipse, 1.08, "Phoebe should sit outside the moon ring ellipse")
         self.assertGreaterEqual(math.dist(phoebe, dock), MIN_NODE_DISTANCE)
+
+    def test_gas_giant_properties_use_expanded_cluster_placement(self) -> None:
+        expected_rx = {"Jupiter": 160, "Uranus": 120, "Saturn": 152.5, "Neptune": 120}
+        representatives = {
+            "Jupiter": "Jupiter_Io",
+            "Uranus": "Uranus_Miranda",
+            "Saturn": "Saturn_Mimas",
+            "Neptune": "Neptune_Nereid",
+        }
+        for group, rx in expected_rx.items():
+            cluster = self.layout["clusters"][group]
+            self.assertEqual(cluster["rx"], rx)
+            x, y = self.pos[representatives[group]]
+            ellipse = ((x - cluster["cx"]) / cluster["rx"]) ** 2 + ((y - cluster["cy"]) / cluster["ry"]) ** 2
+            self.assertAlmostEqual(ellipse, 1.0, delta=0.01)

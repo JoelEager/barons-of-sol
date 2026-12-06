@@ -109,8 +109,8 @@ describe("ship animation", () => {
     await vi.waitFor(
       () => {
         const { x, y } = shipTranslate();
-        expect(x).toBeCloseTo(-124.2, 1);
-        expect(y).toBeCloseTo(45.5, 1);
+        expect(x).toBeCloseTo(-118.1, 1);
+        expect(y).toBeCloseTo(43.0, 1);
       },
       { timeout: 3000 },
     );
@@ -223,6 +223,13 @@ describe("movement playback", () => {
     expect(lightspeed("bea")).toBe(true);
     unmount(rendered);
     rendered = undefined;
+  });
+});
+
+describe("orrery decorations", () => {
+  it("does not draw dashed satellite orbit rings", () => {
+    renderMap();
+    expect(document.querySelectorAll(".moonring")).toHaveLength(0);
   });
 });
 
