@@ -1,5 +1,5 @@
 /**
- * Builds docs/banner.svg (+ PNG) for the README.
+ * Builds banner.svg (+ PNG) at the repo root for the README.
  * Run from repo root: node dev/generate-readme-banner.mjs
  * Or: npm run readme-banner
  */
@@ -11,7 +11,7 @@ import sharp from "sharp";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const frontendRoot = path.join(repoRoot, "frontend");
-const docsDir = path.join(repoRoot, "docs");
+const outputDir = repoRoot;
 const fontPath = path.join(
   frontendRoot,
   "node_modules/@fontsource/orbitron/files/orbitron-latin-700-normal.woff",
@@ -250,9 +250,8 @@ async function main() {
 </svg>
 `;
 
-  fs.mkdirSync(docsDir, { recursive: true });
-  const svgOut = path.join(docsDir, "banner.svg");
-  const pngOut = path.join(docsDir, "banner.png");
+  const svgOut = path.join(outputDir, "banner.svg");
+  const pngOut = path.join(outputDir, "banner.png");
   fs.writeFileSync(svgOut, svgFinal, "utf8");
   await sharp(Buffer.from(svgFinal)).resize(WIDTH, HEIGHT).png().toFile(pngOut);
 

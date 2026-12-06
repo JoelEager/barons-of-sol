@@ -1,12 +1,11 @@
 # Deploying Barons of Sol
 
-Everything scales to zero: no warmers, no always-on compute. The static front
-end is served from S3 through CloudFront; `/api/*` routes through the same
-CloudFront domain to a Lambda behind an HTTP API. The on-demand DynamoDB
-table, S3, CloudFront, and the free request tiers mean a small
-game instance typically costs $0–1/month.
+The static front end is served from S3 through CloudFront; `/api/*` routes 
+through the same CloudFront domain to a Lambda behind an HTTP API. The 
+on-demand DynamoDB table, S3, CloudFront, and the free request tiers mean an 
+instance typically costs $0–1/month.
 
-## Deploying your own copy
+## Deploying manually
 
 Prerequisites: an AWS account, the [AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html)
 configured (`aws configure`), and [AWS SAM](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/install-sam-cli.html).
@@ -254,11 +253,6 @@ paths rather than using `"Resource": "*"`.
   ]
 }
 ```
-
-## Local development
-
-Local setup, tests, and the two-terminal dev loop live in
-[CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Deployment-time configuration
 
