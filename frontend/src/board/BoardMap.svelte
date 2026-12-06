@@ -584,22 +584,8 @@
           hasShips: shipsHere > 0,
           hovered: hoveredNodeId === node.id,
         })}
-        <g
-          class="node"
-          class:landable
-          class:clickable={clickAction !== null}
-          data-node-id={node.id}
-          transform={`translate(${pos.x}, ${pos.y})`}
-          role="group"
-          onpointerenter={() => {
-            hoveredNodeId = node.id;
-          }}
-          onpointerleave={() => {
-            if (hoveredNodeId === node.id) hoveredNodeId = null;
-          }}
-        >
+        {#snippet nodeMarker()}
           <title>{NODE_NAMES[node.id] ?? node.id}</title>
-          <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
           {#if ownerStroke}
             <circle
               r={ownerRingRadius(node)}
@@ -619,7 +605,6 @@
               filter={landable ? "url(#glow-legal)" : undefined}
               class:pointer={clickAction === "landing"}
               class:deed-pointer={clickAction === "deed"}
-              onclick={() => handleNodeActivate(node)}
             />
           {:else}
             {@const icon = locationIconPath(node.kind, node)}
@@ -627,7 +612,6 @@
               class:pointer={clickAction === "landing"}
               class:deed-inspect={clickAction === "deed"}
               transform={`scale(${locationIconScale(node.kind)})`}
-              onclick={() => handleNodeActivate(node)}
             >
               {#if icon}
                 <path
@@ -663,7 +647,48 @@
               pointer-events="none"
             />
           {/if}
-        </g>
+        {/snippet}
+        {#if clickAction}
+          <g
+            class="node clickable"
+            class:landable
+            data-node-id={node.id}
+            transform={`translate(${pos.x}, ${pos.y})`}
+            role="button"
+            tabindex="0"
+            onclick={() => handleNodeActivate(node)}
+            onkeydown={(event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                handleNodeActivate(node);
+              }
+            }}
+            onpointerenter={() => {
+              hoveredNodeId = node.id;
+            }}
+            onpointerleave={() => {
+              if (hoveredNodeId === node.id) hoveredNodeId = null;
+            }}
+          >
+            {@render nodeMarker()}
+          </g>
+        {:else}
+          <g
+            class="node"
+            class:landable
+            data-node-id={node.id}
+            transform={`translate(${pos.x}, ${pos.y})`}
+            role="group"
+            onpointerenter={() => {
+              hoveredNodeId = node.id;
+            }}
+            onpointerleave={() => {
+              if (hoveredNodeId === node.id) hoveredNodeId = null;
+            }}
+          >
+            {@render nodeMarker()}
+          </g>
+        {/if}
       {/if}
     {/each}
     <g class="ships">
@@ -739,6 +764,13 @@
   .node .deed-inspect,
   .node .deed-pointer {
     cursor: pointer;
+  }
+  .node:focus:not(:focus-visible) {
+    outline: none;
+  }
+  .node:focus-visible {
+    outline: 2px solid #74c0fc;
+    outline-offset: 2px;
   }
   .depot {
     fill: #f4f7ff;
