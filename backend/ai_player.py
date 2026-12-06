@@ -2,10 +2,11 @@
 
 During a free-action phase, the AI buys Fuel Depots until it holds three
 unplaced while at a Trader Station, limited by its Credits and the supply.
-If it needs fuel on its own station-eligible body, it first places a Fuel
-Depot there and then refuels for free. It otherwise refuels to the minimum
-needed to depart before rolling, or fills its tank after moving when it can
-afford the entire purchase. It never places Fuel Depots on remote properties.
+If it has few fuel pellets on its own station-eligible body, it first places
+a Fuel Depot there and then refuels for free. It otherwise refuels to the
+minimum needed to depart before rolling, or fills its tank after moving when
+it can afford the entire purchase. It never places Fuel Depots on remote
+properties.
 
 It chooses randomly among offered destinations and deed claims, always
 accepts affordable purchase and takeover offers, and resolves other
@@ -38,6 +39,7 @@ from turn import (
 )
 
 STATION_TOKEN_TARGET = 3
+FUEL_DEPOT_PLACEMENT_THRESHOLD = 16
 
 
 def plan_ai_step(state: GameState) -> tuple[str, dict] | None:
@@ -100,6 +102,7 @@ def _free_action_step(state, player, *, pre_roll):
             return ("buy_stations", {"count": count})
     if (
         player.fuel < target
+        and player.fuel < FUEL_DEPOT_PLACEMENT_THRESHOLD
         and player.unplaced_stations
         and _can_place_station(state, player.id, player.node_id, board)
     ):

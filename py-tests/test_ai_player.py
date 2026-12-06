@@ -7,7 +7,7 @@ from unittest.mock import patch
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "backend"))
 
 from action_request import apply_player_action
-from ai_player import plan_ai_step
+from ai_player import FUEL_DEPOT_PLACEMENT_THRESHOLD, plan_ai_step
 from auto_advance import auto_advance
 from board import get_board
 from game_actions import apply_action
@@ -180,6 +180,33 @@ class TestAiPlayer(unittest.TestCase):
         self.assertEqual(state.players[1].fuel, 2)
         self.assertEqual(state.players[1].credits, get_board().rules.start_credits)
         self.assertTrue(state.deeds["Mercury"].has_station)
+
+    def test_ai_places_a_local_station_only_below_the_fuel_threshold(self):
+        def post_roll_at_mercury(fuel):
+            state = _ai_game()
+            return replace(
+                state,
+                players=tuple(
+                    replace(player, node_id="Mercury", fuel=fuel)
+                    if player.is_ai else player
+                    for player in state.players
+                ),
+                turn_index=1,
+                phase=POST_ROLL,
+                deeds={
+                    **state.deeds,
+                    "Mercury": replace(state.deeds["Mercury"], owner_id="bea"),
+                },
+            )
+
+        self.assertEqual(
+            plan_ai_step(post_roll_at_mercury(FUEL_DEPOT_PLACEMENT_THRESHOLD - 1)),
+            ("place_station", {"node_id": "Mercury"}),
+        )
+        self.assertEqual(
+            plan_ai_step(post_roll_at_mercury(FUEL_DEPOT_PLACEMENT_THRESHOLD)),
+            ("end_turn", {}),
+        )
 
     def test_ai_randomly_selects_a_flare_deed(self):
         state = replace(
