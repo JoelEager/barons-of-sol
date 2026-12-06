@@ -73,21 +73,14 @@
       </g>
     {/if}
     <path
-      class="rocket-glow"
-      d={rocketPath}
-      fill={fill}
-      stroke={fill}
-      stroke-width="1.4"
-      opacity="0.35"
-    />
-    <path
       class="rocket-body"
       d={rocketPath}
       fill={fill}
       stroke="#05070f"
-      stroke-width="1.15"
+      stroke-width="1.5"
       stroke-linejoin="round"
       paint-order="stroke fill"
+      shape-rendering="geometricPrecision"
     >
       <title>{playerName}</title>
     </path>
