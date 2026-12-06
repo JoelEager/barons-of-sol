@@ -585,6 +585,7 @@
           onPickLanding={pickLanding}
           overlayInsets={mapOverlayInsets}
           {fitTick}
+          mobileMap={isMobile}
           currentPlayerId={displayedCurrentPlayerId}
           events={snapshot.state.log ?? []}
           onAnimationPlayerChange={(id) => {
