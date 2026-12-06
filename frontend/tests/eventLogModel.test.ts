@@ -76,6 +76,20 @@ describe("groupEventsIntoTurns", () => {
       summary: "—",
     });
   });
+
+  it("places the winner outside the final turn as a postscript", () => {
+    const raw: GameEvent[] = [
+      ev({ kind: "game_started" }),
+      ev({ kind: "moved", node_id: "Mars", dice: [2, 3] }),
+      ev({ kind: "game_over", player_id: "bea" }),
+    ];
+    const { preamble, turns, postscript } = groupEventsIntoTurns(raw);
+    expect(preamble).toHaveLength(1);
+    expect(turns).toHaveLength(1);
+    expect(turns[0].events.map((row) => row.event.kind)).toEqual(["moved"]);
+    expect(turns[0].complete).toBe(true);
+    expect(postscript.map((row) => row.event.kind)).toEqual(["game_over"]);
+  });
 });
 
 describe("describeEvent", () => {

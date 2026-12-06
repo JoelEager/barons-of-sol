@@ -47,7 +47,7 @@
   <h3 class="bos-display">Event log</h3>
   <div class="turns">
     {#if grouped.preamble.length > 0}
-      <ul class="preamble">
+      <ul class="standalone">
         {#each grouped.preamble as row (row.logIndex)}
           <li>{describeEvent(row.event, labels, events, row.logIndex)}</li>
         {/each}
@@ -82,6 +82,14 @@
         </ol>
       </details>
     {/each}
+
+    {#if grouped.postscript.length > 0}
+      <ul class="standalone">
+        {#each grouped.postscript as row (row.logIndex)}
+          <li>{describeEvent(row.event, labels, events, row.logIndex)}</li>
+        {/each}
+      </ul>
+    {/if}
   </div>
 </section>
 
@@ -127,12 +135,12 @@
     flex-direction: column;
     gap: 0.35rem;
   }
-  .preamble {
-    margin: 0 0 0.35rem;
-    padding-left: 1.25rem;
+  .standalone {
+    margin: 0;
+    padding: 0;
     font-size: 0.85rem;
     line-height: 1.45;
-    list-style: decimal;
+    list-style-type: none;
   }
   .turn {
     border-left: 3px solid var(--turn-accent, #98a2b3);

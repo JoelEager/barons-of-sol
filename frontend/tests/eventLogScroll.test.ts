@@ -49,6 +49,27 @@ describe("event log auto-scroll", () => {
     expect(document.querySelector(".turn-head")?.textContent).toContain("Ada");
   });
 
+  it("renders game started and winner as unnumbered standalone lines", () => {
+    rendered = mount(EventLog, {
+      target: document.body,
+      props: {
+        events: [
+          { kind: "game_started", player_id: "ada" },
+          { kind: "moved", player_id: "ada", node_id: "Mars", dice: [3, 4] },
+          { kind: "game_over", player_id: "bea" },
+        ],
+        names: { ada: "Ada", bea: "Bea" },
+      },
+    });
+    flushSync();
+
+    const standaloneText = [...document.querySelectorAll(".standalone li")]
+      .map((row) => row.textContent);
+    expect(standaloneText).toEqual(["Game started", "Bea wins"]);
+    expect(document.querySelectorAll(".standalone")).toHaveLength(2);
+    expect(document.querySelector(".turn-events")?.textContent).not.toContain("wins");
+  });
+
   it("names Solar Flare cards and explains an advance to the current space", () => {
     rendered = mount(EventLog, {
       target: document.body,

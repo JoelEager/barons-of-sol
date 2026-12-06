@@ -32,6 +32,7 @@ export interface TurnGroup {
 export interface GroupedEventLog {
   preamble: IndexedEvent[];
   turns: TurnGroup[];
+  postscript: IndexedEvent[];
 }
 
 export const VISIBLE_EVENT_SKIP = new Set(["ai_action"]);
@@ -105,6 +106,7 @@ function formatDice(dice: number[] | null | undefined): string {
 
 export function groupEventsIntoTurns(events: GameEvent[]): GroupedEventLog {
   const preamble: IndexedEvent[] = [];
+  const postscript: IndexedEvent[] = [];
   const turns: TurnGroup[] = [];
   let bucket: IndexedEvent[] = [];
   let bucketPlayer: string | null = null;
@@ -124,6 +126,15 @@ export function groupEventsIntoTurns(events: GameEvent[]): GroupedEventLog {
   for (let logIndex = 0; logIndex < events.length; logIndex++) {
     const event = events[logIndex];
     if (!isVisibleLogEvent(event, events, logIndex)) continue;
+
+    if (event.kind === "game_over") {
+      if (bucket.length > 0) {
+        flush(bucketPlayer ?? bucket[0].event.player_id, true);
+      }
+      bucketPlayer = null;
+      postscript.push({ event, logIndex });
+      continue;
+    }
 
     if (event.kind === "turn_ended") {
       flush(event.player_id, true);
@@ -155,7 +166,7 @@ export function groupEventsIntoTurns(events: GameEvent[]): GroupedEventLog {
     });
   }
 
-  return { preamble, turns };
+  return { preamble, turns, postscript };
 }
 
 export function summarizeTurn(events: IndexedEvent[], playerId: string): string {
