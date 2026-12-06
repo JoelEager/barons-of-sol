@@ -73,7 +73,8 @@
   role="region"
   aria-label="Players"
 >
-  {#each gameState.players as player (player.id)}
+  <div class="cards-scroll">
+    {#each gameState.players as player (player.id)}
     {@const isTurn = activePlayerId === player.id}
     {@const deedsForPlayer = deedList(player.id)}
     {@const open = expandedIds.includes(player.id)}
@@ -135,24 +136,30 @@
         <p class="empty-deeds">No deeds</p>
       {/if}
     </article>
-  {/each}
+    {/each}
+  </div>
 </div>
 
 <style>
   .cards {
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
     max-width: 18rem;
-    max-height: min(70vh, 28rem);
-    overflow-y: auto;
-    padding: 0.35rem;
+    max-height: calc(100dvh - 5rem);
+    overflow: hidden;
     border-radius: var(--bos-radius-bevel);
     background: var(--bos-bg-panel);
     backdrop-filter: var(--bos-blur);
     border: 1px solid var(--bos-border);
     box-shadow: var(--bos-shadow-panel);
     color: var(--bos-text);
+  }
+  .cards-scroll {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    max-height: inherit;
+    overflow-y: auto;
+    padding: 0.35rem;
   }
   .cards:not(.compact) {
     max-width: none;
@@ -162,6 +169,10 @@
     border: none;
     box-shadow: none;
     backdrop-filter: none;
+  }
+  .cards:not(.compact) .cards-scroll {
+    max-height: none;
+    overflow: visible;
     padding: 0;
   }
   .card {

@@ -472,9 +472,34 @@
       </p>
     </header>
     <section class="panel lobby">
-      <h2>Start or join</h2>
+      <h2>Join a game</h2>
       <div class="row">
         <label>
+          Game code
+          <input bind:value={gameId} autocomplete="off" />
+        </label>
+        <label>
+          Seat
+          <select
+            value={playerId}
+            onchange={(event) => changeSeat(event.currentTarget.value)}
+          >
+            <option value={SPECTATOR_ID}>Spectate</option>
+            {#each lobbySeats(ALL_SEATS, []) as seat (seat.id)}
+              <option value={seat.id}>{seat.name}</option>
+            {/each}
+          </select>
+        </label>
+        <button type="button" disabled={busy || !gameId} onclick={resumeGame}>
+          {isSpectator(playerId) ? "Watch" : "Join / resume"}
+        </button>
+      </div>
+    </section>
+
+    <section class="panel lobby">
+      <h2>Start a game</h2>
+      <div class="row">
+        <label class="inline">
           Players
           <select bind:value={hostCount}>
             <option value={2}>2</option>
@@ -482,7 +507,6 @@
             <option value={4}>4</option>
           </select>
         </label>
-        <button type="button" disabled={busy} onclick={hostGame}>Host new game</button>
       </div>
       <fieldset class="seat-config">
         <legend>Seat types</legend>
@@ -509,28 +533,10 @@
         <p class="hint">The host remains human. Configure any or all other seats as AI.</p>
       </fieldset>
       <div class="row">
-        <label>
-          Game code
-          <input bind:value={gameId} autocomplete="off" />
-        </label>
-        <label>
-          Seat
-          <select
-            value={playerId}
-            onchange={(event) => changeSeat(event.currentTarget.value)}
-          >
-            <option value={SPECTATOR_ID}>Spectate</option>
-            {#each lobbySeats(ALL_SEATS, []) as seat (seat.id)}
-              <option value={seat.id}>{seat.name}</option>
-            {/each}
-          </select>
-        </label>
-        <button type="button" disabled={busy || !gameId} onclick={resumeGame}>
-          {isSpectator(playerId) ? "Watch" : "Join / resume"}
-        </button>
+        <button type="button" disabled={busy} onclick={hostGame}>Create game</button>
       </div>
-      {#if error}<p class="error">{error}</p>{/if}
     </section>
+    {#if error}<p class="error lobby-error">{error}</p>{/if}
   {:else}
     <div class="game-stage" class:mobile={isMobile}>
       {#if !isMobile}
@@ -864,6 +870,12 @@
   }
   .lobby h2 {
     margin-top: 0;
+  }
+  .lobby + .lobby {
+    margin-top: 0.75rem;
+  }
+  .lobby-error {
+    margin-top: 0.5rem;
   }
   .seat-config {
     display: flex;

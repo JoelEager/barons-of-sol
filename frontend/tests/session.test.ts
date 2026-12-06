@@ -147,7 +147,7 @@ describe("game sessions", () => {
     flushSync();
 
     const hostButton = [...document.querySelectorAll("button")]
-      .find((button) => button.textContent === "Host new game")!;
+      .find((button) => button.textContent === "Create game")!;
     hostButton.click();
     await vi.advanceTimersByTimeAsync(0);
     flushSync();
@@ -205,7 +205,8 @@ describe("game sessions", () => {
     await vi.advanceTimersByTimeAsync(0);
     flushSync();
 
-    expect(document.body.textContent).toContain("Start or join");
+    expect(document.body.textContent).toContain("Join a game");
+    expect(document.body.textContent).toContain("Start a game");
     expect(document.body.textContent).not.toContain("Event log");
     expect(api.fetchGame).toHaveBeenCalledTimes(2);
   });
@@ -220,7 +221,7 @@ describe("game sessions", () => {
     flushSync();
 
     const hostButton = [...document.querySelectorAll("button")]
-      .find((button) => button.textContent === "Host new game")!;
+      .find((button) => button.textContent === "Create game")!;
     hostButton.click();
     await vi.advanceTimersByTimeAsync(0);
     flushSync();
@@ -231,7 +232,8 @@ describe("game sessions", () => {
     await vi.advanceTimersByTimeAsync(0);
     flushSync();
 
-    expect(document.body.textContent).toContain("Start or join");
+    expect(document.body.textContent).toContain("Join a game");
+    expect(document.body.textContent).toContain("Start a game");
     expect(document.body.textContent).not.toContain("Event log");
     expect(loadSession(localStorage, "game-1", "ada")).toBeNull();
     expect(loadSession(localStorage, "game-1", "bea")?.token).toBe("bea-token");
@@ -241,7 +243,7 @@ describe("game sessions", () => {
 
     api.createGame.mockResolvedValue({ ...hostedGame(), gameId: "game-2" });
     const newGameButton = [...document.querySelectorAll("button")]
-      .find((button) => button.textContent === "Host new game") as HTMLButtonElement;
+      .find((button) => button.textContent === "Create game") as HTMLButtonElement;
     expect(newGameButton.disabled).toBe(false);
     newGameButton.click();
     await vi.advanceTimersByTimeAsync(0);
