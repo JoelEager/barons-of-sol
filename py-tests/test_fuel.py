@@ -5,12 +5,10 @@ tiers are 10/15/20/30/40, Io's third tier is 25. A ship under 2 pellets
 is stranded only when this space cannot sell enough to close the gap.
 """
 
-import os
-import sys
 import unittest
 from dataclasses import replace
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "backend"))
+import _paths  # noqa: F401
 
 from fuel import for_sale, takeover_eligible  # noqa: E402
 from turn import (  # noqa: E402

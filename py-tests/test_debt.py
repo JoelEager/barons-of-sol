@@ -5,12 +5,10 @@ Mercury's rent is 1035. A fuel-station token refunds 500. Venus refunds
 wins as soon as the other is eliminated.
 """
 
-import os
-import sys
 import unittest
 from dataclasses import replace
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "backend"))
+import _paths  # noqa: F401
 
 from turn import (  # noqa: E402
     DEBT,

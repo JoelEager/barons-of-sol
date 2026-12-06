@@ -1,8 +1,6 @@
-import os
-import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "backend"))
+import _paths  # noqa: F401
 
 from state_codec import (  # noqa: E402
     state_from_document,

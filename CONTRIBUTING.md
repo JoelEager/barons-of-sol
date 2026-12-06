@@ -8,17 +8,17 @@ Thanks for helping out. This file covers the development loop; see
 
 - Python 3.14
 - Node.js 22 (npm)
-- The dev requirements below (boto3 and friends; no AWS account needed to
-  run the API locally — DynamoDB calls are stubbed by `config` defaults and
-  the dev server never touches AWS unless you point it at a table)
+
+No AWS account is needed to run the API locally — DynamoDB calls are stubbed
+by `config` defaults and the dev server never touches AWS unless you point it
+at a table.
 
 ## Tests
 
-Run from the repo root (Python uses the `venv/` virtual environment):
+Run from the repo root:
 
 ```bash
-python3 -m venv venv && venv/bin/pip install -r dev/requirements.txt
-PYTHONPATH=backend:. venv/bin/python -m unittest discover py-tests -b
+PYTHONPATH=backend:. python3 -m unittest discover py-tests -b
 
 cd frontend && npm install && npm test && npm run check
 ```

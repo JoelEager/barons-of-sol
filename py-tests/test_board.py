@@ -5,11 +5,9 @@ Structural checks live in board.structural_problems so a broken edge fails
 even if a census assertion is not looking at it.
 """
 
-import os
-import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "backend"))
+import _paths  # noqa: F401
 
 from board import (  # noqa: E402
     DATA_PATH,

@@ -1,11 +1,8 @@
 import json
 import os
-import sys
 import unittest
 
-_ROOT = os.path.join(os.path.dirname(__file__), "..")
-sys.path.insert(0, os.path.join(_ROOT, "backend"))
-sys.path.insert(0, _ROOT)
+import _paths  # noqa: F401
 
 
 def _env_local():

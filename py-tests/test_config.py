@@ -1,10 +1,8 @@
 import os
-import sys
 import tempfile
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "backend"))
-
+import _paths  # noqa: F401
 
 class TestConfig(unittest.TestCase):
     def test_defaults(self):

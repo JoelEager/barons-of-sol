@@ -1,11 +1,9 @@
 """Solar Flare deck resolution."""
 
-import os
-import sys
 import unittest
 from dataclasses import replace
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "backend"))
+import _paths  # noqa: F401
 
 from flare import default_deck_order, get_card, load_deck  # noqa: E402
 from turn import (  # noqa: E402

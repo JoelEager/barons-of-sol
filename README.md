@@ -99,6 +99,6 @@ npm install --prefix frontend
 npm run dev
 ```
 
-`predev` copies `dev/config.example.json` to `dev/config.json` when needed. Stop
+`dev:api` copies `dev/config.example.json` to `dev/config.json` when needed. Stop
 both processes with Ctrl+C (`concurrently` shuts down the API and Vite together).
 Works on Windows Git Bash, macOS, and Linux.

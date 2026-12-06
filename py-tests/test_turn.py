@@ -6,12 +6,10 @@ passed in. Doubles, an unpaid rent, and a stranded ship stop on a hook
 instead of resolving a later rules slice.
 """
 
-import os
-import sys
 import unittest
 from dataclasses import replace
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "backend"))
+import _paths  # noqa: F401
 
 from turn import (  # noqa: E402
     BUY,

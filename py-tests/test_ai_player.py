@@ -1,10 +1,8 @@
-import os
-import sys
 import unittest
 from dataclasses import replace
 from unittest.mock import patch
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "backend"))
+import _paths  # noqa: F401
 
 from action_request import apply_player_action
 from ai_player import FUEL_DEPOT_PLACEMENT_THRESHOLD, plan_ai_step

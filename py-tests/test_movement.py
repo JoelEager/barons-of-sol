@@ -5,11 +5,9 @@ decision that a failed exit is not flown. Fuel tests lock when pellets
 are spent and when Sinope may be chosen.
 """
 
-import os
-import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "backend"))
+import _paths  # noqa: F401
 
 from board import Node, get_board  # noqa: E402
 from movement import (  # noqa: E402

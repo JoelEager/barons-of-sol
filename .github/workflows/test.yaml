@@ -43,11 +43,13 @@ jobs:
           path: frontend/dist
           retention-days: 1
 
-      - name: Install Python dependencies and run tests
-        run: |
-          python3 -m venv venv
-          venv/bin/pip install -r dev/requirements.txt
-          PYTHONPATH=backend:. venv/bin/python -m unittest discover py-tests -b
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+
+      - name: Run Python tests
+        run: PYTHONPATH=backend:. python3 -m unittest discover py-tests -b
 
       - name: Validate SAM template
         run: |

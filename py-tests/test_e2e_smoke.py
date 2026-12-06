@@ -1,12 +1,10 @@
 """End-to-end smoke: one API-driven game through every major phase."""
 
-import os
-import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "backend"))
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from dev.e2e_harness import ApiHarness, auto_play_once, current_id, event_kinds  # noqa: E402
+import _paths  # noqa: F401
+
+from e2e_harness import ApiHarness, auto_play_once, current_id, event_kinds  # noqa: E402
 from flare import default_deck_order  # noqa: E402
 
 
