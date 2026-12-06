@@ -155,6 +155,7 @@
   .cards:not(.compact) {
     max-width: none;
     max-height: none;
+    overflow: visible;
     background: transparent;
     border: none;
     box-shadow: none;

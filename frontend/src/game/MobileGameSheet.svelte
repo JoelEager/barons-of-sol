@@ -1,10 +1,12 @@
 <script lang="ts">
+  import { tick } from "svelte";
   import ActionPanel from "./ActionPanel.svelte";
   import EventLog from "./EventLog.svelte";
   import PlayerCards from "./PlayerCards.svelte";
   import { shieldMapGestures } from "./panelGesture";
   import type { DeedRow, GameSnapshot, PublicState } from "./api";
   import type { GameEvent } from "./eventLogModel";
+  import { shouldScrollToNewEvents } from "./eventLogScroll";
   import { playerDisplayName } from "./playerNames";
 
   type Tab = "action" | "log" | "players";
@@ -44,6 +46,9 @@
   let tab = $state<Tab>("action");
   let expanded = $state(false);
   let sheetEl: HTMLElement | undefined = $state();
+  let bodyEl: HTMLElement | undefined = $state();
+  let previousTab: Tab = "action";
+  let previousLogEventCount = 0;
 
   const publicState = $derived(snapshot.state as PublicState);
   const events = $derived((snapshot.state.log ?? []) as GameEvent[]);
@@ -55,6 +60,24 @@
     const ro = new ResizeObserver(report);
     ro.observe(sheetEl);
     return () => ro.disconnect();
+  });
+
+  function scrollLogToBottom() {
+    if (!bodyEl || tab !== "log") return;
+    const log = bodyEl.querySelector<HTMLElement>(".log");
+    if (log) log.scrollTop = log.scrollHeight;
+    bodyEl.scrollTop = bodyEl.scrollHeight;
+  }
+
+  $effect(() => {
+    const eventCount = events.length;
+    const currentTab = tab;
+    const openedLog = currentTab === "log" && previousTab !== "log";
+    const appendedEvents = shouldScrollToNewEvents(previousLogEventCount, eventCount);
+    const shouldScroll = currentTab === "log" && (openedLog || appendedEvents);
+    previousTab = currentTab;
+    previousLogEventCount = eventCount;
+    if (shouldScroll) void tick().then(scrollLogToBottom);
   });
 
   function pickTab(next: Tab) {
@@ -103,7 +126,7 @@
     </button>
   </div>
 
-  <div class="body">
+  <div class="body" bind:this={bodyEl}>
     {#if tab === "action"}
       {#if publicState.phase !== "game_over"}
         <p class="turn-line">

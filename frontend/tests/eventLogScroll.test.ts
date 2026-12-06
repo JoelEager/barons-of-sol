@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { flushSync, mount, unmount } from "svelte";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import EventLog from "../src/game/EventLog.svelte";
+import MobileGameSheet from "../src/game/MobileGameSheet.svelte";
+import type { GameSnapshot } from "../src/game/api";
 import { shouldScrollToNewEvents } from "../src/game/eventLogScroll";
 
 let rendered: ReturnType<typeof mount> | undefined;
@@ -10,6 +12,7 @@ afterEach(() => {
   if (rendered) unmount(rendered);
   rendered = undefined;
   document.body.innerHTML = "";
+  vi.unstubAllGlobals();
 });
 
 describe("event log auto-scroll", () => {
@@ -126,5 +129,66 @@ describe("event log auto-scroll", () => {
     flushSync();
     expect(document.body.textContent).not.toMatch(/\(AI\):\s*end turn/i);
     expect(document.body.textContent).not.toContain("bea (AI):");
+  });
+
+  it("scrolls the mobile sheet body to the bottom when the log tab opens", async () => {
+    vi.stubGlobal("ResizeObserver", class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    });
+    const events = [
+      { kind: "game_started", player_id: "ada" },
+      { kind: "moved", player_id: "ada", node_id: "Mars", dice: [1, 2] },
+    ];
+    const snapshot: GameSnapshot = {
+      gameId: "game",
+      version: 1,
+      state: {
+        phase: "pre_roll",
+        currentPlayerId: "ada",
+        players: [
+          {
+            id: "ada",
+            name: "Ada",
+            node_id: "Earth",
+            credits: 1000,
+            fuel: 10,
+            unplaced_stations: 0,
+            eliminated: false,
+          },
+        ],
+        deeds: {},
+        log: events,
+      },
+    };
+    rendered = mount(MobileGameSheet, {
+      target: document.body,
+      props: {
+        snapshot,
+        names: { ada: "Ada" },
+        aiPlayers: {},
+        playerId: "ada",
+        myTurn: true,
+        hasToken: true,
+        showDiceInputs: false,
+        dieA: 1,
+        dieB: 1,
+        pickDice: () => [1, 1] as [number, number],
+        act: () => {},
+        deeds: {},
+      },
+    });
+    flushSync();
+
+    const body = document.querySelector<HTMLElement>(".body")!;
+    Object.defineProperty(body, "scrollHeight", { value: 500, configurable: true });
+    const logTab = [...document.querySelectorAll<HTMLButtonElement>("[role=tab]")]
+      .find((button) => button.textContent === "Log")!;
+    logTab.click();
+    flushSync();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(body.scrollTop).toBe(500);
   });
 });
