@@ -26,6 +26,7 @@
     act: (action: string, args?: Record<string, unknown>) => void | Promise<void>;
     deeds: Record<string, DeedRow>;
     onSheetHeight?: (px: number) => void;
+    onOpenDeed?: (nodeId: string) => void;
   }
 
   let {
@@ -43,6 +44,7 @@
     act,
     deeds,
     onSheetHeight,
+    onOpenDeed,
   }: Props = $props();
 
   let tab = $state<Tab>("action");
@@ -147,6 +149,7 @@
           bind:dieB
           {pickDice}
           {act}
+          {onOpenDeed}
         />
       {:else}
         <p>Game over.</p>
@@ -160,6 +163,7 @@
         {deeds}
         compact={false}
         currentPlayerId={activePlayerId}
+        {onOpenDeed}
       />
     {/if}
   </div>

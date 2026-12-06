@@ -1,0 +1,349 @@
+<script lang="ts">
+  import type { DeedRow, PlayerRow } from "./api";
+  import { nodesById } from "./board";
+  import { groupColor, playerShipColor } from "./boardLayout";
+  import { BANK_NAME, CURRENCY_NAME, DEED_FLAVOR, FUEL_UNIT_NAME_SINGULAR } from "./config";
+  import {
+    currentTierIndex,
+    groupMemberNodeIds,
+    rentIfPurchased,
+    visitorFuelPrice,
+    visitorRent,
+  } from "./deedEconomics";
+  import { playerDisplayName } from "./playerNames";
+
+  interface Props {
+    nodeId: string;
+    deeds: Record<string, DeedRow>;
+    players: PlayerRow[];
+    compact?: boolean;
+    /** When compact, whose purchase tier to show for rent-if-bought. */
+    buyerId?: string;
+    onDetails?: () => void;
+  }
+
+  let { nodeId, deeds, players, compact = false, buyerId, onDetails }: Props = $props();
+
+  const node = $derived(nodesById().get(nodeId));
+  const deed = $derived(node?.deed);
+  const held = $derived(deeds[nodeId]);
+  const groupId = $derived(deed?.group);
+  const groupColorCss = $derived(groupColor(groupId));
+  const flavor = $derived(DEED_FLAVOR[nodeId]?.text ?? "");
+
+  const ownerLabel = $derived.by(() => {
+    const ownerId = held?.owner_id;
+    if (!ownerId) return "Unowned";
+    return playerDisplayName(ownerId, players);
+  });
+
+  const tierIndex = $derived(currentTierIndex(deeds, nodeId));
+  const heroRent = $derived(visitorRent(deeds, nodeId));
+  const heroFuel = $derived(visitorFuelPrice(deeds, nodeId));
+
+  const compactRentIfBought = $derived(
+    buyerId ? (rentIfPurchased(deeds, nodeId, buyerId) ?? heroRent) : heroRent,
+  );
+
+  const members = $derived(groupId ? groupMemberNodeIds(groupId) : []);
+
+  function memberOwnerColor(memberId: string): string {
+    const owner = deeds[memberId]?.owner_id;
+    return owner ? playerShipColor(owner) : "rgba(109, 122, 150, 0.55)";
+  }
+</script>
+
+{#if node && deed}
+  {#if compact}
+    <article class="deed-compact bos-panel" aria-label={`${node.name} deed summary`}>
+      <div class="compact-grid bos-tabular">
+        <span class="k">{CURRENCY_NAME}</span>
+        <span class="v">{deed.price}</span>
+        <span class="k">Rent</span>
+        <span class="v">{compactRentIfBought}</span>
+        <span class="k">Fuel</span>
+        <span class="v">{heroFuel ?? "—"}</span>
+      </div>
+      {#if onDetails}
+        <button type="button" class="bos-btn compact-details" onclick={onDetails}>Details</button>
+      {/if}
+    </article>
+  {:else}
+    <div class="deed-full">
+      <header class="head" style={`--group-color: ${groupColorCss}`}>
+        <span class="group-bar"></span>
+        <div class="head-text">
+          <h2 id="deed-card-title" class="bos-display">{node.name}</h2>
+          <p class="sub">
+            {deed.price} {CURRENCY_NAME} · {ownerLabel === "Unowned" ? "Unowned" : `Owned by ${ownerLabel}`}
+          </p>
+        </div>
+      </header>
+
+      <div class="hero bos-tabular">
+        <div class="hero-stat">
+          <span class="hero-label">Rent</span>
+          <span class="hero-value">{heroRent}</span>
+        </div>
+        <div class="hero-stat">
+          <span class="hero-label">{FUEL_UNIT_NAME_SINGULAR}</span>
+          <span class="hero-value">{heroFuel ?? "—"}</span>
+        </div>
+      </div>
+
+      <div class="tables">
+        <table>
+          <caption>Rent tiers ({CURRENCY_NAME})</caption>
+          <thead>
+            <tr><th scope="col">Holdings</th><th scope="col">Rate</th></tr>
+          </thead>
+          <tbody>
+            {#each deed.rent as amount, index (index)}
+              <tr class:current={tierIndex === index}>
+                <td>{index + 1}</td>
+                <td>{amount}</td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+        {#if deed.fuel.length > 0}
+          <table>
+            <caption>Fuel tiers ({CURRENCY_NAME})</caption>
+            <thead>
+              <tr><th scope="col">Holdings</th><th scope="col">Price</th></tr>
+            </thead>
+            <tbody>
+              {#each deed.fuel as amount, index (index)}
+                <tr class:current={tierIndex === index}>
+                  <td>{index + 1}</td>
+                  <td>{amount}</td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+        {:else}
+          <p class="no-fuel">No {FUEL_UNIT_NAME_SINGULAR.toLowerCase()} sales at this location.</p>
+        {/if}
+      </div>
+
+      {#if members.length > 0}
+        <div class="members">
+          <h3 class="bos-display">Group</h3>
+          <ul>
+            {#each members as memberId (memberId)}
+              {@const memberNode = nodesById().get(memberId)}
+              <li class:here={memberId === nodeId}>
+                <span
+                  class="dot"
+                  style={`background: ${memberOwnerColor(memberId)}`}
+                  aria-hidden="true"
+                ></span>
+                <span class="member-name">{memberNode?.name ?? memberId}</span>
+                {#if deeds[memberId]?.has_station}<span class="depot-tag">Depot</span>{/if}
+              </li>
+            {/each}
+          </ul>
+        </div>
+      {/if}
+
+      {#if held?.has_station}
+        <p class="station-note">A Fuel Depot is installed here.</p>
+      {/if}
+
+      {#if flavor}
+        <p class="flavor">{flavor}</p>
+      {/if}
+
+      <p class="syndicate-note">{BANK_NAME} holds unowned deeds.</p>
+    </div>
+  {/if}
+{/if}
+
+<style>
+  .deed-compact {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.35rem 0.45rem;
+    position: relative;
+    font-size: 0.78rem;
+    line-height: 1.2;
+  }
+  .compact-grid {
+    display: grid;
+    grid-template-columns: auto 1fr auto 1fr auto 1fr;
+    gap: 0.15rem 0.35rem;
+    flex: 1;
+    min-width: 0;
+  }
+  .compact-grid .k {
+    color: var(--bos-text-dim);
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .compact-grid .v {
+    font-weight: 600;
+    color: var(--bos-neon-cyan);
+  }
+  .compact-details {
+    flex-shrink: 0;
+    padding: 0.2rem 0.45rem;
+    font-size: 0.72rem;
+  }
+  .deed-full {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    font-size: 0.84rem;
+    line-height: 1.35;
+  }
+  .head {
+    display: flex;
+    gap: 0.5rem;
+    align-items: stretch;
+  }
+  .group-bar {
+    width: 0.35rem;
+    border-radius: 0.15rem;
+    background: var(--group-color);
+    box-shadow: 0 0 10px color-mix(in srgb, var(--group-color) 55%, transparent);
+    flex-shrink: 0;
+  }
+  .head-text {
+    min-width: 0;
+  }
+  h2 {
+    margin: 0;
+    font-size: 0.95rem;
+    color: var(--bos-text);
+  }
+  .sub {
+    margin: 0.15rem 0 0;
+    color: var(--bos-text-muted);
+    font-size: 0.78rem;
+  }
+  .hero {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+  }
+  .hero-stat {
+    padding: 0.45rem 0.5rem;
+    border-radius: var(--bos-radius-sm);
+    border: 1px solid var(--bos-border);
+    background: rgba(12, 20, 36, 0.85);
+    text-align: center;
+  }
+  .hero-label {
+    display: block;
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--bos-text-dim);
+  }
+  .hero-value {
+    display: block;
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--bos-neon-cyan);
+    text-shadow: 0 0 12px rgba(60, 242, 255, 0.35);
+  }
+  .tables {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.45rem;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.72rem;
+  }
+  caption {
+    text-align: left;
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--bos-text-dim);
+    margin-bottom: 0.15rem;
+  }
+  th,
+  td {
+    padding: 0.12rem 0.25rem;
+    border-bottom: 1px solid rgba(60, 242, 255, 0.12);
+  }
+  th {
+    font-weight: 600;
+    color: var(--bos-text-muted);
+    text-align: left;
+  }
+  tr.current td {
+    background: rgba(60, 242, 255, 0.12);
+    color: var(--bos-neon-cyan);
+    font-weight: 600;
+  }
+  .no-fuel {
+    margin: 0;
+    font-size: 0.72rem;
+    color: var(--bos-text-dim);
+    font-style: italic;
+    align-self: center;
+  }
+  .members h3 {
+    margin: 0 0 0.2rem;
+    font-size: 0.68rem;
+    color: var(--bos-text-muted);
+  }
+  .members ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+  }
+  .members li {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.76rem;
+  }
+  .members li.here .member-name {
+    font-weight: 700;
+    color: var(--bos-text);
+  }
+  .dot {
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: 50%;
+    flex-shrink: 0;
+    border: 1px solid rgba(0, 0, 0, 0.35);
+  }
+  .depot-tag {
+    font-size: 0.62rem;
+    text-transform: uppercase;
+    color: var(--bos-accent);
+  }
+  .station-note {
+    margin: 0;
+    font-size: 0.75rem;
+    color: var(--bos-accent);
+  }
+  .flavor {
+    margin: 0;
+    font-size: 0.78rem;
+    color: var(--bos-text-muted);
+    border-left: 2px solid var(--bos-border);
+    padding-left: 0.45rem;
+  }
+  .syndicate-note {
+    margin: 0;
+    font-size: 0.68rem;
+    color: var(--bos-text-dim);
+  }
+  @media (max-width: 420px) {
+    .tables {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

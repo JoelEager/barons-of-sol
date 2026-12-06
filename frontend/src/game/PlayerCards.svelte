@@ -11,9 +11,17 @@
     deeds: Record<string, DeedRow>;
     compact?: boolean;
     currentPlayerId?: string;
+    onOpenDeed?: (nodeId: string) => void;
   }
 
-  let { gameState, viewerId, deeds, compact = true, currentPlayerId = "" }: Props = $props();
+  let {
+    gameState,
+    viewerId,
+    deeds,
+    compact = true,
+    currentPlayerId = "",
+    onOpenDeed,
+  }: Props = $props();
 
   let expandedIds = $state<string[]>([]);
   const activePlayerId = $derived(currentPlayerId || gameState.currentPlayerId);
@@ -120,7 +128,15 @@
               <ul>
                 {#each group.nodeIds as nodeId (nodeId)}
                   <li>
-                    {nodeLabel(nodeId)}
+                    {#if onOpenDeed}
+                      <button
+                        type="button"
+                        class="deed-link"
+                        onclick={() => onOpenDeed(nodeId)}
+                      >{nodeLabel(nodeId)}</button>
+                    {:else}
+                      {nodeLabel(nodeId)}
+                    {/if}
                     {#if deeds[nodeId]?.has_station}<span class="tag">depot</span>{/if}
                   </li>
                 {/each}
@@ -291,5 +307,19 @@
     font-size: 0.75rem;
     color: var(--bos-text-dim);
     font-style: italic;
+  }
+  .deed-link {
+    border: none;
+    padding: 0;
+    background: transparent;
+    font: inherit;
+    color: var(--bos-neon-cyan);
+    cursor: pointer;
+    text-align: left;
+    text-decoration: underline;
+    text-underline-offset: 0.12em;
+  }
+  .deed-link:hover {
+    color: var(--bos-accent);
   }
 </style>

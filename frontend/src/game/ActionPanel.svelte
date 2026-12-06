@@ -22,6 +22,7 @@
   } from "./actions";
   import { playerDisplayName } from "./playerNames";
   import { BANK_NAME, CURRENCY_NAME, FUEL_UNIT_NAME_SINGULAR } from "./config";
+  import DeedCard from "./DeedCard.svelte";
 
   interface Props {
     gameState: PublicState;
@@ -34,6 +35,7 @@
     dieB: number;
     pickDice: () => [number, number];
     act: (action: string, args?: Record<string, unknown>) => void | Promise<void>;
+    onOpenDeed?: (nodeId: string) => void;
   }
 
   let {
@@ -47,6 +49,7 @@
     dieB = $bindable(),
     pickDice,
     act,
+    onOpenDeed,
   }: Props = $props();
 
   let destination = $state("");
@@ -237,6 +240,16 @@
     </div>
   </details>
 {:else if gameState.phase === "buy"}
+  {#if pending?.kind === "buy" && typeof pending.node_id === "string"}
+    <DeedCard
+      nodeId={pending.node_id}
+      deeds={gameState.deeds}
+      players={gameState.players}
+      compact
+      buyerId={playerId}
+      onDetails={onOpenDeed ? () => onOpenDeed(pending.node_id as string) : undefined}
+    />
+  {/if}
   <div class="row">
     <button
       type="button"
