@@ -17,6 +17,7 @@
   import { clearSession, loadSession, saveSession } from "./session";
   import { activateSeat, clearGameFromUrl, saveHostSeatTokens, syncGameInUrl } from "./seatSwitch";
   import { isSpectator, SPECTATOR_ID } from "./spectator";
+  import { DICE_OVERRIDE_KEY, GAME_TITLE, GITHUB_REPO_URL, LAST_SEAT_KEY } from "./config";
   import { aiSeatIds, lobbySeats, setSeatAi } from "./lobby";
   import { shouldPollGame, shouldReplaceSnapshot } from "./polling";
   import {
@@ -32,9 +33,6 @@
     sendAction,
     type GameSnapshot,
   } from "./api";
-
-  const LAST_SEAT_KEY = "barons-of-sol-last-seat";
-  const DICE_OVERRIDE_KEY = "barons-dev-dice";
 
   const ALL_SEATS = ["ada", "bea", "cy", "dee"] as const;
 
@@ -451,13 +449,13 @@
   {#if !snapshot}
     <header class="hero">
       <div class="hero-title-row">
-        <h1 class="bos-display">Barons of Sol</h1>
+        <h1 class="bos-display">{GAME_TITLE}</h1>
         <a
           class="github-badge"
-          href="https://github.com/JoelEager/barons-of-sol"
+          href={GITHUB_REPO_URL}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label="View Barons of Sol on GitHub"
+          aria-label="View {GAME_TITLE} on GitHub"
         >
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path

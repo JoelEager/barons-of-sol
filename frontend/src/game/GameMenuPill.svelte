@@ -2,6 +2,7 @@
   import { shieldMapGestures } from "./panelGesture";
   import type { PlayerRow } from "./api";
   import { isSpectator } from "./spectator";
+  import { GAME_TITLE } from "./config";
 
   interface Props {
     gameId: string;
@@ -60,7 +61,7 @@
       menuOpen = !menuOpen;
     }}
   >
-    <span class="title bos-display">Barons of Sol</span>
+    <span class="title bos-display">{GAME_TITLE}</span>
     <span class="code">{gameId}</span>
     <span class="menu-icon" aria-hidden="true">☰</span>
   </button>

@@ -382,9 +382,6 @@ def _board(nodes, rules):
     return Board(
         id="synthetic",
         ruleset="1986",
-        currency="Credits",
-        fuel_unit="Fusion pellets",
-        bank="The Syndicate",
         groups={},
         rules=rules,
         nodes={node.id: node for node in nodes},

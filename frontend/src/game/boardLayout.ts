@@ -1,5 +1,6 @@
 import layoutDoc from "./board_layout.json";
 import { board, nodesById, type BoardNode, type GroupId } from "./board";
+import { GROUP_COLORS } from "./config";
 
 export interface LayoutNode {
   id: string;
@@ -87,7 +88,7 @@ export function layoutViewBox(padding = 40): string {
 
 export function groupColor(group: GroupId | string | undefined): string {
   if (!group) return "#495057";
-  const named = board.groups[group as GroupId]?.color ?? group;
+  const named = GROUP_COLORS[group as GroupId] ?? group;
   return NAMED_COLORS[named.toLowerCase()] ?? named;
 }
 

@@ -1,4 +1,6 @@
-export const BASE_TITLE = "Barons of Sol";
+import { GAME_TITLE } from "./config";
+
+export const BASE_TITLE = GAME_TITLE;
 const HIDDEN_TURN_ALERT = "▶ Your turn";
 const TITLE_BLINK_MS = 1000;
 

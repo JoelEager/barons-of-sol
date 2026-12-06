@@ -1,9 +1,11 @@
 import type { Viewport } from "./boardViewport";
+import { EVENT_LOG_OPEN_KEY } from "./config";
+
+export { EVENT_LOG_OPEN_KEY };
 
 export const MOBILE_MAX_WIDTH_PX = 900;
 export const EVENT_LOG_DRAWER_WIDTH_REM = 22;
 export const EVENT_LOG_TAB_WIDTH_REM = 2.75;
-export const EVENT_LOG_OPEN_KEY = "barons-event-log-open";
 
 export interface MapInsets {
   left: number;

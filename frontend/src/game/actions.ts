@@ -1,5 +1,6 @@
 import type { DeedRow, PlayerRow } from "./api";
 import { board, consumesFuel, nodesById } from "./board";
+import { CURRENCY_NAME, FUEL_UNIT_NAME } from "./config";
 
 export type Affordance = { ok: true } | { ok: false; reason: string };
 
@@ -20,7 +21,7 @@ export function canBuyStationTokens(
   }
   if (stationSupply < 1) return { ok: false, reason: "No Fuel Depots left in supply" };
   if (player.credits < board.rules.stationPrice) {
-    return { ok: false, reason: "Not enough Credits" };
+    return { ok: false, reason: `Not enough ${CURRENCY_NAME}` };
   }
   return { ok: true };
 }
@@ -66,8 +67,8 @@ export function canRefuel(
     return { ok: false, reason: "Fuel tank is full" };
   }
   const price = fusionPelletPrice(player, deeds);
-  if (price === null) return { ok: false, reason: "Fusion Pellets are not sold here" };
-  if (player.credits < price * pellets) return { ok: false, reason: "Not enough Credits" };
+  if (price === null) return { ok: false, reason: `${FUEL_UNIT_NAME} are not sold here` };
+  if (player.credits < price * pellets) return { ok: false, reason: `Not enough ${CURRENCY_NAME}` };
   return { ok: true };
 }
 
@@ -75,7 +76,7 @@ function priceAffordance(credits: number, price: unknown, invalidReason: string)
   if (typeof price !== "number" || !Number.isInteger(price) || price < 0) {
     return { ok: false, reason: invalidReason };
   }
-  if (credits < price) return { ok: false, reason: "Not enough Credits" };
+  if (credits < price) return { ok: false, reason: `Not enough ${CURRENCY_NAME}` };
   return { ok: true };
 }
 

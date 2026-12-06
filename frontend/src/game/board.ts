@@ -63,7 +63,6 @@ export interface BoardNode {
 
 export interface BoardGroup {
   name: string;
-  color: string;
 }
 
 export interface BoardRules {
@@ -84,9 +83,6 @@ export interface BoardRules {
 export interface BoardData {
   id: string;
   ruleset: "1986";
-  currency: "Credits";
-  fuelUnit: "Fusion pellets";
-  bank: "The Syndicate";
   groups: Record<GroupId, BoardGroup>;
   rules: BoardRules;
   nodes: BoardNode[];
@@ -158,21 +154,17 @@ export function nodesById(data: BoardData = board): Map<string, BoardNode> {
 }
 
 // JSON imports widen string literals, so the runtime guard is what locks
-// ruleset, currency, fuel unit, and bank. `npm test` fails if it throws.
+// the ruleset. `npm test` fails if it throws.
 export const board: BoardData = parseBoard(raw);
 
 function isBoard(data: unknown): data is BoardData {
   if (!isRecord(data)) return false;
   if (data.ruleset !== "1986") return false;
-  if (data.currency !== "Credits") return false;
-  if (data.fuelUnit !== "Fusion pellets") return false;
-  if (data.bank !== "The Syndicate") return false;
   if (typeof data.id !== "string" || data.id.length === 0) return false;
   if (!isRecord(data.groups) || !sameKeys(data.groups, GROUP_IDS)) return false;
   for (const group of Object.values(data.groups)) {
     if (!isRecord(group)) return false;
     if (typeof group.name !== "string" || group.name.length === 0) return false;
-    if (typeof group.color !== "string" || group.color.length === 0) return false;
   }
   if (!isRecord(data.rules) || !sameKeys(data.rules, RULE_KEYS)) return false;
   for (const key of RULE_KEYS) {

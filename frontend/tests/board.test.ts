@@ -15,9 +15,6 @@ describe("flight map", () => {
   it("parses the canonical file", () => {
     expect(parseBoard(board)).toBe(board);
     expect(board.ruleset).toBe("1986");
-    expect(board.currency).toBe("Credits");
-    expect(board.fuelUnit).toBe("Fusion pellets");
-    expect(board.bank).toBe("The Syndicate");
     expect(startNode().id).toBe("Earth");
   });
 
@@ -61,9 +58,9 @@ describe("flight map", () => {
 
   it("does not ship trademarked wording", () => {
     const texts = collectStrings(board.nodes);
-    texts.push(board.currency, board.fuelUnit, board.bank, board.ruleset);
+    texts.push(board.ruleset);
     for (const group of Object.values(board.groups)) {
-      texts.push(group.name, group.color);
+      texts.push(group.name);
     }
     const blob = texts.join("\n").toLowerCase();
     for (const term of FORBIDDEN) {

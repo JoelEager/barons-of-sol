@@ -21,6 +21,7 @@
     type Affordance,
   } from "./actions";
   import { playerDisplayName } from "./playerNames";
+  import { BANK_NAME, CURRENCY_NAME, FUEL_UNIT_NAME_SINGULAR } from "./config";
 
   interface Props {
     gameState: PublicState;
@@ -149,7 +150,7 @@
       disabled={!refuelRule.ok}
       title={disabledHint(refuelRule)}
       onclick={() => act("refuel", { pellets: 1 })}
-    >Buy 1 Fusion Pellet{pelletPrice !== null && fillPellets > 0 ? ` (${pelletPrice} Cr)` : ""}</button>
+    >Buy 1 {FUEL_UNIT_NAME_SINGULAR}{pelletPrice !== null && fillPellets > 0 ? ` (${pelletPrice} Cr)` : ""}</button>
     <button
       type="button"
       class="compact"
@@ -198,7 +199,7 @@
       {/if}
     {/if}
     {#if myDeeds.length > 0}
-      <p class="label">Sell deed to The Syndicate:</p>
+      <p class="label">Sell deed to {BANK_NAME}:</p>
       <div class="row tight">
         <select bind:value={sellDeedNode}>
           <option value="">Pick deed</option>
@@ -243,14 +244,14 @@
       title={disabledHint(buyDeedRule)}
       onclick={() => act("buy_deed")}
     >
-      Buy deed{pending?.kind === "buy" && typeof pending.price === "number" ? ` (${pending.price} Credits)` : ""}
+      Buy deed{pending?.kind === "buy" && typeof pending.price === "number" ? ` (${pending.price} ${CURRENCY_NAME})` : ""}
     </button>
     <button type="button" onclick={() => act("decline_buy")}>Decline</button>
   </div>
 {:else if gameState.phase === "takeover"}
   {#if pending?.kind === "takeover"}
     <p>
-      Takeover offer: {nodeLabel(pending.node_id as string)} for {(pending.price as number) ?? 0} Credits
+      Takeover offer: {nodeLabel(pending.node_id as string)} for {(pending.price as number) ?? 0} {CURRENCY_NAME}
       from {pending.owner_id as string} (instead of rent).
     </p>
     <div class="row">
@@ -266,7 +267,7 @@
 {:else if gameState.phase === "debt"}
   {#if pending?.kind === "debt"}
     <p>
-      Debt: {(pending.amount as number) ?? 0} Credits to {pending.creditor_id as string}
+      Debt: {(pending.amount as number) ?? 0} {CURRENCY_NAME} to {pending.creditor_id as string}
       after landing on {nodeLabel((pending.node_id as string) ?? "")}.
     </p>
   {/if}
@@ -276,7 +277,7 @@
       disabled={!sellTokensRule.ok}
       title={disabledHint(sellTokensRule)}
       onclick={() => act("sell_tokens", { count: 1 })}
-    >Sell 1 Fuel Depot to Syndicate</button>
+    >Sell 1 Fuel Depot to {BANK_NAME}</button>
     {#if me && me.unplaced_stations > 0}
       <span class="hint">Sell unplaced Fuel Depots before deeds.</span>
     {/if}
@@ -319,7 +320,7 @@
       }}>Roll × move</button>
   </div>
 {:else if gameState.phase === "choose_flare_lose"}
-  <p>Return one of your deeds to The Syndicate.</p>
+  <p>Return one of your deeds to {BANK_NAME}.</p>
   <div class="row">
     <select bind:value={flareLoseNode}>
       <option value="">Pick deed</option>

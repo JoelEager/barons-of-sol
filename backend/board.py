@@ -38,13 +38,13 @@ FORBIDDEN_TERMS = (
 )
 
 _TOP_KEYS = frozenset({
-    "id", "ruleset", "currency", "fuelUnit", "bank", "groups", "rules", "nodes",
+    "id", "ruleset", "groups", "rules", "nodes",
 })
 _NODE_REQUIRED = frozenset({"id", "name", "kind", "next", "start"})
 _NODE_OPTIONAL = frozenset({"deed", "bonus", "arrivalMinFuel"})
 _DEED_KEYS = frozenset({"price", "group", "rent", "fuel"})
 _BONUS_KEYS = frozenset({"type", "amount"})
-_GROUP_KEYS = frozenset({"name", "color"})
+_GROUP_KEYS = frozenset({"name"})
 
 # JSON key, attribute on Rules, inclusive minimum.
 _RULE_FIELDS = (
@@ -112,7 +112,6 @@ class Node:
 class Group:
     id: str
     name: str
-    color: str
 
 
 @dataclass(frozen=True)
@@ -145,9 +144,6 @@ class Rules:
 class Board:
     id: str
     ruleset: str
-    currency: str
-    fuel_unit: str
-    bank: str
     groups: dict
     rules: Rules
     nodes: dict
@@ -173,9 +169,6 @@ class Board:
         return Board(
             id=self.id,
             ruleset=self.ruleset,
-            currency=self.currency,
-            fuel_unit=self.fuel_unit,
-            bank=self.bank,
             groups=self.groups,
             rules=self.rules,
             nodes=updated,
@@ -270,7 +263,7 @@ def _build(data, problems):
         problems.append("board document must be an object")
         return None
     _exact_keys(data, _TOP_KEYS, "board", problems)
-    for key in ("id", "ruleset", "currency", "fuelUnit", "bank"):
+    for key in ("id", "ruleset"):
         if key in data and (not isinstance(data[key], str) or not data[key].strip()):
             problems.append(f"board.{key} must be a non-empty string")
 
@@ -282,9 +275,6 @@ def _build(data, problems):
     return Board(
         id=data.get("id") if isinstance(data.get("id"), str) else "",
         ruleset=data.get("ruleset") if isinstance(data.get("ruleset"), str) else "",
-        currency=data.get("currency") if isinstance(data.get("currency"), str) else "",
-        fuel_unit=data.get("fuelUnit") if isinstance(data.get("fuelUnit"), str) else "",
-        bank=data.get("bank") if isinstance(data.get("bank"), str) else "",
         groups=groups,
         rules=rules,
         nodes=nodes,
@@ -306,14 +296,10 @@ def _build_groups(raw, problems):
             continue
         _exact_keys(body, _GROUP_KEYS, label, problems)
         name = body.get("name")
-        color = body.get("color")
         if not isinstance(name, str) or not name.strip():
             problems.append(f"{label} needs a name")
             name = gid
-        if not isinstance(color, str) or not color.strip():
-            problems.append(f"{label} needs a color")
-            color = ""
-        groups[gid] = Group(id=gid, name=name, color=color)
+        groups[gid] = Group(id=gid, name=name)
     return groups or None
 
 
@@ -474,9 +460,9 @@ def _deed_table_problems(board):
 
 
 def _term_problems(board):
-    texts = [board.id, board.ruleset, board.currency, board.fuel_unit, board.bank]
+    texts = [board.id, board.ruleset]
     for group in board.groups.values():
-        texts.extend((group.id, group.name, group.color))
+        texts.extend((group.id, group.name))
     for node in board.nodes.values():
         texts.extend((node.id, node.name, node.kind, *node.next))
         if node.deed is not None:

@@ -1,53 +1,39 @@
 {
   "id": "barons-of-sol.board",
   "ruleset": "1986",
-  "currency": "Credits",
-  "fuelUnit": "Fusion pellets",
-  "bank": "The Syndicate",
   "groups": {
     "Earth": {
-      "name": "Earth",
-      "color": "green"
+      "name": "Earth"
     },
     "Mercury": {
-      "name": "Mercury",
-      "color": "brown"
+      "name": "Mercury"
     },
     "Venus": {
-      "name": "Venus",
-      "color": "purple"
+      "name": "Venus"
     },
     "Mars": {
-      "name": "Mars",
-      "color": "red"
+      "name": "Mars"
     },
     "Jupiter": {
-      "name": "Jupiter",
-      "color": "orange"
+      "name": "Jupiter"
     },
     "Saturn": {
-      "name": "Saturn",
-      "color": "yellow"
+      "name": "Saturn"
     },
     "Uranus": {
-      "name": "Uranus",
-      "color": "turquoise"
+      "name": "Uranus"
     },
     "Neptune": {
-      "name": "Neptune",
-      "color": "blue"
+      "name": "Neptune"
     },
     "Pluto": {
-      "name": "Pluto",
-      "color": "pink"
+      "name": "Pluto"
     },
     "Labs": {
-      "name": "Research Labs",
-      "color": "grey"
+      "name": "Research Labs"
     },
     "Docks": {
-      "name": "Space Docks",
-      "color": "white"
+      "name": "Space Docks"
     }
   },
   "rules": {

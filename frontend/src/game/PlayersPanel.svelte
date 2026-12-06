@@ -2,6 +2,7 @@
   import { nodeLabel, placedStationCount } from "./actions";
   import { playerShipColor } from "./boardLayout";
   import type { PlayerRow, PublicState } from "./api";
+  import { CURRENCY_NAME, FUEL_UNIT_NAME } from "./config";
 
   interface Props {
     state: PublicState;
@@ -33,7 +34,7 @@
             <p class="meta">Eliminated</p>
           {:else}
             <p class="meta">
-              {player.credits} Credits · {player.fuel} Fusion Pellets · {player.unplaced_stations} unplaced Fuel Depots ·
+              {player.credits} {CURRENCY_NAME} · {player.fuel} {FUEL_UNIT_NAME} · {player.unplaced_stations} unplaced Fuel Depots ·
               {placed(player.id)} placed
             </p>
             <p class="meta loc">At {nodeLabel(player.node_id)}</p>

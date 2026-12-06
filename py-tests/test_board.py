@@ -183,9 +183,6 @@ class TestCanonicalBoard(unittest.TestCase):
     def test_rules_record_the_1986_numbers_once(self):
         rules = self.board.rules
         self.assertEqual(self.board.ruleset, "1986")
-        self.assertEqual(self.board.currency, "Credits")
-        self.assertEqual(self.board.fuel_unit, "Fusion pellets")
-        self.assertEqual(self.board.bank, "The Syndicate")
         self.assertEqual(rules.start_credits, 1995)
         self.assertEqual(rules.start_fuel, 25)
         self.assertEqual(rules.max_fuel, 25)

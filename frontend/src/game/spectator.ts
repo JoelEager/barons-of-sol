@@ -1,5 +1,6 @@
-/** Lobby / viewer identity when watching without joining a player seat. */
-export const SPECTATOR_ID = "spectator";
+import { SPECTATOR_ID } from "./config";
+
+export { SPECTATOR_ID };
 
 export function isSpectator(playerId: string): boolean {
   return playerId === SPECTATOR_ID;
