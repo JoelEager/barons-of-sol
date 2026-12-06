@@ -23,7 +23,6 @@
 
   let panelEl: HTMLDivElement | undefined = $state();
   let backdropEl: HTMLButtonElement | undefined = $state();
-  let reducedMotion = $state(false);
   let returnFocusEl: HTMLElement | null = null;
 
   let panelStyle = $state("");
@@ -80,7 +79,6 @@
     if (!nodeId) return;
     playSoundEffect("deed-card", { volumeScale: 0.55 });
     returnFocusEl = document.activeElement as HTMLElement | null;
-    reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     void tick().then(() => {
       reposition();
       panelEl?.querySelector<HTMLElement>("button.close-btn")?.focus();
@@ -113,7 +111,6 @@
     bind:this={panelEl}
     class="dialog bos-panel"
     class:mobile
-    class:reduced-motion={reducedMotion}
     style={panelStyle}
     role="dialog"
     aria-modal="true"
@@ -158,9 +155,6 @@
     border-radius: var(--bos-radius-lg) var(--bos-radius-lg) 0 0;
     animation: deed-slide-up 0.28s ease-out;
   }
-  .dialog.reduced-motion.mobile {
-    animation: none;
-  }
   .close-btn {
     position: absolute;
     top: 0.35rem;
@@ -177,11 +171,6 @@
     }
     to {
       transform: translateY(0);
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .dialog.mobile {
-      animation: none;
     }
   }
 </style>
