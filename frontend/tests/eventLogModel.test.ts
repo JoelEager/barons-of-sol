@@ -143,6 +143,23 @@ describe("describeEvent", () => {
     ];
     expect(describeEvent(log[1], labels, log, 1)).toContain("already there");
   });
+
+  it("tightens refuel copy for free and player-paid fuel", () => {
+    const log: GameEvent[] = [
+      ev({ kind: "refueled", node_id: "Venus", amount: 2, other_id: "ada", detail: "0" }),
+      ev({ kind: "refueled", node_id: "Venus", amount: 1, other_id: "bea", detail: "25" }),
+      ev({ kind: "refueled", node_id: "Earth", amount: 3, detail: "75" }),
+    ];
+    expect(describeEvent(log[0], labels, log, 0)).toBe(
+      "Ada refueled 2 Fusion Pellets at Venus",
+    );
+    expect(describeEvent(log[1], labels, log, 1)).toBe(
+      "Ada bought 1 Fusion Pellet from Bea at Venus for 25 Credits",
+    );
+    expect(describeEvent(log[2], labels, log, 2)).toBe(
+      "Ada bought 3 Fusion Pellets at Earth for 75 Credits",
+    );
+  });
 });
 
 describe("summarizeTurn", () => {

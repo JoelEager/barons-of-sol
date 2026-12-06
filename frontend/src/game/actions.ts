@@ -71,12 +71,20 @@ export function canRefuel(
   return { ok: true };
 }
 
-export function canBuyDeed(credits: number, price: unknown): Affordance {
+function priceAffordance(credits: number, price: unknown, invalidReason: string): Affordance {
   if (typeof price !== "number" || !Number.isInteger(price) || price < 0) {
-    return { ok: false, reason: "No deed is on offer" };
+    return { ok: false, reason: invalidReason };
   }
   if (credits < price) return { ok: false, reason: "Not enough Credits" };
   return { ok: true };
+}
+
+export function canBuyDeed(credits: number, price: unknown): Affordance {
+  return priceAffordance(credits, price, "No deed is on offer");
+}
+
+export function canTakeover(credits: number, price: unknown): Affordance {
+  return priceAffordance(credits, price, "No takeover is on offer");
 }
 
 export function canEndTurn(phase: string, myTurn: boolean, hasToken: boolean): Affordance {

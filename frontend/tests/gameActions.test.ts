@@ -302,6 +302,20 @@ describe("game action affordances", () => {
     expect(actionButton("Decline")?.disabled).toBe(false);
   });
 
+  it("disables accepting a takeover when its price is unaffordable", () => {
+    const pending = { kind: "takeover", node_id: "Mars", price: 180, owner_id: "bea" };
+    renderActionPanel({ phase: "takeover", pending, player: player({ credits: 180 }) });
+    expect(actionButton("Accept takeover")?.disabled).toBe(false);
+
+    if (rendered) unmount(rendered);
+    rendered = undefined;
+    renderActionPanel({ phase: "takeover", pending, player: player({ credits: 179 }) });
+    const acceptButton = actionButton("Accept takeover");
+    expect(acceptButton?.disabled).toBe(true);
+    expect(acceptButton?.title).toBe("Not enough Credits");
+    expect(actionButton("Decline (pay rent)")?.disabled).toBe(false);
+  });
+
   it("groups owned deeds by player", () => {
     const rows = deedsGroupedByPlayer(
       [

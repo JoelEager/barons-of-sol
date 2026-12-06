@@ -8,6 +8,7 @@
     canSellDeed,
     canRoll,
     canSellTokens,
+    canTakeover,
     fusionPelletPrice,
     nodeLabel,
     ownedDeedIds,
@@ -77,6 +78,11 @@
     pending?.kind === "buy"
       ? canBuyDeed(me?.credits ?? 0, pending.price)
       : ({ ok: false, reason: "No deed is on offer" } as Affordance),
+  );
+  const takeoverRule = $derived(
+    pending?.kind === "takeover"
+      ? canTakeover(me?.credits ?? 0, pending.price)
+      : ({ ok: false, reason: "No takeover is on offer" } as Affordance),
   );
   const endTurnRule = $derived(canEndTurn(gameState.phase, myTurn, hasToken));
   const sellTokensRule = $derived(
@@ -245,7 +251,12 @@
       from {pending.owner_id as string} (instead of rent).
     </p>
     <div class="row">
-      <button type="button" onclick={() => act("accept_takeover")}>Accept takeover</button>
+      <button
+        type="button"
+        disabled={!takeoverRule.ok}
+        title={disabledHint(takeoverRule)}
+        onclick={() => act("accept_takeover")}
+      >Accept takeover</button>
       <button type="button" onclick={() => act("decline_takeover")}>Decline (pay rent)</button>
     </div>
   {/if}

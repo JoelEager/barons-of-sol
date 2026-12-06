@@ -280,11 +280,15 @@ export function describeEvent(
     case "bankrupt":
       return `${who} declared bankruptcy; holdings went to ${labels.playerName(event.other_id ?? "?")} (debt ${event.amount ?? 0} Credits at ${spaceLabel(event.node_id)})`;
     case "refueled": {
-      const payee =
+      const pellets = `${event.amount ?? 0} Fusion Pellet${event.amount === 1 ? "" : "s"}`;
+      if (event.detail === "0") {
+        return `${who} refueled ${pellets} at ${spaceLabel(event.node_id)}`;
+      }
+      const seller =
         event.other_id && event.other_id !== event.player_id
-          ? `; ${labels.playerName(event.other_id)} received the Credits`
+          ? ` from ${labels.playerName(event.other_id)}`
           : "";
-      return `${who} bought ${event.amount ?? 0} Fusion Pellet${event.amount === 1 ? "" : "s"} at ${spaceLabel(event.node_id)} for ${event.detail ?? "?"} Credits${payee}`;
+      return `${who} bought ${pellets}${seller} at ${spaceLabel(event.node_id)} for ${event.detail ?? "?"} Credits`;
     }
     case "bought_stations":
       return `${who} bought ${event.amount ?? 0} Fuel Depot${event.amount === 1 ? "" : "s"} from The Syndicate at ${spaceLabel(event.node_id)}`;
