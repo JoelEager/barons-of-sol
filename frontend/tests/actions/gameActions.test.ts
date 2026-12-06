@@ -335,13 +335,14 @@ describe("game action affordances", () => {
     expect(actionButton("Fill Tank")?.disabled).toBe(false);
   });
 
-  it("shows the offered price on the buy deed button", () => {
+  it("shows the offered deed price only in the compact deed preview", () => {
     renderActionPanel({
       phase: "buy",
       pending: { kind: "buy", node_id: "Mercury", price: 375 },
     });
     const buyButton = actionButton("Buy deed");
-    expect(buyButton?.textContent).toBe("Buy deed (375 Credits)");
+    expect(buyButton?.textContent).toBe("Buy deed");
+    expect(document.querySelector(".deed-compact")?.textContent).toContain("375");
     expect(buyButton?.disabled).toBe(false);
 
     if (rendered) unmount(rendered);
@@ -352,7 +353,7 @@ describe("game action affordances", () => {
       pending: { kind: "buy", node_id: "Mercury", price: 375 },
     });
     const unaffordableButton = actionButton("Buy deed");
-    expect(unaffordableButton?.textContent).toBe("Buy deed (375 Credits)");
+    expect(unaffordableButton?.textContent).toBe("Buy deed");
     expect(unaffordableButton?.disabled).toBe(true);
     expect(unaffordableButton?.title).toBe("Not enough Credits");
     expect(actionButton("Decline")?.disabled).toBe(false);
@@ -361,12 +362,16 @@ describe("game action affordances", () => {
   it("disables accepting a takeover when its price is unaffordable", () => {
     const pending = { kind: "takeover", node_id: "Mars", price: 180, owner_id: "bea" };
     renderActionPanel({ phase: "takeover", pending, player: player({ credits: 180 }) });
+    expect(actionButton("Accept takeover")?.textContent).toBe("Accept takeover");
+    expect(document.body.textContent).toContain("Takeover offer: Mars for 180 Credits");
+    expect(document.querySelector(".deed-compact")).toBeNull();
     expect(actionButton("Accept takeover")?.disabled).toBe(false);
 
     if (rendered) unmount(rendered);
     rendered = undefined;
     renderActionPanel({ phase: "takeover", pending, player: player({ credits: 179 }) });
     const acceptButton = actionButton("Accept takeover");
+    expect(acceptButton?.textContent).toBe("Accept takeover");
     expect(acceptButton?.disabled).toBe(true);
     expect(acceptButton?.title).toBe("Not enough Credits");
     expect(actionButton("Decline (pay rent)")?.disabled).toBe(false);

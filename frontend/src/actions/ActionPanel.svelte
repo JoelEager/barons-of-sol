@@ -257,7 +257,7 @@
       title={disabledHint(buyDeedRule)}
       onclick={() => act("buy_deed")}
     >
-      Buy deed{pending?.kind === "buy" && typeof pending.price === "number" ? ` (${pending.price} ${CURRENCY_NAME})` : ""}
+      Buy deed
     </button>
     <button type="button" onclick={() => act("decline_buy")}>Decline</button>
   </div>
