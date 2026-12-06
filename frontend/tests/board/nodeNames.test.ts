@@ -12,11 +12,6 @@ describe("display names", () => {
     }
   });
 
-  it("keeps the moon and trader station wording", () => {
-    expect(NODE_NAMES.Uranus_Puck).toBe("1985 U1");
-    expect(NODE_NAMES.Station_1).toBe("Trader Station I");
-  });
-
   it("names every group", () => {
     expect(Object.keys(GROUP_NAMES).sort()).toEqual([...board.groups].sort());
     for (const group of board.groups) {

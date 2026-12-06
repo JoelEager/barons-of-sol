@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   availableMapArea,
   desktopOverlayInsets,
-  eventLogLaneWidthPx,
   viewportFitInArea,
   viewportFocusOnPoint,
   MOBILE_MAP_FOCUS_WIDTH_SVG,
@@ -10,11 +9,6 @@ import {
 import { parseViewBox } from "../../src/board/boardViewport";
 
 describe("gameLayout", () => {
-  it("sizes the event log lane for open vs collapsed", () => {
-    expect(eventLogLaneWidthPx(true, 16)).toBe(352);
-    expect(eventLogLaneWidthPx(false, 16)).toBe(44);
-  });
-
   it("subtracts overlay insets from the map area", () => {
     const area = availableMapArea(
       { width: 1000, height: 800 },

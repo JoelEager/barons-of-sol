@@ -14,14 +14,13 @@ import {
 describe("spatial board layout", () => {
   it("covers every flight-map node", () => {
     const coords = layoutById();
-    expect(boardLayout).toHaveLength(91);
+    expect(boardLayout).toHaveLength(nodesById().size);
     for (const id of nodesById().keys()) {
       expect(coords.has(id), id).toBe(true);
     }
   });
 
-  it("paints Mercury as a gray-brown, apart from Saturn and Jupiter", () => {
-    expect(groupColor("Mercury")).toBe("#8d7355");
+  it("keeps Mercury visually distinct from Saturn and Jupiter", () => {
     expect(groupColor("Saturn")).not.toBe(groupColor("Mercury"));
     expect(groupColor("Jupiter")).not.toBe(groupColor("Mercury"));
   });

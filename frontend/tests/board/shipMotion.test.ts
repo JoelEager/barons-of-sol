@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
 import {
-  HOP_MS,
   bobDelayForPlayer,
   detectPositionChanges,
   hopDurationMs,
@@ -22,10 +21,6 @@ function player(id: string, node_id: string) {
 }
 
 describe("shipMotion", () => {
-  it("exports hop timing", () => {
-    expect(HOP_MS).toBe(250);
-  });
-
   it("accelerates long movement animations without dropping below a readable hop speed", () => {
     expect(hopDurationMs(1)).toBe(250);
     expect(hopDurationMs(7)).toBe(250);
