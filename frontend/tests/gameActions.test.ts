@@ -118,6 +118,36 @@ describe("player cards", () => {
     expect(Number.parseFloat(getComputedStyle(document.querySelector(".name")!).fontSize))
       .toBeGreaterThan(14);
   });
+
+  it("allows multiple player cards to be expanded at once", () => {
+    rendered = mount(PlayerCards, {
+      target: document.body,
+      props: {
+        gameState: {
+          phase: "pre_roll",
+          currentPlayerId: "ada",
+          players: [
+            player(),
+            { ...player({ id: "cy", name: "Cy" }), node_id: "Earth" },
+          ],
+          deeds: {},
+        },
+        viewerId: "ada",
+        deeds: {},
+      },
+    });
+    flushSync();
+
+    const heads = [...document.querySelectorAll<HTMLButtonElement>(".card-head")];
+    heads[0].click();
+    heads[1].click();
+    flushSync();
+    expect(document.querySelectorAll(".empty-deeds")).toHaveLength(2);
+
+    heads[0].click();
+    flushSync();
+    expect(document.querySelectorAll(".empty-deeds")).toHaveLength(1);
+  });
 });
 
 describe("game action affordances", () => {

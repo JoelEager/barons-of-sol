@@ -1,6 +1,7 @@
 <script lang="ts">
   import { deedsGroupedByPlayer, nodeLabel, placedStationCount } from "./actions";
-  import { playerShipColor } from "./boardLayout";
+  import { board, nodesById, type GroupId } from "./board";
+  import { groupColor, playerShipColor } from "./boardLayout";
   import { shieldMapGestures } from "./panelGesture";
   import type { DeedRow, PlayerRow, PublicState } from "./api";
 
@@ -13,7 +14,7 @@
 
   let { gameState, viewerId, deeds, compact = true }: Props = $props();
 
-  let expandedId = $state<string | null>(null);
+  let expandedIds = $state<string[]>([]);
 
   const groups = $derived(deedsGroupedByPlayer(gameState.players, deeds));
 
@@ -21,12 +22,45 @@
     return groups.find((g) => g.playerId === playerId)?.nodeIds ?? [];
   }
 
+  interface DeedDisplayGroup {
+    id: string;
+    name: string;
+    color: string;
+    nodeIds: string[];
+  }
+
+  const deedGroupOrder = new Map(
+    Object.keys(board.groups).map((groupId, index) => [groupId, index]),
+  );
+
+  function deedDisplayGroups(playerId: string): DeedDisplayGroup[] {
+    const byGroup = new Map<string, string[]>();
+    for (const nodeId of deedList(playerId)) {
+      const groupId = nodesById().get(nodeId)?.deed?.group ?? "Unknown";
+      byGroup.set(groupId, [...(byGroup.get(groupId) ?? []), nodeId]);
+    }
+    return [...byGroup.entries()]
+      .sort(
+        ([a], [b]) =>
+          (deedGroupOrder.get(a) ?? Number.MAX_SAFE_INTEGER) -
+          (deedGroupOrder.get(b) ?? Number.MAX_SAFE_INTEGER),
+      )
+      .map(([id, nodeIds]) => ({
+        id,
+        name: board.groups[id as GroupId]?.name ?? id,
+        color: groupColor(id),
+        nodeIds,
+      }));
+  }
+
   function placed(playerId: string): number {
     return placedStationCount(playerId, deeds);
   }
 
   function toggle(playerId: string) {
-    expandedId = expandedId === playerId ? null : playerId;
+    expandedIds = expandedIds.includes(playerId)
+      ? expandedIds.filter((expandedId) => expandedId !== playerId)
+      : [...expandedIds, playerId];
   }
 </script>
 
@@ -40,7 +74,7 @@
   {#each gameState.players as player (player.id)}
     {@const isTurn = gameState.currentPlayerId === player.id}
     {@const deedsForPlayer = deedList(player.id)}
-    {@const open = expandedId === player.id}
+    {@const open = expandedIds.includes(player.id)}
     <article
       class="card"
       class:turn={isTurn}
@@ -77,19 +111,24 @@
             <span class="meta loc">{nodeLabel(player.node_id)}</span>
           {/if}
         </span>
-        {#if deedsForPlayer.length > 0}
-          <span class="chevron" aria-hidden="true">{open ? "▾" : "▸"}</span>
-        {/if}
+        <span class="chevron" aria-hidden="true">{open ? "▾" : "▸"}</span>
       </button>
       {#if open && deedsForPlayer.length > 0}
-        <ul class="deeds">
-          {#each deedsForPlayer as nodeId (nodeId)}
-            <li>
-              {nodeLabel(nodeId)}
-              {#if deeds[nodeId]?.has_station}<span class="tag">depot</span>{/if}
-            </li>
+        <div class="deeds">
+          {#each deedDisplayGroups(player.id) as group (group.id)}
+            <section class="deed-group">
+              <h4 style={`color: ${group.color}`}>{group.name}</h4>
+              <ul>
+                {#each group.nodeIds as nodeId (nodeId)}
+                  <li>
+                    {nodeLabel(nodeId)}
+                    {#if deeds[nodeId]?.has_station}<span class="tag">depot</span>{/if}
+                  </li>
+                {/each}
+              </ul>
+            </section>
           {/each}
-        </ul>
+        </div>
       {:else if open && deedsForPlayer.length === 0}
         <p class="empty-deeds">No deeds</p>
       {/if}
@@ -183,8 +222,9 @@
   }
   .chevron {
     color: var(--bos-neon-cyan);
-    font-size: 0.75rem;
-    padding-top: 0.15rem;
+    font-size: 1rem;
+    line-height: 1;
+    padding-top: 0.2rem;
   }
   .badge {
     font-size: 0.6rem;
@@ -210,9 +250,24 @@
   }
   .deeds {
     margin: 0;
-    padding: 0 0.5rem 0.45rem 1.25rem;
-    font-size: 0.72rem;
+    padding: 0 0.5rem 0.45rem 1rem;
+    font-size: 0.86rem;
     line-height: 1.35;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+  .deed-group h4 {
+    margin: 0 0 0.1rem;
+    font-size: inherit;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .deed-group ul {
+    margin: 0;
+    padding-left: 0.55rem;
+    list-style: none;
   }
   .tag {
     margin-left: 0.25rem;
