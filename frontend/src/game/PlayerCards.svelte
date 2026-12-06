@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { deedsGroupedByPlayer, nodeLabel, placedStationCount } from "./actions";
+  import { deedsGroupedByPlayer, nodeLabel } from "./actions";
   import { board, nodesById, type GroupId } from "./board";
   import { groupColor, playerShipColor } from "./boardLayout";
   import { shieldMapGestures } from "./panelGesture";
@@ -55,10 +55,6 @@
       }));
   }
 
-  function placed(playerId: string): number {
-    return placedStationCount(playerId, deeds);
-  }
-
   function toggle(playerId: string) {
     expandedIds = expandedIds.includes(playerId)
       ? expandedIds.filter((expandedId) => expandedId !== playerId)
@@ -109,7 +105,7 @@
             <span class="meta">Eliminated</span>
           {:else}
             <span class="meta bos-tabular">
-              {player.credits} Cr · {player.fuel} Pellets · {placed(player.id)} Depots
+              {player.credits} Cr · {player.fuel} Pellets · {player.unplaced_stations} Depots
             </span>
             <span class="meta loc">{nodeLabel(player.node_id)}</span>
           {/if}

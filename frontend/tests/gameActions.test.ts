@@ -103,7 +103,7 @@ describe("player cards", () => {
         gameState: {
           phase: "pre_roll",
           currentPlayerId: "ada",
-          players: [player({ credits: 1825, fuel: 14, node_id: "Mars" })],
+          players: [player({ credits: 1825, fuel: 14, node_id: "Mars", unplaced_stations: 2 })],
           deeds,
         },
         viewerId: "ada",
@@ -113,6 +113,7 @@ describe("player cards", () => {
     flushSync();
     const meta = document.querySelector(".meta")!;
     expect(meta.textContent).toContain("14 Pellets");
+    expect(meta.textContent).toContain("2 Depots");
     expect(meta.textContent).not.toContain("Fusion");
     expect(Number.parseFloat(getComputedStyle(meta).fontSize)).toBeGreaterThan(12);
     expect(Number.parseFloat(getComputedStyle(document.querySelector(".name")!).fontSize))
