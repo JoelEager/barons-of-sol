@@ -183,14 +183,13 @@
   async function animateChange(playerId: string, from: string, to: string) {
     const path = hopPath(from, to, flownPath(playerId, from, to));
     const hopMs = hopDurationMs(path.length - 1);
-    if (path.length > 1) playSoundEffect("ship-move", { delayMs: 180, volumeScale: 0.72 });
     shipPoses = { ...shipPoses, [playerId]: { nodeId: from, hopping: true } };
     for (let i = 1; i < path.length; i++) {
       await sleepWhileVisible(hopMs, () => motionPaused);
       shipPoses = { ...shipPoses, [playerId]: { nodeId: path[i], hopping: true } };
     }
     shipPoses = { ...shipPoses, [playerId]: { nodeId: to, hopping: false } };
-    if (path.length > 1) playSoundEffect("ship-land", { volumeScale: 0.72 });
+    if (path.length > 1) playSoundEffect("ship-move", { volumeScale: 0.72 });
     knownNodes[playerId] = to;
   }
 

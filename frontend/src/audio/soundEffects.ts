@@ -2,13 +2,11 @@ import type { GameEvent } from "../api";
 import { hopDurationMs } from "../board/shipMotion";
 
 export const SOUND_EFFECT_KEYS = [
-  "ui-hover",
+  "deed-card",
   "ui-click",
-  "ui-error",
   "turn-notification",
   "dice-roll",
   "ship-move",
-  "ship-land",
   "purchase",
   "credits-in",
   "credits-out",
@@ -45,13 +43,11 @@ function soundFile(id: string): string {
 }
 
 export const SOUND_EFFECT_FILES: Record<SoundEffectKey, string> = {
-  "ui-hover": soundFile("digital-blip-subtle"),
+  "deed-card": soundFile("digital-blip-subtle"),
   "ui-click": soundFile("click-button-soft"),
-  "ui-error": soundFile("notification-failure-thud"),
   "turn-notification": soundFile("notification-attention-soft"),
   "dice-roll": soundFile("mechanical-ratchet-heavy"),
   "ship-move": soundFile("bass-rumble-short"),
-  "ship-land": soundFile("foley-paper-slide"),
   purchase: soundFile("money-card-tap"),
   "credits-in": soundFile("money-coin-stack"),
   "credits-out": soundFile("money-coins-pour"),
@@ -184,32 +180,12 @@ export function installUiSoundEffects(
   doc: Document = document,
   shouldPlay: () => boolean = () => true,
 ): () => void {
-  let lastHoverAt = 0;
-  const onPointerOver = (event: Event) => {
-    if (!shouldPlay()) return;
-    const element = interactiveElement(event.target);
-    if (!element) return;
-    if (
-      typeof PointerEvent !== "undefined" &&
-      event instanceof PointerEvent &&
-      event.relatedTarget instanceof Node &&
-      element.contains(event.relatedTarget)
-    ) {
-      return;
-    }
-    const now = Date.now();
-    if (now - lastHoverAt < 90) return;
-    lastHoverAt = now;
-    playSoundEffect("ui-hover", { volumeScale: 0.32 });
-  };
   const onClick = (event: Event) => {
     if (!shouldPlay() || !interactiveElement(event.target)) return;
     playSoundEffect("ui-click", { volumeScale: 0.72 });
   };
-  doc.addEventListener("pointerover", onPointerOver, true);
   doc.addEventListener("click", onClick, true);
   return () => {
-    doc.removeEventListener("pointerover", onPointerOver, true);
     doc.removeEventListener("click", onClick, true);
   };
 }
@@ -275,23 +251,23 @@ export function soundCuesForEvents(
         break;
       case "solar_flare":
         emit("dice-roll", 0.9, 430);
-        emit("flare-alarm");
+        if (event.player_id === viewerId) emit("flare-alarm");
         break;
       case "flare_drawn":
         emit("flare-card");
         break;
       case "flare_discover":
       case "flare_won_deed":
-        emit("positive-outcome");
+        if (event.player_id === viewerId) emit("positive-outcome");
         break;
       case "flare_stole_deed":
-        emit(event.player_id === viewerId ? "positive-outcome" : "negative-outcome");
+        if (event.player_id === viewerId) emit("positive-outcome");
         break;
       case "flare_meteor":
       case "flare_fuel_short":
       case "flare_lost_deed":
       case "flare_no_effect":
-        emit("negative-outcome");
+        if (event.player_id === viewerId) emit("negative-outcome");
         break;
       case "stranded":
       case "debt":

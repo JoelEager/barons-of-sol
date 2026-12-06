@@ -2,6 +2,7 @@
   import { onMount, tick } from "svelte";
   import type { DeedRow, PlayerRow } from "../api";
   import { trapTabKey } from "./deedCardA11y";
+  import { playSoundEffect } from "../audio/soundEffects";
   import DeedCard from "./DeedCard.svelte";
 
   export interface DeedCardAnchor {
@@ -77,6 +78,7 @@
 
   $effect(() => {
     if (!nodeId) return;
+    playSoundEffect("deed-card", { volumeScale: 0.55 });
     returnFocusEl = document.activeElement as HTMLElement | null;
     reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     void tick().then(() => {

@@ -85,7 +85,6 @@
   let soundLogCursor = -1;
   let turnSoundInitialized = false;
   let wasSeatTurn = false;
-  let lastSoundError = "";
 
   const displayedCurrentPlayerId = $derived(
     animatingPlayerId || snapshot?.state.currentPlayerId || "",
@@ -503,13 +502,6 @@
       playSoundEffect("turn-notification", { volumeScale: 0.82 });
     }
     wasSeatTurn = seatTurn;
-  });
-
-  $effect(() => {
-    if (snapshot && error && error !== lastSoundError) {
-      playSoundEffect("ui-error", { volumeScale: 0.85 });
-    }
-    lastSoundError = error;
   });
 
   onMount(() => {

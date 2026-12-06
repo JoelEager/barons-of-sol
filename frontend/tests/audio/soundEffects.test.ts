@@ -30,10 +30,23 @@ describe("sound event cues", () => {
     const cues = soundCuesForEvents([
       event("solar_flare", { dice: [4, 4] }),
       event("flare_drawn"),
-    ]);
+    ], "ada");
     expect(cues.map((cue) => cue.key)).toEqual(["dice-roll", "flare-alarm", "flare-card"]);
     expect(cues[0].delayMs).toBeLessThan(cues[1].delayMs);
     expect(cues[1].delayMs).toBeLessThan(cues[2].delayMs);
+  });
+
+  it("only plays flare alarm and outcome sounds for the affected player", () => {
+    const flare = event("solar_flare", { dice: [4, 4] });
+    expect(soundCuesForEvents([flare], "bea").map((cue) => cue.key)).toEqual(["dice-roll"]);
+
+    const badFlare = event("flare_meteor");
+    expect(soundCuesForEvents([badFlare], "bea")).toEqual([]);
+    expect(soundCuesForEvents([badFlare], "ada")[0].key).toBe("negative-outcome");
+
+    const goodFlare = event("flare_discover");
+    expect(soundCuesForEvents([goodFlare], "bea")).toEqual([]);
+    expect(soundCuesForEvents([goodFlare], "ada")[0].key).toBe("positive-outcome");
   });
 
   it("plays rent as outgoing for the payer and incoming for the payee", () => {
