@@ -8,7 +8,11 @@ class TestConfig(unittest.TestCase):
     def test_defaults(self):
         import config
 
-        cfg = config.load()
+        os.environ["BOS_CONFIG_FILE"] = os.path.join(os.path.dirname(__file__), "no-such-config.json")
+        try:
+            cfg = config.load()
+        finally:
+            os.environ.pop("BOS_CONFIG_FILE", None)
         self.assertEqual(cfg["stage"], "local")
         self.assertEqual(cfg["table_name"], "barons-of-sol-state")
 
