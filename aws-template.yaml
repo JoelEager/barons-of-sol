@@ -6,8 +6,7 @@ Description: Barons of Sol - API Lambda, DynamoDB state, S3+CloudFront static fr
 # bill per request; the static front end rides S3 + CloudFront free tiers.
 #
 # Deployment-time values arrive as parameters; nothing account-specific is
-# hardcoded. CI fills Cognito values from SSM (see deploy.yaml), local
-# `sam deploy --guided` prompts for them.
+# hardcoded.
 
 Parameters:
   Stage:
@@ -17,49 +16,10 @@ Parameters:
   TableName:
     Type: String
     Default: barons-of-sol-state
-  CognitoPoolId:
-    Type: String
-    Default: ""
-    Description: Existing user pool id (e.g. us-east-1_xxxxx); empty disables JWT auth
-  CognitoAudience:
-    Type: String
-    Default: ""
-    Description: App client id of that pool, required when CognitoPoolId is set
-
-Conditions:
-  UseCognito: !Not [!Equals [!Ref CognitoPoolId, ""]]
-
 Resources:
   HttpApi:
     Type: AWS::Serverless::HttpApi
     Properties:
-      # SAM rejects Fn::If for HttpApi Auth, so JWT auth is expressed in the
-      # OpenAPI body instead. The API stays open when no Cognito pool is set.
-      DefinitionBody:
-        openapi: 3.0.1
-        info:
-          title: !Sub "barons-of-sol-${Stage}"
-          version: "1.0"
-        paths: {}
-        components:
-          securitySchemes:
-            !If
-              - UseCognito
-              - CognitoAuthorizer:
-                  type: oauth2
-                  x-amazon-apigateway-authorizer:
-                    type: jwt
-                    identitySource: "$request.header.Authorization"
-                    jwtConfiguration:
-                      issuer: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${CognitoPoolId}"
-                      audience:
-                        - !Ref CognitoAudience
-              - {}
-        security:
-          !If
-            - UseCognito
-            - - CognitoAuthorizer: []
-            - []
       DefaultRouteSettings:
         ThrottlingBurstLimit: 100
         ThrottlingRateLimit: 50
@@ -89,11 +49,6 @@ Resources:
         Variables:
           TABLE_NAME: !Ref TableName
           STAGE: !Ref Stage
-          COGNITO_ISSUER: !If
-            - UseCognito
-            - !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${CognitoPoolId}"
-            - ""
-          COGNITO_AUDIENCE: !Ref CognitoAudience
       Policies:
         - Statement:
             - Effect: Allow

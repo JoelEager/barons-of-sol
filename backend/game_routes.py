@@ -2,7 +2,6 @@
 
 import json
 
-from auth import AuthError, get_player
 import state_store
 from state_store import ConflictError, ForbiddenError, NotFoundError, StoreError
 
@@ -91,13 +90,7 @@ def handle_games(method, path, event, cfg, client, *, store=None, create_extras=
         headers = _lower_headers(event)
         token = headers.get(_PLAYER_HEADER)
         if not token:
-            try:
-                identity = get_player(event, cfg)
-            except AuthError as exc:
-                raise ForbiddenError(str(exc)) from exc
-            if identity["auth"] != "token":
-                raise ForbiddenError("x-player-token required")
-            token = identity["id"].removeprefix("player:")
+            raise ForbiddenError("no player identity on request")
         new_version, state = store.perform_action(
             cfg["table_name"], client, game_id, token, version, action, args
         )
@@ -115,8 +108,6 @@ def map_error(exc):
         return exc.status, {"error": str(exc), "code": "forbidden"}
     if isinstance(exc, StoreError):
         return exc.status, {"error": str(exc), "code": "bad_request"}
-    if isinstance(exc, AuthError):
-        return exc.status, {"error": str(exc), "code": "unauthorized"}
     if isinstance(exc, json.JSONDecodeError):
         return 400, {"error": "invalid json", "code": "bad_request"}
     return 500, {"error": "internal error", "code": "server_error"}

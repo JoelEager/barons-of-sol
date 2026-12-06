@@ -174,6 +174,19 @@ class TestApi(unittest.TestCase):
         )
         self.assertEqual(stale["statusCode"], 409)
 
+    def test_action_without_token_is_forbidden(self):
+        created = self._call("POST", "/api/games", {"players": ["ada", "bea"]})
+        game = json.loads(created["body"])
+        missing = self._call(
+            "POST",
+            f"/api/games/{game['gameId']}/actions",
+            {"version": 1, "action": "roll", "args": {"dice": [1, 2]}},
+        )
+        self.assertEqual(missing["statusCode"], 403)
+        body = json.loads(missing["body"])
+        self.assertEqual(body["code"], "forbidden")
+        self.assertEqual(body["error"], "no player identity on request")
+
     def test_wrong_turn(self):
         created = self._call("POST", "/api/games", {"players": ["ada", "bea"]})
         game = json.loads(created["body"])

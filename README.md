@@ -17,7 +17,7 @@ for details.
 ## Repository structure
 
 - `backend/` - Python 3.14 Lambda: `api.py` (routing), `config.py` (deployment-time 
-  config), `auth.py` (player identity)
+  config)
 - `frontend/` - Svelte 5 + TypeScript front end, built by Vite
 - `dev/` - Development scripts and utilities
 - `py-tests/` - Python tests; JS tests live in `frontend/tests/`
@@ -30,8 +30,7 @@ for details.
   is served from S3 through CloudFront; `/api/*` routes through the same
   CloudFront domain to Lambda.
 - **Identity, not accounts.** Players join with a game code and hold a
-  player token; that token decides whose turn it is. Cognito is an optional
-  upgrade for persistent accounts.
+  player token; that token decides whose turn it is.
 - **Turn updates.** The front end polls a version-stamped state endpoint;
   only a real turn change returns the full state.
 

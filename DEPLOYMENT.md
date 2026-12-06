@@ -18,7 +18,6 @@ sam deploy --guided
 #   - Stack name: barons-of-sol
 #   - Region: your choice (e.g. us-east-1)
 #   - Allow SAM to create the changeset: yes
-#   - Parameters: leave Cognito* empty to run without login (see below)
 
 # 2. Build the front end and sync it to your bucket
 cd frontend && npm install && npm run build && cd ..
@@ -43,41 +42,23 @@ the cache).
 
 ## Authentication
 
-A board game needs identity, not accounts. The default mode has no login:
+A board game needs identity, not accounts. There is no login:
 
 | Part | Job |
 |---|---|
 | Game ID | long random string, given out by the host |
 | Player token | random string created when a player joins, kept in the browser |
-| Lambda check | each move carries the player's token; the server matches it to a seat |
+| Lambda check | each move carries the player token in the `x-player-token` header; the server matches it to a seat |
 | Turn rule | the token owner may act only on their turn |
 
 Unguessable IDs make stealing a seat as unlikely as copying a door key. The
 game never trusts a display name; the token decides whose turn it is.
 
-`backend/auth.py` holds the seam, `get_player(event, config)`:
-
-- **Cognito configured:** the API Gateway JWT authorizer has already
-  verified the token; the Lambda reads the `sub` claim from
-  `requestContext.authorizer.jwt.claims`.
-- **No Cognito:** the front end sends the player token in a header and the
-  Lambda accepts it as the player id. This is also the dev and test mode:
-  unit tests call `get_player` with fake events, no pool needed.
-
-Enable Cognito to get persistent accounts:
-
-```bash
-sam deploy --parameter-overrides \
-  CognitoPoolId=us-east-1_xxxxx CognitoAudience=<app-client-id>
-```
-
 ## Deploying via CI
 
-Push to a `prod` branch with two repository secrets/SSM values set:
+Push to a `prod` branch with one repository secret set:
 
 - `DEPLOY_ROLE_ARN`: an IAM role trustable by this repo's GitHub OIDC.
-- SSM parameters `/barons-of-sol/prod/cognito-pool-id` and
-  `/barons-of-sol/prod/cognito-audience` (optional, empty disables auth).
 
 `deploy.yaml` then builds, tests, deploys the stack, syncs the front end,
 and invalidates the cache on every push to `prod`.
@@ -269,15 +250,6 @@ paths rather than using `"Resource": "*"`.
         "cloudfront:UpdateOriginAccessControl"
       ],
       "Resource": "arn:aws:cloudfront::<ACCOUNT_ID>:origin-access-control/*"
-    },
-    {
-      "Sid": "ReadProductionConfiguration",
-      "Effect": "Allow",
-      "Action": "ssm:GetParameter",
-      "Resource": [
-        "arn:aws:ssm:us-east-1:<ACCOUNT_ID>:parameter/barons-of-sol/prod/cognito-pool-id",
-        "arn:aws:ssm:us-east-1:<ACCOUNT_ID>:parameter/barons-of-sol/prod/cognito-audience"
-      ]
     }
   ]
 }
@@ -292,7 +264,7 @@ Local setup, tests, and the two-terminal dev loop live in
 
 Values arrive as SAM parameters, in this order of authority:
 
-1. CI overrides (SSM-fed, see `deploy.yaml`)
+1. CI overrides (see `deploy.yaml`)
 2. `samconfig.toml` shared settings and production defaults
 3. Template defaults (zero-setup `sam build`)
 

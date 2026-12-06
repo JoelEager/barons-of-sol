@@ -39,8 +39,6 @@ def route(event, cfg):
     if path == "/api/config" and method == "GET":
         return _response(200, {
             "stage": cfg["stage"],
-            "cognitoIssuer": cfg["cognito_issuer"],
-            "cognitoAudience": cfg["cognito_audience"],
             "devDiceOverride": False,
         })
     if path == "/api/state" and method == "GET":

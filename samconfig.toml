@@ -1,5 +1,5 @@
-# Deployment defaults. CI passes account-owned values from SSM as parameter
-# overrides. Local first deploy: `sam deploy --guided`.
+# Deployment defaults. CI passes parameter overrides (see deploy.yaml).
+# Local first deploy: `sam deploy --guided`.
 
 version = 0.1
 

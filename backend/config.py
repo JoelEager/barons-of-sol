@@ -11,8 +11,6 @@ import os
 _DEFAULTS = {
     "table_name": "barons-of-sol-state",
     "stage": "local",
-    "cognito_issuer": "",   # empty = auth disabled
-    "cognito_audience": "",
 }
 
 
@@ -28,8 +26,6 @@ def load():
     for key, env_name in (
         ("table_name", "TABLE_NAME"),
         ("stage", "STAGE"),
-        ("cognito_issuer", "COGNITO_ISSUER"),
-        ("cognito_audience", "COGNITO_AUDIENCE"),
     ):
         value = os.environ.get(env_name)
         if value is not None:

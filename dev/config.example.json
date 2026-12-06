@@ -1,6 +1,4 @@
 {
   "table_name": ":memory:",
-  "stage": "local",
-  "cognito_issuer": "",
-  "cognito_audience": ""
+  "stage": "local"
 }
