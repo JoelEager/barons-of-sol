@@ -43,11 +43,15 @@ jobs:
       - name: Deploy SAM application
         env:
           WEB_ACL_ID: ${{ vars.WEB_ACL_ID }}
+          FLAT_RATE_PLAN: ${{ vars.FLAT_RATE_PLAN }}
         run: |
           set -euo pipefail
           overrides=(Stage=prod)
           if [[ -n "${WEB_ACL_ID:-}" ]]; then
             overrides+=("WebACLId=$WEB_ACL_ID")
+          fi
+          if [[ "${FLAT_RATE_PLAN:-}" == "true" ]]; then
+            overrides+=("FlatRatePlan=true")
           fi
           sam deploy --stack-name barons-of-sol \
             --no-confirm-changeset --no-fail-on-empty-changeset \

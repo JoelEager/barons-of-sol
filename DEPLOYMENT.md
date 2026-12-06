@@ -58,25 +58,35 @@ game never trusts a display name; the token decides whose turn it is.
 Push to a `prod` branch with:
 
 - `DEPLOY_ROLE_ARN` (secret): an IAM role trustable by this repo's GitHub OIDC.
-- `WEB_ACL_ID` (repository variable, optional; see below).
+- `FLAT_RATE_PLAN` (repository variable, optional): set to `true` when the
+  prod distribution is on a CloudFront flat-rate plan (see below).
+- `WEB_ACL_ID` (repository variable, optional): global-scope WAFv2 web ACL ARN
+  (required when `FLAT_RATE_PLAN` is `true`).
 
 `deploy.yaml` then builds, tests, deploys the stack, syncs the front end,
 and invalidates the cache on every push to `prod`.
 
-### CloudFront flat-rate pricing and WAF
+### CloudFront flat-rate pricing
 
-If your distribution uses AWS's CloudFront **flat-rate (free) pricing plan**,
-AWS requires a WAFv2 web ACL to stay attached. Without it, stack updates fail
-with an error about removing the web ACL.
+If your distribution uses a CloudFront **flat-rate pricing plan** (Free, Pro,
+Business, or Premium), set both repository variables before deploying:
 
-Set the repository Actions variable `WEB_ACL_ID` to the ACL's ARN (WAF console,
-**CloudFront/global** scope, e.g.
-`arn:aws:wafv2:us-east-1:123456789012:global/webacl/...`). CI passes it as the
-`WebACLId` SAM parameter so deploys preserve the association. Leave the
-variable unset for normal pay-as-you-go distributions (no WAF by default).
+- `FLAT_RATE_PLAN=true` — passes `FlatRatePlan=true` so the stack omits
+  **price class** (`PriceClass_100` in pay-as-you-go mode). AWS manages edge
+  selection on flat-rate plans and rejects a configured price class.
+- `WEB_ACL_ID` — the WAF console **CloudFront/global** web ACL ARN (e.g.
+  `arn:aws:wafv2:us-east-1:123456789012:global/webacl/...`). A web ACL must
+  stay attached on any flat-rate plan; the template asserts it when
+  `FlatRatePlan` is true.
 
-If you cancel the flat-rate plan, **clear `WEB_ACL_ID`** so later deploys do
-not keep referencing a pay-as-you-go WAF ACL and billing you for it.
+This stack does not use other flat-rate-incompatible settings from AWS's
+unsupported-features list (staging/continuous deployment, real-time logs,
+legacy cache/origin settings, and so on). Default deploys leave both variables
+unset: pay-as-you-go pricing, `PriceClass_100`, and no WAF.
+
+If you cancel the flat-rate plan, **clear both `FLAT_RATE_PLAN` and
+`WEB_ACL_ID`** so later deploys do not keep omitting price class or referencing
+a pay-as-you-go WAF ACL.
 
 ### Deployment role policy
 
