@@ -22,6 +22,10 @@
     onQuit: () => void;
     onSwitchSeat: (seat: string) => void;
     onDiceOverride: (on: boolean) => void;
+    soundEnabled: boolean;
+    soundVolume: number;
+    onSoundEnabled: (enabled: boolean) => void;
+    onSoundVolume: (volume: number) => void;
   }
 
   let {
@@ -42,6 +46,10 @@
     onQuit,
     onSwitchSeat,
     onDiceOverride,
+    soundEnabled,
+    soundVolume,
+    onSoundEnabled,
+    onSoundVolume,
   }: Props = $props();
 
   let menuOpen = $state(false);
@@ -79,6 +87,29 @@
         >
       </div>
       {#if copyHint}<p class="hint">{copyHint}</p>{/if}
+      <div class="sound-controls">
+        <label class="inline">
+          <input
+            type="checkbox"
+            checked={soundEnabled}
+            onchange={(event) => onSoundEnabled((event.currentTarget as HTMLInputElement).checked)}
+          />
+          Sound effects
+        </label>
+        <label class="volume-control">
+          Volume
+          <input
+            type="range"
+            min="0"
+            max="1"
+            step="0.05"
+            value={soundVolume}
+            disabled={!soundEnabled}
+            aria-label="Sound effect volume"
+            oninput={(event) => onSoundVolume(Number((event.currentTarget as HTMLInputElement).value))}
+          />
+        </label>
+      </div>
       {#if !token}
         <p class="warn">
           {#if isSpectator(playerId)}
@@ -217,6 +248,26 @@
     font-size: 0.75rem;
     color: var(--bos-accent);
     margin: 0.35rem 0;
+  }
+  .sound-controls {
+    margin-top: 0.55rem;
+    padding-top: 0.55rem;
+    border-top: 1px solid var(--bos-border);
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    font-size: 0.78rem;
+  }
+  .volume-control {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--bos-text-muted);
+  }
+  .volume-control input[type="range"] {
+    width: 100%;
+    accent-color: var(--bos-neon-cyan);
   }
   .dev {
     margin-top: 0.5rem;

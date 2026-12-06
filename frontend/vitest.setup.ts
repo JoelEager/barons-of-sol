@@ -10,3 +10,11 @@ if (typeof window !== "undefined" && typeof window.matchMedia !== "function") {
     dispatchEvent: () => false,
   });
 }
+
+if (typeof window !== "undefined") {
+  Object.defineProperty(window.HTMLMediaElement.prototype, "play", {
+    configurable: true,
+    writable: true,
+    value: () => Promise.resolve(),
+  });
+}

@@ -1,0 +1,362 @@
+import type { GameEvent } from "../api";
+import { hopDurationMs } from "../board/shipMotion";
+
+export const SOUND_EFFECT_KEYS = [
+  "ui-hover",
+  "ui-click",
+  "ui-error",
+  "turn-notification",
+  "dice-roll",
+  "ship-move",
+  "ship-land",
+  "purchase",
+  "credits-in",
+  "credits-out",
+  "refuel",
+  "station-place",
+  "flare-card",
+  "flare-alarm",
+  "positive-outcome",
+  "negative-outcome",
+  "takeover",
+  "elimination",
+  "game-start",
+  "victory",
+  "defeat",
+] as const;
+
+export type SoundEffectKey = (typeof SOUND_EFFECT_KEYS)[number];
+
+function preferredSoundFileExtension(): "ogg" | "m4a" {
+  if (typeof document === "undefined") return "ogg";
+  try {
+    const probe = document.createElement("audio");
+    if (probe.canPlayType('audio/ogg; codecs="vorbis"')) return "ogg";
+  } catch {
+    // Use the AAC fallback when media feature detection is unavailable.
+  }
+  return "m4a";
+}
+
+const SOUND_FILE_EXTENSION = preferredSoundFileExtension();
+
+function soundFile(id: string): string {
+  return `/sfx/${id}.${SOUND_FILE_EXTENSION}`;
+}
+
+export const SOUND_EFFECT_FILES: Record<SoundEffectKey, string> = {
+  "ui-hover": soundFile("digital-blip-subtle"),
+  "ui-click": soundFile("click-button-soft"),
+  "ui-error": soundFile("notification-failure-thud"),
+  "turn-notification": soundFile("notification-attention-soft"),
+  "dice-roll": soundFile("mechanical-ratchet-heavy"),
+  "ship-move": soundFile("bass-rumble-short"),
+  "ship-land": soundFile("foley-paper-slide"),
+  purchase: soundFile("money-card-tap"),
+  "credits-in": soundFile("money-coin-stack"),
+  "credits-out": soundFile("money-coins-pour"),
+  refuel: soundFile("transform-fill"),
+  "station-place": soundFile("bass-sub-drop-short"),
+  "flare-card": soundFile("digital-scramble"),
+  "flare-alarm": soundFile("digital-breach"),
+  "positive-outcome": soundFile("notification-success-ding-ding"),
+  "negative-outcome": soundFile("notification-failure-pluck"),
+  takeover: soundFile("cinematic-slam-big"),
+  elimination: soundFile("digital-power-down"),
+  "game-start": soundFile("digital-power-up"),
+  victory: soundFile("notification-success-pluck"),
+  defeat: soundFile("notification-failure-minor"),
+};
+
+export interface SoundPreferences {
+  enabled: boolean;
+  volume: number;
+}
+
+export const SOUND_PREFERENCES_KEY = "barons-of-sol.sound-preferences.v1";
+export const DEFAULT_SOUND_PREFERENCES: SoundPreferences = { enabled: true, volume: 0.8 };
+
+type StorageReader = Pick<Storage, "getItem">;
+type StorageWriter = Pick<Storage, "setItem">;
+
+let preferences = { ...DEFAULT_SOUND_PREFERENCES };
+const audioElements = new Map<SoundEffectKey, HTMLAudioElement>();
+
+export function clampSoundVolume(value: unknown): number {
+  const numeric = typeof value === "number" ? value : Number(value);
+  if (!Number.isFinite(numeric)) return DEFAULT_SOUND_PREFERENCES.volume;
+  return Math.min(1, Math.max(0, numeric));
+}
+
+export function loadSoundPreferences(storage?: StorageReader): SoundPreferences {
+  if (!storage) return { ...DEFAULT_SOUND_PREFERENCES };
+  try {
+    const raw = storage.getItem(SOUND_PREFERENCES_KEY);
+    if (!raw) return { ...DEFAULT_SOUND_PREFERENCES };
+    const parsed = JSON.parse(raw) as Partial<SoundPreferences>;
+    return {
+      enabled: typeof parsed.enabled === "boolean" ? parsed.enabled : DEFAULT_SOUND_PREFERENCES.enabled,
+      volume: clampSoundVolume(parsed.volume),
+    };
+  } catch {
+    return { ...DEFAULT_SOUND_PREFERENCES };
+  }
+}
+
+export function saveSoundPreferences(storage: StorageWriter, next: SoundPreferences): void {
+  try {
+    storage.setItem(SOUND_PREFERENCES_KEY, JSON.stringify({
+      enabled: Boolean(next.enabled),
+      volume: clampSoundVolume(next.volume),
+    }));
+  } catch {
+    // Sound preferences are optional when browser storage is unavailable.
+  }
+}
+
+export function configureSoundEffects(next: SoundPreferences): void {
+  preferences = {
+    enabled: Boolean(next.enabled),
+    volume: clampSoundVolume(next.volume),
+  };
+}
+
+function soundBaseElement(key: SoundEffectKey): HTMLAudioElement | null {
+  if (typeof Audio === "undefined") return null;
+  let element = audioElements.get(key);
+  if (!element) {
+    element = new Audio(SOUND_EFFECT_FILES[key]);
+    element.preload = "auto";
+    audioElements.set(key, element);
+  }
+  return element;
+}
+
+export function prepareSoundEffects(): void {
+  for (const key of SOUND_EFFECT_KEYS) soundBaseElement(key);
+}
+
+export interface PlaySoundOptions {
+  delayMs?: number;
+  volumeScale?: number;
+}
+
+function playNow(key: SoundEffectKey, volumeScale: number): void {
+  const base = soundBaseElement(key);
+  if (!base) return;
+  const instance = base.cloneNode(true) as HTMLAudioElement;
+  instance.volume = Math.min(1, Math.max(0, preferences.volume * volumeScale));
+  try {
+    const playback = instance.play();
+    if (playback && typeof playback.catch === "function") {
+      void playback.catch(() => {
+        // Browsers can reject playback until the user has interacted with the page.
+      });
+    }
+  } catch {
+    // Sound is cosmetic; playback failure should never affect the game.
+  }
+}
+
+export function playSoundEffect(
+  key: SoundEffectKey,
+  { delayMs = 0, volumeScale = 1 }: PlaySoundOptions = {},
+): void {
+  if (!preferences.enabled) return;
+  if (delayMs > 0) {
+    setTimeout(() => {
+      if (preferences.enabled) playNow(key, volumeScale);
+    }, delayMs);
+    return;
+  }
+  playNow(key, volumeScale);
+}
+
+function interactiveElement(target: EventTarget | null): Element | null {
+  if (!(target instanceof Element)) return null;
+  const element = target.closest('button, select, input, summary, a[href], [role="button"]');
+  if (!element || element.closest("[data-no-ui-sound]")) return null;
+  if ((element as HTMLButtonElement).disabled) return null;
+  return element;
+}
+
+export function installUiSoundEffects(
+  doc: Document = document,
+  shouldPlay: () => boolean = () => true,
+): () => void {
+  let lastHoverAt = 0;
+  const onPointerOver = (event: Event) => {
+    if (!shouldPlay()) return;
+    const element = interactiveElement(event.target);
+    if (!element) return;
+    if (
+      typeof PointerEvent !== "undefined" &&
+      event instanceof PointerEvent &&
+      event.relatedTarget instanceof Node &&
+      element.contains(event.relatedTarget)
+    ) {
+      return;
+    }
+    const now = Date.now();
+    if (now - lastHoverAt < 90) return;
+    lastHoverAt = now;
+    playSoundEffect("ui-hover", { volumeScale: 0.32 });
+  };
+  const onClick = (event: Event) => {
+    if (!shouldPlay() || !interactiveElement(event.target)) return;
+    playSoundEffect("ui-click", { volumeScale: 0.72 });
+  };
+  doc.addEventListener("pointerover", onPointerOver, true);
+  doc.addEventListener("click", onClick, true);
+  return () => {
+    doc.removeEventListener("pointerover", onPointerOver, true);
+    doc.removeEventListener("click", onClick, true);
+  };
+}
+
+export interface SoundCue {
+  key: SoundEffectKey;
+  delayMs: number;
+  volumeScale: number;
+}
+
+export const EVENT_CUE_GAP_MS = 260;
+const LANDING_PAD_MS = 160;
+
+function movementSoundMs(event: GameEvent): number {
+  const hopCount = Math.max(1, (event.path?.length ?? 2) - 1);
+  return hopCount * hopDurationMs(hopCount);
+}
+
+function rentSound(event: GameEvent, viewerId: string): SoundEffectKey {
+  return viewerId && event.other_id === viewerId ? "credits-in" : "credits-out";
+}
+
+function sameDice(a?: number[] | null, b?: number[] | null): boolean {
+  return Boolean(a && b && a.length === b.length && a.every((value, index) => value === b[index]));
+}
+
+function isMoveChoice(event: GameEvent | undefined): boolean {
+  return event?.kind === "choose_move" || event?.kind === "flare_multiplier_choice";
+}
+
+export function soundCuesForEvents(
+  events: readonly GameEvent[],
+  viewerId = "",
+  precedingEvents: readonly GameEvent[] = [],
+): SoundCue[] {
+  const cues: SoundCue[] = [];
+  let cursorMs = 0;
+  let previousEvent = precedingEvents[precedingEvents.length - 1];
+  const emit = (key: SoundEffectKey, volumeScale = 1, spacingMs = EVENT_CUE_GAP_MS) => {
+    cues.push({ key, delayMs: cursorMs, volumeScale });
+    cursorMs += spacingMs;
+  };
+
+  for (const event of events) {
+    switch (event.kind) {
+      case "game_started":
+        emit("game-start");
+        break;
+      case "moved": {
+        const rollAlreadyHeard =
+          isMoveChoice(previousEvent) &&
+          previousEvent?.player_id === event.player_id &&
+          sameDice(previousEvent.dice, event.dice);
+        if (!rollAlreadyHeard) emit("dice-roll", 0.9);
+        cursorMs += movementSoundMs(event) + LANDING_PAD_MS;
+        break;
+      }
+      case "choose_move":
+      case "stayed":
+      case "flare_multiplier_choice":
+      case "flare_multiplier_stay":
+        emit("dice-roll", 0.9);
+        break;
+      case "solar_flare":
+        emit("dice-roll", 0.9, 430);
+        emit("flare-alarm");
+        break;
+      case "flare_drawn":
+        emit("flare-card");
+        break;
+      case "flare_discover":
+      case "flare_won_deed":
+        emit("positive-outcome");
+        break;
+      case "flare_stole_deed":
+        emit(event.player_id === viewerId ? "positive-outcome" : "negative-outcome");
+        break;
+      case "flare_meteor":
+      case "flare_fuel_short":
+      case "flare_lost_deed":
+      case "flare_no_effect":
+        emit("negative-outcome");
+        break;
+      case "stranded":
+      case "debt":
+      case "bankrupt":
+      case "station_unavailable":
+        emit("negative-outcome");
+        break;
+      case "debt_paid":
+      case "rent_paid":
+        emit(rentSound(event, viewerId));
+        break;
+      case "passed_earth":
+      case "landed_earth":
+        emit("credits-in");
+        break;
+      case "station_bonus":
+        emit(event.detail === "free_station" ? "positive-outcome" : "credits-in");
+        break;
+      case "sold_tokens":
+      case "sold_deed":
+        emit("credits-in");
+        break;
+      case "bought":
+      case "bought_stations":
+        emit("purchase");
+        break;
+      case "refueled":
+        emit("refuel");
+        break;
+      case "placed_station":
+        emit("station-place");
+        break;
+      case "takeover":
+        emit("takeover");
+        break;
+      case "eliminated":
+        emit("elimination");
+        break;
+      case "game_over":
+        emit(event.player_id === viewerId ? "victory" : "defeat");
+        break;
+      default:
+        break;
+    }
+    previousEvent = event;
+  }
+  return cues;
+}
+
+export function playEventSoundCues(
+  events: readonly GameEvent[],
+  viewerId = "",
+  precedingEvents: readonly GameEvent[] = [],
+): void {
+  for (const cue of soundCuesForEvents(events, viewerId, precedingEvents)) {
+    playSoundEffect(cue.key, { delayMs: cue.delayMs, volumeScale: cue.volumeScale });
+  }
+}
+
+export function consumeNewSoundEvents(
+  log: readonly GameEvent[],
+  cursor: number,
+): { events: GameEvent[]; cursor: number } {
+  if (cursor < 0 || cursor > log.length) {
+    return { events: [], cursor: log.length };
+  }
+  return { events: log.slice(cursor), cursor: log.length };
+}

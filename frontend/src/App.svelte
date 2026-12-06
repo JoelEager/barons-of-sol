@@ -34,6 +34,16 @@
     sendAction,
     type GameSnapshot,
   } from "./api";
+  import {
+    configureSoundEffects,
+    consumeNewSoundEvents,
+    installUiSoundEffects,
+    loadSoundPreferences,
+    playEventSoundCues,
+    playSoundEffect,
+    prepareSoundEffects,
+    saveSoundPreferences,
+  } from "./audio/soundEffects";
 
   const ALL_SEATS = ["ada", "bea", "cy", "dee"] as const;
 
@@ -65,6 +75,17 @@
   let animatingPlayerId = $state("");
   let deedCardNodeId = $state<string | null>(null);
   let deedCardFromMap = $state(false);
+
+  const initialSoundPreferences =
+    typeof localStorage === "undefined" ? { enabled: true, volume: 0.8 } : loadSoundPreferences(localStorage);
+  let soundEnabled = $state(initialSoundPreferences.enabled);
+  let soundVolume = $state(initialSoundPreferences.volume);
+  configureSoundEffects(initialSoundPreferences);
+  let soundLogGameId = "";
+  let soundLogCursor = -1;
+  let turnSoundInitialized = false;
+  let wasSeatTurn = false;
+  let lastSoundError = "";
 
   const displayedCurrentPlayerId = $derived(
     animatingPlayerId || snapshot?.state.currentPlayerId || "",
@@ -288,6 +309,7 @@
       token = created.seats?.find((seat) => seat.playerId === first)?.token ?? "";
       snapshot = created;
       refreshFailed = false;
+      playSoundEffect("game-start");
       persistSession();
       syncGameInUrl(gameId);
       maybeRequestNotificationPermission();
@@ -434,8 +456,65 @@
     });
   });
 
+  $effect(() => {
+    const preferences = { enabled: soundEnabled, volume: soundVolume };
+    configureSoundEffects(preferences);
+    if (typeof localStorage !== "undefined") saveSoundPreferences(localStorage, preferences);
+  });
+
+  $effect(() => {
+    if (!snapshot) {
+      soundLogGameId = "";
+      soundLogCursor = -1;
+      turnSoundInitialized = false;
+      wasSeatTurn = false;
+      return;
+    }
+    if (soundEnabled) prepareSoundEffects();
+    const log = snapshot.state.log ?? [];
+    if (soundLogGameId !== snapshot.gameId) {
+      soundLogGameId = snapshot.gameId;
+      soundLogCursor = log.length;
+      return;
+    }
+    const previousCursor = soundLogCursor;
+    const consumed = consumeNewSoundEvents(log, soundLogCursor);
+    soundLogCursor = consumed.cursor;
+    if (consumed.events.length > 0) {
+      const priorEvent = previousCursor > 0 ? log[previousCursor - 1] : undefined;
+      playEventSoundCues(consumed.events, playerId, priorEvent ? [priorEvent] : []);
+    }
+  });
+
+  $effect(() => {
+    const seatTurn = Boolean(
+      snapshot &&
+        token &&
+        !isSpectator(playerId) &&
+        snapshot.state.currentPlayerId === playerId &&
+        snapshot.state.phase !== "game_over",
+    );
+    if (!turnSoundInitialized) {
+      turnSoundInitialized = Boolean(snapshot);
+      wasSeatTurn = seatTurn;
+      return;
+    }
+    if (seatTurn && !wasSeatTurn) {
+      playSoundEffect("turn-notification", { volumeScale: 0.82 });
+    }
+    wasSeatTurn = seatTurn;
+  });
+
+  $effect(() => {
+    if (snapshot && error && error !== lastSoundError) {
+      playSoundEffect("ui-error", { volumeScale: 0.85 });
+    }
+    lastSoundError = error;
+  });
+
   onMount(() => {
     tabAttention = createTabAttentionController(document);
+    const uninstallUiSounds = installUiSoundEffects(document, () => Boolean(snapshot));
     restoreSession();
     readQuery();
     void fetchConfig().then((cfg) => {
@@ -448,7 +527,10 @@
       viewportWidth = window.innerWidth;
     };
     window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
+    return () => {
+      window.removeEventListener("resize", onResize);
+      uninstallUiSounds();
+    };
   });
 
   $effect(() => {
@@ -563,6 +645,9 @@
       <a href="https://en.wikipedia.org/wiki/Solarquest" target="_blank" rel="noopener">SolarQuest</a>
       (1986). Not affiliated with or endorsed by the rights holders.
     </p>
+    <p class="disclaimer sound-attribution">
+      Sound credit: <a href="https://github.com/wyzowl/sfx-kit" target="_blank" rel="noopener">SFX Kit by Wyzowl</a>
+    </p>
   {:else}
     <div class="game-stage" class:mobile={isMobile}>
       {#if !isMobile}
@@ -628,6 +713,14 @@
             onQuit={quitGame}
             onSwitchSeat={(seat) => void switchLocalSeat(seat)}
             onDiceOverride={setDiceOverride}
+            {soundEnabled}
+            {soundVolume}
+            onSoundEnabled={(enabled) => {
+              soundEnabled = enabled;
+            }}
+            onSoundVolume={(volume) => {
+              soundVolume = volume;
+            }}
           />
         </div>
 
@@ -923,6 +1016,9 @@
     font-size: 0.78rem;
     line-height: 1.35;
     text-align: center;
+  }
+  .sound-attribution {
+    margin-top: 0.25rem;
   }
   .disclaimer a {
     color: var(--bos-neon-cyan);
