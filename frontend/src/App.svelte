@@ -5,10 +5,9 @@
   import EventLogDrawer from "./eventLog/EventLogDrawer.svelte";
   import GameMenuPill from "./layout/GameMenuPill.svelte";
   import MobileGameSheet from "./layout/MobileGameSheet.svelte";
-  import HowToPlayIntroCard from "./howto/HowToPlayIntroCard.svelte";
   import HowToPlaySheet from "./howto/HowToPlaySheet.svelte";
   import type { HowToSectionId } from "./howto/howToSections";
-  import { shouldShowHowToIntroCard } from "./howto/howToIntroGate";
+  import { shouldAutoOpenHowToPlay } from "./howto/howToIntroGate";
   import { hasSeenHowToPlay, markHowToPlaySeen } from "./howto/howToPlayStorage";
   import PlayerCards from "./players/PlayerCards.svelte";
   import DeedCardLayer from "./deeds/DeedCardLayer.svelte";
@@ -450,14 +449,18 @@
       snapshot?.state.phase !== "game_over",
   );
 
-  const showHowToIntroCard = $derived.by(() =>
-    shouldShowHowToIntroCard({
+  const autoOpenHowToPlay = $derived.by(() =>
+    shouldAutoOpenHowToPlay({
       seenHowToPlay,
       inGame: Boolean(snapshot),
       phase: snapshot?.state.phase ?? "",
       myTurn,
     }),
   );
+
+  $effect(() => {
+    if (autoOpenHowToPlay) openHowToPlay();
+  });
 
   function openHowToPlay(section?: HowToSectionId) {
     howToScrollTo = section;
@@ -478,10 +481,6 @@
       // ignore blocked storage
     }
     seenHowToPlay = true;
-  }
-
-  function dismissHowToIntro() {
-    markHowToSeen();
   }
 
   const canPickOnBoard = $derived(
@@ -837,12 +836,6 @@
             }}
             onOpenHowTo={() => openHowToPlay()}
           />
-          {#if showHowToIntroCard}
-            <HowToPlayIntroCard
-              onOpenRules={() => openHowToPlay()}
-              onDismiss={dismissHowToIntro}
-            />
-          {/if}
         </div>
 
         {#if !isMobile}

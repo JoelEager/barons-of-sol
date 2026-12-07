@@ -181,9 +181,9 @@
       {#if actionHelp.rule && onOpenHowTo}
         <button
           type="button"
-          class="why-link"
+          class="details-link"
           onclick={() => onOpenHowTo(actionHelp.rule)}
-        >Why?</button>
+        >Details</button>
       {/if}
     </p>
   {/if}
@@ -194,7 +194,6 @@
 {:else if !myTurn}
   <p>Waiting for {currentSeatName}.</p>
 {:else if gameState.phase === "pre_roll" || gameState.phase === "post_roll"}
-  {@render actionHelpLine()}
   <div class="row">
     {#if showDiceInputs}
       <label>Die <input type="number" min="1" max="6" bind:value={dieA} /></label>
@@ -235,6 +234,7 @@
       onclick={() => act("buy_stations", { count: 1 })}
     >+1 {FUEL_DEPOT_NAME}</button>
   </div>
+  {@render actionHelpLine()}
   <details class="more-actions">
     <summary>More actions</summary>
     <div class="row tight">
@@ -451,7 +451,7 @@
     font-weight: 600;
   }
   .action-help {
-    margin: 0 0 0.45rem;
+    margin: 0.45rem 0;
     font-size: 0.8rem;
     color: var(--bos-text-muted);
     line-height: 1.35;
@@ -460,7 +460,7 @@
     align-items: baseline;
     gap: 0.35rem 0.5rem;
   }
-  .why-link {
+  .details-link {
     font: inherit;
     font-size: 0.78rem;
     font-weight: 600;
@@ -473,7 +473,7 @@
     text-underline-offset: 0.12em;
     min-height: 2.25rem;
   }
-  .why-link:focus-visible {
+  .details-link:focus-visible {
     outline: 2px solid var(--bos-focus);
     outline-offset: 2px;
   }

@@ -1,5 +1,5 @@
-/** When to show the first-visit intro card (in-game only, never interrupting mid-action). */
-export function shouldShowHowToIntroCard(opts: {
+/** When to auto-open the How to Play sheet on first visit (in-game only, never interrupting mid-action). */
+export function shouldAutoOpenHowToPlay(opts: {
   seenHowToPlay: boolean;
   inGame: boolean;
   phase: string;

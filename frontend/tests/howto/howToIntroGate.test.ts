@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { shouldShowHowToIntroCard } from "../../src/howto/howToIntroGate";
+import { shouldAutoOpenHowToPlay } from "../../src/howto/howToIntroGate";
 
-describe("shouldShowHowToIntroCard", () => {
-  it("never shows in the lobby", () => {
+describe("shouldAutoOpenHowToPlay", () => {
+  it("never opens in the lobby", () => {
     expect(
-      shouldShowHowToIntroCard({
+      shouldAutoOpenHowToPlay({
         seenHowToPlay: false,
         inGame: false,
         phase: "",
@@ -13,9 +13,9 @@ describe("shouldShowHowToIntroCard", () => {
     ).toBe(false);
   });
 
-  it("shows in-game when unseen and not mid-action on your turn", () => {
+  it("opens in-game when unseen and not mid-action on your turn", () => {
     expect(
-      shouldShowHowToIntroCard({
+      shouldAutoOpenHowToPlay({
         seenHowToPlay: false,
         inGame: true,
         phase: "pre_roll",
@@ -23,7 +23,7 @@ describe("shouldShowHowToIntroCard", () => {
       }),
     ).toBe(true);
     expect(
-      shouldShowHowToIntroCard({
+      shouldAutoOpenHowToPlay({
         seenHowToPlay: false,
         inGame: true,
         phase: "buy",
@@ -32,9 +32,9 @@ describe("shouldShowHowToIntroCard", () => {
     ).toBe(false);
   });
 
-  it("hides after seen", () => {
+  it("does not open after seen", () => {
     expect(
-      shouldShowHowToIntroCard({
+      shouldAutoOpenHowToPlay({
         seenHowToPlay: true,
         inGame: true,
         phase: "pre_roll",

@@ -2,7 +2,6 @@
 import { flushSync, mount, unmount } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import ActionPanel from "../../src/actions/ActionPanel.svelte";
-import HowToPlayIntroCard from "../../src/howto/HowToPlayIntroCard.svelte";
 import HowToPlaySheet from "../../src/howto/HowToPlaySheet.svelte";
 import GameMenuPill from "../../src/layout/GameMenuPill.svelte";
 import { SEEN_HOW_TO_PLAY_KEY } from "../../src/config";
@@ -32,62 +31,13 @@ function player(overrides: Partial<PlayerRow> = {}): PlayerRow {
   };
 }
 
-describe("how to play intro card", () => {
-  it("renders when the seen key is absent", () => {
-    expect(hasSeenHowToPlay(localStorage)).toBe(false);
-    rendered = mount(HowToPlayIntroCard, {
-      target: document.body,
-      props: { onDismiss: vi.fn(), onOpenRules: vi.fn() },
-    });
-    flushSync();
-    expect(document.querySelector(".intro-card")).not.toBeNull();
-  });
-
-  it("sets seen storage on dismiss and on open rules", () => {
+describe("how to play seen storage", () => {
+  it("is unseen until marked, then stays seen", () => {
     const storage = window.localStorage;
     expect(hasSeenHowToPlay(storage)).toBe(false);
-
-    rendered = mount(HowToPlayIntroCard, {
-      target: document.body,
-      props: {
-        onDismiss: () => markHowToPlaySeen(storage),
-        onOpenRules: () => markHowToPlaySeen(storage),
-      },
-    });
-    flushSync();
-
-    const dismiss = document.querySelector<HTMLButtonElement>("button.dismiss");
-    dismiss?.click();
-    flushSync();
+    markHowToPlaySeen(storage);
     expect(storage.getItem(SEEN_HOW_TO_PLAY_KEY)).toBe("1");
-
-    storage.clear();
-    if (rendered) unmount(rendered);
-    rendered = mount(HowToPlayIntroCard, {
-      target: document.body,
-      props: {
-        onDismiss: () => markHowToPlaySeen(storage),
-        onOpenRules: () => markHowToPlaySeen(storage),
-      },
-    });
-    flushSync();
-    document.querySelector<HTMLButtonElement>("button.rules-link")?.click();
-    flushSync();
-    expect(storage.getItem(SEEN_HOW_TO_PLAY_KEY)).toBe("1");
-  });
-
-  it("is omitted once seen storage is set", () => {
-    localStorage.setItem(SEEN_HOW_TO_PLAY_KEY, "1");
-    let showCard = !hasSeenHowToPlay(localStorage);
-    expect(showCard).toBe(false);
-
-    if (showCard) {
-      rendered = mount(HowToPlayIntroCard, {
-        target: document.body,
-        props: { onDismiss: vi.fn(), onOpenRules: vi.fn() },
-      });
-    }
-    expect(document.querySelector(".intro-card")).toBeNull();
+    expect(hasSeenHowToPlay(storage)).toBe(true);
   });
 });
 
@@ -147,7 +97,7 @@ describe("how to play sheet", () => {
   });
 });
 
-describe("action panel Why link", () => {
+describe("action panel Details link", () => {
   it("opens how-to at the tagged section", () => {
     const onOpenHowTo = vi.fn();
     const deeds = { Mars: { owner_id: "ada", has_station: true } };
@@ -175,9 +125,9 @@ describe("action panel Why link", () => {
     });
     flushSync();
 
-    const why = document.querySelector<HTMLButtonElement>("button.why-link");
-    expect(why).not.toBeNull();
-    why?.click();
+    const details = document.querySelector<HTMLButtonElement>("button.details-link");
+    expect(details).not.toBeNull();
+    details?.click();
     expect(onOpenHowTo).toHaveBeenCalledWith("turn");
   });
 });

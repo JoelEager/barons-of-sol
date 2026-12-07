@@ -29,7 +29,7 @@ export function canBuyStationTokens(
   if (!isOnTraderStation(player)) {
     return {
       ok: false,
-      reason: `Buy ${FUEL_DEPOT_NAME_PLURAL} only on a Trader Station`,
+      reason: `Buy ${FUEL_DEPOT_NAME_PLURAL} at Trader Stations`,
       rule: "turn",
     };
   }
@@ -120,7 +120,7 @@ export function canSellTokens(phase: string, player: PlayerRow): Affordance {
     if (!isOnTraderStation(player)) {
       return {
         ok: false,
-        reason: `Sell ${FUEL_DEPOT_NAME_PLURAL} only on a Trader Station`,
+        reason: `Sell ${FUEL_DEPOT_NAME_PLURAL} at Trader Stations`,
         rule: "turn",
       };
     }

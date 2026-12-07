@@ -42,7 +42,7 @@ export function buildHowToSections(): HowToSection[] {
         "Roll two dice to move. When a roll gives you a choice of where to land, you pick.",
         `Leaving a planet or moon costs as many ${FUEL_UNIT_NAME} as your dice roll. If you don't have enough, you stay where you are, and if someone else owns that planet or moon, you pay their rent again.`,
         `When you land on an unowned deed, you can buy it. Rent and your Earth bonus are handled for you.`,
-        `Before you roll and after you land, you can refuel where pellets are sold, buy or place ${FUEL_DEPOT_NAME_PLURAL}, or sell deeds back to ${BANK_NAME}.`,
+        `Before you roll and after you land, you can refuel where pellets are sold, buy ${FUEL_DEPOT_NAME_PLURAL} (at a Trader Station), place one on a planet or moon you own, and sell deeds back to ${BANK_NAME}.`,
       ],
     },
     {
