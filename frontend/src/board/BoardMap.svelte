@@ -506,15 +506,6 @@
         {/each}
       </g>
     {/if}
-    <g class="edges">
-      {#each edges as edge (`${edge.from}-${edge.to}`)}
-        {@const a = positions.get(edge.from)}
-        {@const b = positions.get(edge.to)}
-        {#if a && b}
-          <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} class="edge" />
-        {/if}
-      {/each}
-    </g>
     <g class="sol" pointer-events="none">
       {#if orreryLayoutMeta}
         <circle
@@ -541,6 +532,23 @@
         dominant-baseline="central"
       >Sol</text>
     </g>
+    {#if orreryLayoutMeta}
+      {@const mercuryRx = orreryLayoutMeta.orbit_rx.Mercury}
+      <path
+        class="orbit"
+        d={`M ${-mercuryRx} 0 A ${mercuryRx} ${mercuryRx * orbitSquash} 0 0 0 ${mercuryRx} 0`}
+        pointer-events="none"
+      />
+    {/if}
+    <g class="edges">
+      {#each edges as edge (`${edge.from}-${edge.to}`)}
+        {@const a = positions.get(edge.from)}
+        {@const b = positions.get(edge.to)}
+        {#if a && b}
+          <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} class="edge" />
+        {/if}
+      {/each}
+    </g>
     <g class="giants" pointer-events="none">
       {#each giants as giant (giant.id)}
         {#if giant.id === "Saturn" && orreryLayoutMeta}
@@ -548,7 +556,7 @@
             class="saturn-ring"
             cx={giant.cx}
             cy={giant.cy}
-            rx={giant.r * 1.9}
+            rx={giant.r * 2.2}
             ry={giant.r * 0.62}
             transform={`rotate(-14 ${giant.cx} ${giant.cy})`}
           />
@@ -556,6 +564,13 @@
         <circle cx={giant.cx} cy={giant.cy} r={giant.r} fill={groupColor(giant.id)} />
         {#if orreryLayoutMeta}
           <circle cx={giant.cx} cy={giant.cy} r={giant.r} fill="url(#planet-shade)" />
+        {/if}
+        {#if giant.id === "Saturn" && orreryLayoutMeta}
+          <path
+            class="saturn-ring"
+            d={`M ${giant.cx - giant.r * 2.2} ${giant.cy} A ${giant.r * 2.2} ${giant.r * 0.62} 0 0 0 ${giant.cx + giant.r * 2.2} ${giant.cy}`}
+            transform={`rotate(-14 ${giant.cx} ${giant.cy})`}
+          />
         {/if}
         <text
           class="body-name"
@@ -606,6 +621,16 @@
               class:pointer={clickAction === "landing"}
               class:deed-pointer={clickAction === "deed"}
             />
+            {#if orreryLayoutMeta}
+              <circle r={r} fill="url(#planet-shade)" pointer-events="none" />
+              <circle
+                r={r}
+                fill="none"
+                stroke={landable ? "#74c0fc" : "#1a1f36"}
+                stroke-width={landable ? 3 : 1.2}
+                pointer-events="none"
+              />
+            {/if}
           {:else}
             {@const icon = locationIconPath(node.kind, node)}
             <g
@@ -750,9 +775,8 @@
   }
   .saturn-ring {
     fill: none;
-    stroke: #e9c46a;
+    stroke: #82703f;
     stroke-width: 4;
-    stroke-opacity: 0.55;
   }
   .edge {
     stroke: #5c8fd6;

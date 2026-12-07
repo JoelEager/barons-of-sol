@@ -102,7 +102,7 @@ const GAS_GIANT_ORBITS: GasGiantOrbit[] = [
   },
 ];
 
-export const SOL_MARKER = { cx: 0, cy: 0, r: 24 };
+export const SOL_MARKER = { cx: 0, cy: 0, r: 69 };
 
 export interface GasGiantMarker {
   id: GroupId;
