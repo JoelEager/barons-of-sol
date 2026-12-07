@@ -58,6 +58,7 @@ def create_game(
             names=names,
             flare_deck=shuffled_deck_order(),
             ai_players=ai_players,
+            first_player=secrets.SystemRandom().choice(tuple(player_ids)),
         )
     )
     version = 1

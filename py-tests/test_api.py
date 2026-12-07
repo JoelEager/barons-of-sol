@@ -71,7 +71,7 @@ class TestApi(unittest.TestCase):
         created = self._call(
             "POST",
             "/api/games",
-            {"players": ["ada", "bea"], "names": {"ada": "Ada"}},
+            {"players": ["ada", "bea"], "names": {"ada": "Ada"}, "firstPlayer": "ada"},
         )
         self.assertEqual(created["statusCode"], 201)
         game = json.loads(created["body"])
@@ -103,6 +103,13 @@ class TestApi(unittest.TestCase):
         self.assertEqual(body["version"], 2)
         self.assertEqual(body["state"]["last_roll"], [2, 3])
 
+    def test_first_player_extra_picks_the_opener(self):
+        created = self._call(
+            "POST", "/api/games", {"players": ["ada", "bea"], "firstPlayer": "bea"}
+        )
+        game = json.loads(created["body"])
+        self.assertEqual(game["state"]["currentPlayerId"], "bea")
+
     def test_ai_seats_play_on_the_server(self):
         created = self._call(
             "POST",
@@ -121,10 +128,10 @@ class TestApi(unittest.TestCase):
         )
         self.assertEqual([seat["playerId"] for seat in game["seats"]], ["ada"])
         token = game["seats"][0]["token"]
-        from state_codec import state_to_public
+        from state_codec import state_to_document
         from turn import new_game
 
-        seeded = state_to_public(new_game(("ada", "bea", "cy"), ai_players=("bea", "cy")))
+        seeded = state_to_document(new_game(("ada", "bea", "cy"), ai_players=("bea", "cy")))
         seeded["phase"] = "post_roll"
         for player in seeded["players"]:
             player["node_id"] = "Space_Earth_Jupiter_1"
@@ -190,7 +197,9 @@ class TestApi(unittest.TestCase):
         self.assertEqual(body["error"], "no player identity on request")
 
     def test_wrong_turn(self):
-        created = self._call("POST", "/api/games", {"players": ["ada", "bea"]})
+        created = self._call(
+            "POST", "/api/games", {"players": ["ada", "bea"], "firstPlayer": "ada"}
+        )
         game = json.loads(created["body"])
         bea_token = game["seats"][1]["token"]
         wrong = self._call(
@@ -202,7 +211,9 @@ class TestApi(unittest.TestCase):
         self.assertEqual(wrong["statusCode"], 400)
 
     def test_rename_player_anytime(self):
-        created = self._call("POST", "/api/games", {"players": ["ada", "bea"]})
+        created = self._call(
+            "POST", "/api/games", {"players": ["ada", "bea"], "firstPlayer": "ada"}
+        )
         game = json.loads(created["body"])
         game_id = game["gameId"]
         bea_token = game["seats"][1]["token"]

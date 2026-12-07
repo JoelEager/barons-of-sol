@@ -49,12 +49,14 @@ class ApiHarness:
         payload = json.loads(result["body"])
         return result["statusCode"], payload
 
-    def create(self, players, *, names=None, flare_deck=None, dev_state=None):
+    def create(self, players, *, names=None, flare_deck=None, dev_state=None, first_player=None):
         body = {"players": list(players)}
         if names:
             body["names"] = names
         if flare_deck:
             body["flareDeck"] = list(flare_deck)
+        if first_player:
+            body["firstPlayer"] = first_player
         if dev_state:
             body["devState"] = dev_state
         status, payload = self.request("POST", "/api/games", body)

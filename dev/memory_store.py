@@ -53,6 +53,7 @@ def create_game(
     flare_deck=None,
     dev_state=None,
     ai_players=(),
+    first_player=None,
 ) -> tuple[GameRecord, list[dict]]:
     game_id = secrets.token_urlsafe(12)
     ai_players = frozenset(ai_players)
@@ -71,8 +72,14 @@ def create_game(
     else:
         if flare_deck is None:
             flare_deck = shuffled_deck_order()
+        if first_player is None:
+            first_player = secrets.SystemRandom().choice(tuple(player_ids))
         state = new_game(
-            tuple(player_ids), names=names, flare_deck=flare_deck, ai_players=ai_players
+            tuple(player_ids),
+            names=names,
+            flare_deck=flare_deck,
+            ai_players=ai_players,
+            first_player=first_player,
         )
     state = auto_advance(state)
     version = 1

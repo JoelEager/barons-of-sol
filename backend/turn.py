@@ -197,11 +197,14 @@ class GameState:
     log: tuple = ()
 
 
-def new_game(player_ids, *, names=None, board=None, flare_deck=None, ai_players=()):
+def new_game(
+    player_ids, *, names=None, board=None, flare_deck=None, ai_players=(), first_player=None
+):
     """Deal a game. Seat order is the order of `player_ids`.
 
-    The opening roll that picks who goes first is not part of this slice.
-    Put that player first in the tuple.
+    `first_player` names the seat that opens the game (default: the first
+    seat). Callers that want a random opener pick one themselves — this
+    module stays free of random sources.
     """
     board = get_board() if board is None else board
     ids = tuple(player_ids)
@@ -214,6 +217,12 @@ def new_game(player_ids, *, names=None, board=None, flare_deck=None, ai_players=
         raise TurnError("AI players must be seats in this game")
     if len(ai_players) >= len(ids):
         raise TurnError("at least one player must be human")
+    if first_player is None:
+        start_index = 0
+    elif first_player in ids:
+        start_index = ids.index(first_player)
+    else:
+        raise TurnError("first_player must be a seat in this game")
     names = {} if names is None else names
     rules = board.rules
     supply = rules.total_stations - rules.start_stations * len(ids)
@@ -246,12 +255,12 @@ def new_game(player_ids, *, names=None, board=None, flare_deck=None, ai_players=
             raise TurnError("flare_deck must list exactly 36 card ids")
     return GameState(
         players=players,
-        turn_index=0,
+        turn_index=start_index,
         phase=PRE_ROLL,
         deeds=deeds,
         station_supply=supply,
         deck=flare_deck,
-        log=(Event(kind="game_started", player_id=ids[0]),),
+        log=(Event(kind="game_started", player_id=ids[start_index]),),
     )
 
 

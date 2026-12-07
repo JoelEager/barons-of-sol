@@ -81,6 +81,16 @@ class TestSetup(unittest.TestCase):
         with self.assertRaises(TurnError):
             new_game(("ada", "ada"))
 
+    def test_first_player_picks_the_opener(self):
+        state = new_game(("ada", "bea", "cy"), first_player="bea")
+        self.assertEqual(state.turn_index, 1)
+        self.assertEqual(current_player(state).id, "bea")
+        self.assertEqual(state.log[0].player_id, "bea")
+
+    def test_first_player_must_be_a_seat(self):
+        with self.assertRaises(TurnError):
+            new_game(("ada", "bea"), first_player="cy")
+
 
 class TestMovement(unittest.TestCase):
     def setUp(self):
