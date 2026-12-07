@@ -179,58 +179,47 @@ export function groupEventsIntoTurns(events: GameEvent[]): GroupedEventLog {
   return { preamble, turns, postscript };
 }
 
-export function summarizeTurn(events: IndexedEvent[], playerId: string): string {
-  const parts: string[] = [];
-
-  for (const { event } of events) {
-    if (event.player_id !== playerId && event.kind !== "game_started") continue;
-    switch (event.kind) {
-      case "moved":
-        parts.push(`Landed on ${spaceLabel(event.node_id)}`);
-        break;
-      case "stayed":
-        parts.push(`Stayed at ${spaceLabel(event.node_id)}`);
-        break;
-      case "choose_move":
-        parts.push("Choosing where to land");
-        break;
-      case "solar_flare":
-        parts.push("Rolled doubles");
-        break;
-      case "rent_paid":
-        parts.push(`Paid ${event.amount ?? 0} ${CURRENCY_NAME} rent`);
-        break;
-      case "bought":
-        parts.push(`Bought ${spaceLabel(event.node_id)}`);
-        break;
-      case "takeover":
-        parts.push(`Took ${spaceLabel(event.node_id)} from ${event.other_id ?? "?"}`);
-        break;
-      case "refueled":
-        parts.push(`Refueled (${event.amount ?? 0} ${FUEL_UNIT_NAME})`);
-        break;
-      case "placed_station":
-        parts.push(`Placed a ${FUEL_DEPOT_NAME} at ${spaceLabel(event.node_id)}`);
-        break;
-      case "debt":
-        parts.push(`Owes ${event.amount ?? 0} ${CURRENCY_NAME}`);
-        break;
-      case "bankrupt":
-        parts.push("Declared bankruptcy");
-        break;
-      case "eliminated":
-        parts.push("Eliminated");
-        break;
-      case "stranded":
-        parts.push(`Stranded at ${spaceLabel(event.node_id)}`);
-        break;
-      case "game_started":
-        parts.push("Game started");
-        break;
-      default:
-        break;
-    }
+/** Terse one-line summary of a single event from `subjectId`'s turn. */
+export function turnEventFragment(event: GameEvent, subjectId: string): string | null {
+  if (event.player_id !== subjectId && event.kind !== "game_started") return null;
+  switch (event.kind) {
+    case "moved":
+      return `Landed on ${spaceLabel(event.node_id)}`;
+    case "stayed":
+      return `Stayed at ${spaceLabel(event.node_id)}`;
+    case "choose_move":
+      return "Choosing where to land";
+    case "solar_flare":
+      return "Rolled doubles";
+    case "rent_paid":
+      return `Paid ${event.amount ?? 0} ${CURRENCY_NAME} rent`;
+    case "bought":
+      return `Bought ${spaceLabel(event.node_id)}`;
+    case "takeover":
+      return `Took ${spaceLabel(event.node_id)} from ${event.other_id ?? "?"}`;
+    case "refueled":
+      return `Refueled (${event.amount ?? 0} ${FUEL_UNIT_NAME})`;
+    case "placed_station":
+      return `Placed a ${FUEL_DEPOT_NAME} at ${spaceLabel(event.node_id)}`;
+    case "debt":
+      return `Owes ${event.amount ?? 0} ${CURRENCY_NAME}`;
+    case "bankrupt":
+      return "Declared bankruptcy";
+    case "eliminated":
+      return "Eliminated";
+    case "stranded":
+      return `Stranded at ${spaceLabel(event.node_id)}`;
+    case "game_started":
+      return "Game started";
+    default:
+      return null;
   }
+}
+
+export function summarizeTurn(events: IndexedEvent[], playerId: string): string {
+  const parts = events
+    .map(({ event }) => turnEventFragment(event, playerId))
+    .filter((part): part is string => part !== null);
 
   if (parts.length === 0) return "—";
   return parts.join("; ");

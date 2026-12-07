@@ -2,6 +2,8 @@
   import { tick } from "svelte";
   import ActionPanel from "../actions/ActionPanel.svelte";
   import EventLog from "../eventLog/EventLog.svelte";
+  import Toast from "../eventLog/Toast.svelte";
+  import type { ToastEntry } from "../eventLog/toastModel";
   import PlayerCards from "../players/PlayerCards.svelte";
   import { shieldMapGestures } from "./panelGesture";
   import type { DeedRow, GameSnapshot, PublicState } from "../api";
@@ -26,6 +28,7 @@
     pickDice: () => [number, number] | null;
     act: (action: string, args?: Record<string, unknown>) => void | Promise<void>;
     deeds: Record<string, DeedRow>;
+    toastEntries?: ToastEntry[];
     onSheetHeight?: (px: number) => void;
     onOpenDeed?: (nodeId: string) => void;
     onOpenHowTo?: (sectionId?: HowToSectionId) => void;
@@ -45,6 +48,7 @@
     pickDice,
     act,
     deeds,
+    toastEntries = [],
     onSheetHeight,
     onOpenDeed,
     onOpenHowTo,
@@ -137,6 +141,7 @@
   <div class="body" bind:this={bodyEl}>
     {#if tab === "action"}
       {#if publicState.phase !== "game_over"}
+        <Toast entries={toastEntries} />
         <p class="turn-line">
           Turn: <strong>{playerDisplayName(activePlayerId, publicState.players, names)}</strong>
           {#if myTurn}(your move){/if}

@@ -3,6 +3,8 @@
   import ActionPanel from "./actions/ActionPanel.svelte";
   import BoardMap from "./board/BoardMap.svelte";
   import EventLogDrawer from "./eventLog/EventLogDrawer.svelte";
+  import Toast from "./eventLog/Toast.svelte";
+  import { toastEntries } from "./eventLog/toastModel";
   import GameMenuPill from "./layout/GameMenuPill.svelte";
   import MobileGameSheet from "./layout/MobileGameSheet.svelte";
   import HowToPlaySheet from "./howto/HowToPlaySheet.svelte";
@@ -508,6 +510,14 @@
     snapshot?.state.players.find((p) => p.id === playerId) ?? null,
   );
 
+  const toastRows = $derived(
+    snapshot && token && !isSpectator(playerId) && !myPlayer?.eliminated
+      ? toastEntries(snapshot.state.log ?? [], playerId, {
+          playerName: (id) => nameMap[id] ?? id,
+        })
+      : [],
+  );
+
   const isMobile = $derived(isMobileLayout(viewportWidth));
 
   const mapOverlayInsets = $derived(
@@ -851,6 +861,7 @@
 
           {#if snapshot.state.phase !== "game_over"}
             <div class="hud bottom-center action-card" use:shieldMapGestures>
+              <Toast entries={toastRows} />
               <p class="turn-line">
                 Turn: <strong>{playerDisplayName(displayedCurrentPlayerId, snapshot.state.players, nameMap)}</strong>
                 {#if myTurn}(your move){/if}
@@ -907,6 +918,7 @@
           {pickDice}
           {act}
           deeds={snapshot.state.deeds}
+          toastEntries={toastRows}
           onSheetHeight={(px) => {
             if (Math.abs(px - mobileSheetHeight) > 2) {
               mobileSheetHeight = px;
