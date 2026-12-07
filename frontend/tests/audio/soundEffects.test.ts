@@ -36,9 +36,9 @@ describe("sound event cues", () => {
     expect(cues[1].delayMs).toBeLessThan(cues[2].delayMs);
   });
 
-  it("only plays flare alarm and outcome sounds for the affected player", () => {
+  it("only plays flare sounds for the affected player", () => {
     const flare = event("solar_flare", { dice: [4, 4] });
-    expect(soundCuesForEvents([flare], "bea").map((cue) => cue.key)).toEqual(["dice-roll"]);
+    expect(soundCuesForEvents([flare], "bea")).toEqual([]);
 
     const badFlare = event("flare_meteor");
     expect(soundCuesForEvents([badFlare], "bea")).toEqual([]);
@@ -49,10 +49,39 @@ describe("sound event cues", () => {
     expect(soundCuesForEvents([goodFlare], "ada")[0].key).toBe("positive-outcome");
   });
 
-  it("plays rent as outgoing for the payer and incoming for the payee", () => {
+  it("plays rent as outgoing for the payer, incoming for the payee, silent otherwise", () => {
     const paid = event("rent_paid", { player_id: "ada", other_id: "bea", amount: 80 });
     expect(soundCuesForEvents([paid], "ada")[0].key).toBe("credits-out");
     expect(soundCuesForEvents([paid], "bea")[0].key).toBe("credits-in");
+    expect(soundCuesForEvents([paid], "cy")).toEqual([]);
+  });
+
+  it("stays silent for events that only affect other players", () => {
+    const events = [
+      event("moved", { dice: [2, 3] }),
+      event("placed_station"),
+      event("bought"),
+      event("refueled"),
+      event("sold_deed"),
+      event("passed_earth"),
+      event("stranded"),
+      event("takeover", { other_id: "bea" }),
+      event("rent_paid", { other_id: "bea" }),
+    ];
+    expect(soundCuesForEvents(events, "cy")).toEqual([]);
+  });
+
+  it("still plays shared events for other players", () => {
+    const events = [
+      event("flare_drawn"),
+      event("eliminated"),
+      event("takeover", { other_id: "bea" }),
+    ];
+    expect(soundCuesForEvents(events, "bea").map((cue) => cue.key)).toEqual([
+      "flare-card",
+      "elimination",
+      "takeover",
+    ]);
   });
 
   it("selects victory only when the viewer wins", () => {

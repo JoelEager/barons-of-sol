@@ -239,7 +239,7 @@ export function soundCuesForEvents(
           isMoveChoice(previousEvent) &&
           previousEvent?.player_id === event.player_id &&
           sameDice(previousEvent.dice, event.dice);
-        if (!rollAlreadyHeard) emit("dice-roll", 0.9);
+        if (!rollAlreadyHeard && event.player_id === viewerId) emit("dice-roll", 0.9);
         cursorMs += movementSoundMs(event) + LANDING_PAD_MS;
         break;
       }
@@ -247,11 +247,13 @@ export function soundCuesForEvents(
       case "stayed":
       case "flare_multiplier_choice":
       case "flare_multiplier_stay":
-        emit("dice-roll", 0.9);
+        if (event.player_id === viewerId) emit("dice-roll", 0.9);
         break;
       case "solar_flare":
-        emit("dice-roll", 0.9, 430);
-        if (event.player_id === viewerId) emit("flare-alarm");
+        if (event.player_id === viewerId) {
+          emit("dice-roll", 0.9, 430);
+          emit("flare-alarm");
+        }
         break;
       case "flare_drawn":
         emit("flare-card");
@@ -273,35 +275,39 @@ export function soundCuesForEvents(
       case "debt":
       case "bankrupt":
       case "station_unavailable":
-        emit("negative-outcome");
+        if (event.player_id === viewerId) emit("negative-outcome");
         break;
       case "debt_paid":
       case "rent_paid":
-        emit(rentSound(event, viewerId));
+        if (event.player_id === viewerId || event.other_id === viewerId) {
+          emit(rentSound(event, viewerId));
+        }
         break;
       case "passed_earth":
       case "landed_earth":
-        emit("credits-in");
+        if (event.player_id === viewerId) emit("credits-in");
         break;
       case "station_bonus":
-        emit(event.detail === "free_station" ? "positive-outcome" : "credits-in");
+        if (event.player_id === viewerId) {
+          emit(event.detail === "free_station" ? "positive-outcome" : "credits-in");
+        }
         break;
       case "sold_tokens":
       case "sold_deed":
-        emit("credits-in");
+        if (event.player_id === viewerId) emit("credits-in");
         break;
       case "bought":
       case "bought_stations":
-        emit("purchase");
+        if (event.player_id === viewerId) emit("purchase");
         break;
       case "refueled":
-        emit("refuel");
+        if (event.player_id === viewerId) emit("refuel");
         break;
       case "placed_station":
-        emit("station-place");
+        if (event.player_id === viewerId) emit("station-place");
         break;
       case "takeover":
-        emit("takeover");
+        if (event.player_id === viewerId || event.other_id === viewerId) emit("takeover");
         break;
       case "eliminated":
         emit("elimination");
