@@ -5,6 +5,7 @@ only supplies card metadata.
 """
 
 import json
+import secrets
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -53,6 +54,13 @@ def get_cards():
 
 def default_deck_order():
     order, _ = load_deck()
+    return tuple(order)
+
+
+def shuffled_deck_order():
+    """Return a random permutation of the 36 Solar Flare cards."""
+    order = list(default_deck_order())
+    secrets.SystemRandom().shuffle(order)
     return tuple(order)
 
 

@@ -19,6 +19,7 @@ from state_store import (
     StoreError,
     public_view,
 )
+from flare import shuffled_deck_order
 from turn import TurnError, new_game
 
 _MEMORY: dict[str, dict] = {}
@@ -68,6 +69,8 @@ def create_game(
         ):
             raise StoreError("devState must mark every configured AI player")
     else:
+        if flare_deck is None:
+            flare_deck = shuffled_deck_order()
         state = new_game(
             tuple(player_ids), names=names, flare_deck=flare_deck, ai_players=ai_players
         )
