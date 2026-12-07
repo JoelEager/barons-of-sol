@@ -17,6 +17,11 @@ const fontPath = path.join(
   "node_modules/@fontsource/orbitron/files/orbitron-latin-700-normal.woff",
 );
 
+/** Shared marker art: ship colors and icon paths live in frontend/src/board/markerArt.json. */
+const markerArt = JSON.parse(
+  fs.readFileSync(path.join(frontendRoot, "src/board/markerArt.json"), "utf8"),
+);
+
 /** Matches --bos-chrome in frontend/src/theme.css */
 const CHROME_GRADIENT = {
   angleDeg: 135,
@@ -30,26 +35,16 @@ const CHROME_GRADIENT = {
 /** Matches .bos-display letter-spacing (em) */
 const DISPLAY_LETTER_SPACING_EM = 0.04;
 
-const PLAYER_COLORS = {
-  ada: "#d55e00",
-  bea: "#56b4e9",
-  cy: "#009e73",
-  dee: "#cc79a7",
-  eve: "#f0e442",
-  fae: "#e69f00",
-};
+const PLAYER_COLORS = markerArt.playerShipColors;
 
-const ROCKET_PATH =
-  "M0,-13 L3.2,-4 L3.2,3.2 L6.8,8.8 L2.3,7.2 L2.3,10.4 L-2.3,10.4 L-2.3,7.2 L-6.8,8.8 L-3.2,3.2 L-3.2,-4 Z";
-
-const DONUT =
-  "M0,-7.4 A7.4,7.4 0 1,1 0,7.4 A7.4,7.4 0 1,1 0,-7.4 M0,-5 A5,5 0 1,0 0,5 A5,5 0 1,0 0,-5";
-const WELL_BAR = "M-5.8,-4.2 L-4.2,-5.8 L5.8,4.2 L4.2,5.8 Z";
+const ROCKET_PATH = markerArt.rocketPath;
+const FUEL_DEPOT_PATH = markerArt.fuelDepotPath;
+const DONUT = markerArt.donutPath;
+const WELL_BAR = markerArt.wellBarPath;
 const ICONS = {
-  station:
-    "M0,-8.6 L4.4,-4.2 L4.4,4.2 L0,8.6 L-4.4,4.2 L-4.4,-4.2 Z M-10.2,-1.45 H10.2 V1.45 H-10.2 Z",
-  dock: "M4.8,-5.8 A7.5,7.5 0 1,1 -4.8,-5.8 L-3,-3.5 A4.6,4.6 0 1,0 3,-3.5 Z",
-  lab: "M-8,7.4 H8 V2.2 H5.6 V0.6 A5.6,5.6 0 0 0 -5.6,0.6 V2.2 H-8 Z",
+  station: markerArt.locationIcons.station,
+  dock: markerArt.locationIcons.dock,
+  lab: markerArt.locationIcons.lab,
   space: DONUT,
   well: `${DONUT} ${WELL_BAR}`,
 };
@@ -119,10 +114,16 @@ function planet(cx, cy, r, fill, ownerColor) {
     <circle cx="${cx - r * 0.28}" cy="${cy - r * 0.32}" r="${r * 0.22}" fill="#ffffff" opacity="0.12"/>`;
 }
 
+function fuelDepot(cx, cy, scale) {
+  return `<g transform="translate(${cx} ${cy}) scale(${scale})">
+    <path d="${FUEL_DEPOT_PATH}" fill="#f4f7ff" stroke="#05070f" stroke-width="0.9" stroke-linejoin="round" paint-order="stroke fill"/>
+  </g>`;
+}
+
 function icon(kind, cx, cy, scale, fill) {
   const d = ICONS[kind];
   return `<g transform="translate(${cx} ${cy}) scale(${scale})">
-    <path d="${d}" fill="${fill}" fill-rule="nonzero" stroke="#05070f" stroke-width="0.65" stroke-linejoin="round"/>
+    <path d="${d}" fill="${fill}" fill-rule="nonzero" stroke="#05070f" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" paint-order="stroke fill"/>
   </g>`;
 }
 
@@ -171,16 +172,15 @@ function sceneLayer() {
     ${o2}
     ${o3}
   </g>
-  ${planet(248, 198, 22, "#339af0", PLAYER_COLORS.bea)}
-  ${planet(420, 228, 14, "#2f9e44", PLAYER_COLORS.cy)}
+  ${planet(248, 198, 22, "#339af0", null)}
+  ${planet(420, 228, 14, "#2f9e44", PLAYER_COLORS.bea)}
+  ${fuelDepot(420, 214, 1.4)}
   ${planet(720, 186, 18, "#f59f00", PLAYER_COLORS.dee)}
   ${planet(980, 210, 12, "#8d7355", PLAYER_COLORS.ada)}
-  ${planet(580, 118, 9, "#868e96", null)}
-  ${icon("station", 360, 128, 1.35, "#ff922b")}
-  ${icon("dock", 640, 252, 1.35, "#74c0fc")}
-  ${icon("lab", 860, 148, 1.35, "#b197fc")}
-  ${icon("space", 1080, 178, 1.2, "#adb5bd")}
-  ${icon("well", 168, 118, 1.2, "#f06595")}
+  ${planet(858, 150, 9, "#868e96", null)}
+  ${icon("station", 168, 118, 1.35, markerArt.locationIconFills.station)}
+  ${icon("dock", 640, 252, 1.35, markerArt.locationIconFills.dock)}
+  ${icon("lab", 1080, 178, 1.35, markerArt.locationIconFills.lab)}
   <circle cx="112" cy="248" r="16" fill="#ffd43b" stroke="#1a1f36" stroke-width="1.2"/>
   <circle cx="112" cy="248" r="22" fill="none" stroke="#fd7e14" stroke-width="2.2" opacity="0.75"/>
   ${rocketG(PLAYER_COLORS.ada, 520, 248, 1.55, -18)}

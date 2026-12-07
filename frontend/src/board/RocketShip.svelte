@@ -1,6 +1,7 @@
 <script lang="ts">
   import { bobDelayForPlayer } from "./shipMotion";
   import { playerShipColor } from "./boardLayout";
+  import { ROCKET_PATH } from "./nodeMarkers";
 
   interface Props {
     playerId: string;
@@ -25,9 +26,6 @@
   const delay = $derived(bobDelayForPlayer(playerId));
   const bobOn = $derived(!hopping && !motionPaused);
   const fill = $derived(playerShipColor(playerId));
-
-  const rocketPath =
-    "M0,-13 L3.2,-4 L3.2,3.2 L6.8,8.8 L2.3,7.2 L2.3,10.4 L-2.3,10.4 L-2.3,7.2 L-6.8,8.8 L-3.2,3.2 L-3.2,-4 Z";
 
   // Flanking lines run beside the hull. The center pair is drawn under the
   // rocket, so only the tips show ahead of the nose and behind the nozzle.
@@ -74,7 +72,7 @@
     {/if}
     <path
       class="rocket-body"
-      d={rocketPath}
+      d={ROCKET_PATH}
       fill={fill}
       stroke="#05070f"
       stroke-width="1.5"

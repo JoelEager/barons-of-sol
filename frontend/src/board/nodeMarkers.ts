@@ -1,4 +1,5 @@
 import type { BoardNode, NodeKind } from "./board";
+import markerArt from "./markerArt.json";
 
 /** Deed-bearing bodies use spheres; facilities use their category icon. */
 export const LOCATION_KINDS: NodeKind[] = [
@@ -78,8 +79,10 @@ export function ownerRingRadius(node: BoardNode): number {
   }
 }
 
-export const FUEL_DEPOT_PATH =
-  "M-6.4,-6.8 V-14.6 H-2.5 V-17.2 H-4.7 V-20.4 H4.7 V-17.2 H2.5 V-14.6 H6.4 V-6.8 A6.4,4.2 0 0 1 -6.4,-6.8 Z";
+export const FUEL_DEPOT_PATH = markerArt.fuelDepotPath;
+
+/** Ship silhouette; shared with the README banner generator. */
+export const ROCKET_PATH = markerArt.rocketPath;
 
 /** Highest point of a marker, in node-local units, so badges can clear it. */
 export function markerTop(node: BoardNode): number {
@@ -104,27 +107,26 @@ export function markerTop(node: BoardNode): number {
 }
 
 /** Thin ring. The inner circle winds opposite the outer one so the hole stays open. */
-const DONUT =
-  "M0,-7.4 A7.4,7.4 0 1,1 0,7.4 A7.4,7.4 0 1,1 0,-7.4 M0,-5 A5,5 0 1,0 0,5 A5,5 0 1,0 0,-5";
+const DONUT = markerArt.donutPath;
 
 /** Diagonal bar inscribed in the ring, so its corners do not poke past the rim. */
-const WELL_BAR = "M-5.8,-4.2 L-4.2,-5.8 L5.8,4.2 L4.2,5.8 Z";
+const WELL_BAR = markerArt.wellBarPath;
 
 /** SVG path data for legible location icons (centered at 0,0). */
 export function locationIconPath(kind: NodeKind, node: BoardNode): string | null {
   if (usesDeedMarker(node)) return null;
   switch (kind) {
     case "body":
-      return "M0,-8 A8,8 0 1,1 0,8 A8,8 0 1,1 0,-8";
+      return markerArt.locationIcons.body;
     case "station":
       // Pointed hexagonal habitat with long, thin solar wings.
-      return "M0,-8.6 L4.4,-4.2 L4.4,4.2 L0,8.6 L-4.4,4.2 L-4.4,-4.2 Z M-10.2,-1.45 H10.2 V1.45 H-10.2 Z";
+      return markerArt.locationIcons.station;
     case "dock":
       // Open docking collar: a thick ring with a berth at the top.
-      return "M4.8,-5.8 A7.5,7.5 0 1,1 -4.8,-5.8 L-3,-3.5 A4.6,4.6 0 1,0 3,-3.5 Z";
+      return markerArt.locationIcons.dock;
     case "lab":
       // Observatory: a semicircular dome on a wider plinth.
-      return "M-8,7.4 H8 V2.2 H5.6 V0.6 A5.6,5.6 0 0 0 -5.6,0.6 V2.2 H-8 Z";
+      return markerArt.locationIcons.lab;
     case "space":
       return DONUT;
     case "well_orbit":
@@ -138,19 +140,19 @@ export function locationIconPath(kind: NodeKind, node: BoardNode): string | null
 export function locationIconFill(kind: NodeKind): string {
   switch (kind) {
     case "body":
-      return "#51cf66";
+      return markerArt.locationIconFills.body;
     case "station":
-      return "#ff922b";
+      return markerArt.locationIconFills.station;
     case "dock":
-      return "#74c0fc";
+      return markerArt.locationIconFills.dock;
     case "lab":
-      return "#b197fc";
+      return markerArt.locationIconFills.lab;
     case "space":
-      return "#adb5bd";
+      return markerArt.locationIconFills.space;
     case "well_orbit":
     case "well_pull":
-      return "#f06595";
+      return markerArt.locationIconFills.well;
     default:
-      return "#868e96";
+      return markerArt.locationIconFills.default;
   }
 }

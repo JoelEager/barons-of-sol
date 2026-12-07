@@ -1,4 +1,5 @@
 import layoutDoc from "./board_layout.json";
+import markerArt from "./markerArt.json";
 import { board, nodesById, type BoardNode, type GroupId } from "./board";
 import { GROUP_COLORS } from "../config";
 import { NODE_NAMES } from "./nodeNames";
@@ -47,14 +48,7 @@ const NAMED_COLORS: Record<string, string> = {
   white: "#dee2e6",
 };
 
-export const PLAYER_SHIP_COLORS: Record<string, string> = {
-  ada: "#d55e00",
-  bea: "#56b4e9",
-  cy: "#009e73",
-  dee: "#cc79a7",
-  eve: "#f0e442",
-  fae: "#e69f00",
-};
+export const PLAYER_SHIP_COLORS: Record<string, string> = markerArt.playerShipColors;
 
 const DEFAULT_SHIP_COLOR = "#e9ecef";
 
