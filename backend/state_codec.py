@@ -3,31 +3,33 @@
 from dataclasses import asdict, fields
 
 from turn import (
+    CHOOSE_FLARE_DEED,
     BuyOffer,
     ChooseMove,
     DebtDue,
     DeedState,
     Event,
-    FlareChooseLose,
-    FlareChooseSteal,
-    FlareChooseWin,
+    FlareChooseDeed,
     FlareMultiplierPending,
+    FlareReveal,
     GameState,
     Player,
-    SolarFlareDraw,
     StrandedPending,
     TakeoverOffer,
 )
 
+# Kinds saved before the three deed picks unified still load as
+# FlareChooseDeed; their phases are rewritten in `state_from_document`.
 _PENDING_BY_KIND = {
     "choose_move": ChooseMove,
     "buy": BuyOffer,
     "takeover": TakeoverOffer,
-    "solar_flare": SolarFlareDraw,
+    "solar_flare": FlareReveal,
     "flare_multiplier": FlareMultiplierPending,
-    "choose_flare_lose": FlareChooseLose,
-    "choose_flare_win": FlareChooseWin,
-    "choose_flare_steal": FlareChooseSteal,
+    "choose_flare_deed": FlareChooseDeed,
+    "choose_flare_lose": FlareChooseDeed,
+    "choose_flare_win": FlareChooseDeed,
+    "choose_flare_steal": FlareChooseDeed,
     "debt": DebtDue,
     "stranded": StrandedPending,
 }
@@ -64,7 +66,7 @@ def state_from_document(doc: dict) -> GameState:
         cls = _PENDING_BY_KIND.get(kind)
         if cls is None:
             raise ValueError(f"unknown pending kind: {kind}")
-        allowed = {field.name for field in fields(cls)}
+        allowed = {field.name for field in fields(cls)} - {"kind"}
         kwargs = {key: value for key, value in pending.items() if key in allowed}
         if kind == "choose_move" and "destinations" in kwargs:
             kwargs["destinations"] = tuple(kwargs["destinations"])
@@ -74,10 +76,13 @@ def state_from_document(doc: dict) -> GameState:
         last_roll = tuple(last_roll)
     log = tuple(_event_from_dict(event) for event in doc.get("log", []))
     deck = tuple(doc.get("deck") or ())
+    phase = doc["phase"]
+    if phase in ("choose_flare_lose", "choose_flare_win", "choose_flare_steal"):
+        phase = CHOOSE_FLARE_DEED
     return GameState(
         players=players,
         turn_index=doc["turn_index"],
-        phase=doc["phase"],
+        phase=phase,
         deeds=deeds,
         station_supply=doc["station_supply"],
         deck=deck,

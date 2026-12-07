@@ -12,7 +12,7 @@ from game_actions import apply_action
 from state_codec import state_from_document, state_to_document
 from turn import (
     BUY,
-    CHOOSE_FLARE_WIN,
+    CHOOSE_FLARE_DEED,
     CHOOSE_MOVE,
     DEBT,
     POST_ROLL,
@@ -20,7 +20,7 @@ from turn import (
     BuyOffer,
     ChooseMove,
     DebtDue,
-    FlareChooseWin,
+    FlareChooseDeed,
     TakeoverOffer,
     new_game,
 )
@@ -210,13 +210,13 @@ class TestAiPlayer(unittest.TestCase):
         state = replace(
             _ai_game(),
             turn_index=1,
-            phase=CHOOSE_FLARE_WIN,
-            pending=FlareChooseWin("SF_WIN_SYNDICATE"),
+            phase=CHOOSE_FLARE_DEED,
+            pending=FlareChooseDeed("SF_WIN_SYNDICATE"),
         )
         with patch("ai_player._choice", return_value="Venus"):
             self.assertEqual(
                 plan_ai_step(state),
-                ("flare_claim_deed", {"node_id": "Venus"}),
+                ("choose_flare_deed", {"node_id": "Venus"}),
             )
 
     def test_ai_liquidates_tokens_before_bankruptcy(self):

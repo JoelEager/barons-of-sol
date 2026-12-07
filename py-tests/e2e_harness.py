@@ -135,6 +135,24 @@ def auto_play_once(h, game_id, version, tokens, state, dice, *, plan):
     if phase == "solar_flare":
         return h.action(game_id, token, version, "play_solar_flare")
 
+    if phase == "choose_flare_deed":
+        from flare import get_card
+
+        card = get_card(pending["card_id"])
+        if card.kind == "lose_syndicate":
+            legal = [nid for nid, d in state["deeds"].items() if d["owner_id"] == player]
+        elif card.kind == "win_syndicate":
+            legal = [nid for nid, d in state["deeds"].items() if d["owner_id"] is None]
+        else:
+            legal = [
+                nid
+                for nid, d in state["deeds"].items()
+                if d["owner_id"] not in (None, player)
+            ]
+        return h.action(
+            game_id, token, version, "choose_flare_deed", {"node_id": legal[0]}
+        )
+
     if phase == "flare_multiplier":
         return h.action(
             game_id,

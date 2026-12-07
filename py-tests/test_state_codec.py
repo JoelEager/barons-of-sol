@@ -26,6 +26,19 @@ class TestStateCodec(unittest.TestCase):
         self.assertEqual(restored.players[0].node_id, state.players[0].node_id)
         self.assertEqual(restored.log, state.log)
 
+    def test_legacy_flare_pick_loads_as_choose_flare_deed(self):
+        # Saves written before the deed picks unified use the old kinds.
+        state = new_game(("ada", "bea"))
+        document = state_to_document(state)
+        document["phase"] = "choose_flare_lose"
+        document["pending"] = {"kind": "choose_flare_lose", "card_id": "SF_LOSE_1"}
+        restored = state_from_document(document)
+        self.assertEqual(restored.phase, "choose_flare_deed")
+        self.assertEqual(restored.pending.card_id, "SF_LOSE_1")
+        self.assertEqual(
+            state_to_document(restored)["pending"]["kind"], "choose_flare_deed"
+        )
+
     def test_move_path_survives_serialization(self):
         state = roll(new_game(("ada", "bea")), (2, 3))
         document = state_to_public(state)

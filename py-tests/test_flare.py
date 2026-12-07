@@ -7,19 +7,16 @@ import _paths  # noqa: F401
 
 from flare import default_deck_order, get_card, load_deck  # noqa: E402
 from turn import (  # noqa: E402
-    CHOOSE_FLARE_LOSE,
-    CHOOSE_FLARE_STEAL,
-    CHOOSE_FLARE_WIN,
+    CHOOSE_FLARE_DEED,
     FLARE_MULTIPLIER,
     PRE_ROLL,
     SOLAR_FLARE,
     DeedState,
-    SolarFlareDraw,
+    FlareReveal,
+    TurnError,
+    choose_flare_deed,
     complete_flare_multiplier,
     current_player,
-    flare_claim_deed,
-    flare_return_deed,
-    flare_steal_deed,
     new_game,
     play_solar_flare,
     roll,
@@ -40,11 +37,13 @@ class TestDeck(unittest.TestCase):
 
 
 class TestDoubles(unittest.TestCase):
-    def test_doubles_then_draw(self):
+    def test_doubles_draw_then_confirm(self):
         state = new_game(("ada", "bea"), flare_deck=_deck("SF_ADV_MERCURY"))
         state = roll(state, (3, 3))
         self.assertEqual(state.phase, SOLAR_FLARE)
-        self.assertIsInstance(state.pending, SolarFlareDraw)
+        self.assertIsInstance(state.pending, FlareReveal)
+        self.assertEqual(state.pending.card_id, "SF_ADV_MERCURY")
+        self.assertIn("flare_drawn", [e.kind for e in state.log])
         moved = play_solar_flare(state)
         self.assertEqual(current_player(moved).node_id, "Mercury")
         self.assertEqual(moved.deck[-1], "SF_ADV_MERCURY")
@@ -87,11 +86,11 @@ class TestAdvance(unittest.TestCase):
 
 
 class TestMultiplier(unittest.TestCase):
-    def test_multiplier_waits_for_dice(self):
+    def test_multiplier_skips_the_confirm_and_waits_for_dice(self):
         state = new_game(("ada", "bea"), flare_deck=_deck("SF_MULT_2"))
         state = roll(state, (4, 4))
-        state = play_solar_flare(state)
         self.assertEqual(state.phase, FLARE_MULTIPLIER)
+        self.assertEqual(state.pending.card_id, "SF_MULT_2")
         moved = complete_flare_multiplier(state, (2, 3))
         self.assertNotEqual(current_player(moved).node_id, "Earth")
         self.assertLess(current_player(moved).fuel, 25)
@@ -104,27 +103,63 @@ class TestDisputes(unittest.TestCase):
     def test_lose_deed_to_syndicate(self):
         state = _own(self.state, "Mercury", "ada")
         state = roll(state, (1, 1))
-        state = play_solar_flare(state)
-        self.assertEqual(state.phase, CHOOSE_FLARE_LOSE)
-        done = flare_return_deed(state, "Mercury")
+        self.assertEqual(state.phase, CHOOSE_FLARE_DEED)
+        self.assertEqual(state.pending.card_id, "SF_LOSE_1")
+        with self.assertRaises(TurnError):
+            choose_flare_deed(state, "Venus")
+        done = choose_flare_deed(state, "Mercury")
         self.assertIsNone(done.deeds["Mercury"].owner_id)
+
+    def test_lose_with_no_deeds_still_shows_the_card(self):
+        state = roll(self.state, (1, 1))
+        self.assertEqual(state.phase, SOLAR_FLARE)
+        self.assertEqual(state.pending.card_id, "SF_LOSE_1")
+        done = play_solar_flare(state)
+        self.assertEqual(done.phase, "post_roll")
+        self.assertIn("flare_no_effect", [e.kind for e in done.log])
 
     def test_win_free_deed(self):
         state = new_game(("ada", "bea"), flare_deck=_deck("SF_WIN_SYNDICATE"))
         state = roll(state, (1, 1))
-        state = play_solar_flare(state)
-        self.assertEqual(state.phase, CHOOSE_FLARE_WIN)
-        done = flare_claim_deed(state, "Mercury")
+        self.assertEqual(state.phase, CHOOSE_FLARE_DEED)
+        with self.assertRaises(TurnError):
+            choose_flare_deed(state, "Earth")
+        done = choose_flare_deed(state, "Mercury")
         self.assertEqual(done.deeds["Mercury"].owner_id, "ada")
 
     def test_steal_from_player(self):
         state = new_game(("ada", "bea"), flare_deck=_deck("SF_WIN_1"))
         state = _own(state, "Mercury", "bea")
         state = roll(state, (1, 1))
-        state = play_solar_flare(state)
-        self.assertEqual(state.phase, CHOOSE_FLARE_STEAL)
-        done = flare_steal_deed(state, "bea", "Mercury")
+        self.assertEqual(state.phase, CHOOSE_FLARE_DEED)
+        # The victim is whoever owns the picked deed.
+        done = choose_flare_deed(state, "Mercury")
         self.assertEqual(done.deeds["Mercury"].owner_id, "ada")
+        stole = next(e for e in done.log if e.kind == "flare_stole_deed")
+        self.assertEqual(stole.other_id, "bea")
+
+    def test_steal_with_no_victim_deeds_still_shows_the_card(self):
+        state = new_game(("ada", "bea"), flare_deck=_deck("SF_WIN_1"))
+        state = roll(state, (1, 1))
+        self.assertEqual(state.phase, SOLAR_FLARE)
+        done = play_solar_flare(state)
+        self.assertEqual(done.phase, "post_roll")
+        self.assertIn("flare_no_effect", [e.kind for e in done.log])
+
+
+class TestLegacyPending(unittest.TestCase):
+    def test_cardless_pending_still_draws_and_resolves(self):
+        # Saves written before the draw moved into `roll` carry no card id.
+        state = new_game(("ada", "bea"), flare_deck=_deck("SF_ADV_MERCURY"))
+        state = replace(
+            roll(state, (2, 3)),
+            phase=SOLAR_FLARE,
+            pending=FlareReveal(),
+            deck=state.deck,
+        )
+        state = play_solar_flare(state)
+        self.assertEqual(current_player(state).node_id, "Mercury")
+        self.assertIn("flare_drawn", [e.kind for e in state.log])
 
 
 def _seat(state, player_id, **changes):

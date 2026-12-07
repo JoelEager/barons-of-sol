@@ -13,6 +13,7 @@ import {
   canSellDeed,
   canSellTokens,
   deedsGroupedByPlayer,
+  flareEffectText,
   fusionPelletPrice,
   ownedDeedIds,
   pelletsToFillTank,
@@ -400,6 +401,74 @@ describe("game action affordances", () => {
     expect(acceptButton?.disabled).toBe(true);
     expect(acceptButton?.title).toBe("Not enough Credits");
     expect(actionButton("Decline (pay rent)")?.disabled).toBe(false);
+  });
+
+  it("shows the drawn Solar Flare card and confirms with Continue", () => {
+    const actions: { action: string; args?: Record<string, unknown> }[] = [];
+    renderActionPanel({
+      phase: "solar_flare",
+      pending: { kind: "solar_flare", card_id: "SF_DISC_400" },
+      act: (action, args) => actions.push({ action, args }),
+    });
+    expect(document.body.textContent).toContain("Strike claim");
+    expect(document.body.textContent).toContain("Collect 400 Credits");
+    expect(document.body.textContent).toContain("A minor ore vein pays off.");
+    actionButton("Continue")?.click();
+    expect(actions).toEqual([{ action: "play_solar_flare" }]);
+  });
+
+  it("shows the drawn card above the deed pick with kind-driven options", () => {
+    const actions: { action: string; args?: Record<string, unknown> }[] = [];
+    renderActionPanel({
+      phase: "choose_flare_deed",
+      pending: { kind: "choose_flare_deed", card_id: "SF_WIN_1" },
+      act: (action, args) => actions.push({ action, args }),
+    });
+    expect(document.body.textContent).toContain("Hostile filing");
+    expect(document.body.textContent).toContain("Take a deed from another player");
+    expect(document.body.textContent).toContain("Steal a deed from another player.");
+    const select = document.querySelector("select")!;
+    const values = [...select.options].map((option) => option.value);
+    expect(values).toEqual(["", "Jupiter_Io"]);
+    select.value = "Jupiter_Io";
+    select.dispatchEvent(new Event("change"));
+    flushSync();
+    actionButton("Steal deed")?.click();
+    expect(actions).toEqual([
+      { action: "choose_flare_deed", args: { node_id: "Jupiter_Io" } },
+    ]);
+  });
+
+  it("lists only the player's deeds for a surrender card", () => {
+    renderActionPanel({
+      phase: "choose_flare_deed",
+      pending: { kind: "choose_flare_deed", card_id: "SF_LOSE_1" },
+    });
+    expect(document.body.textContent).toContain("Title audit");
+    expect(document.body.textContent).toContain("Return one of your deeds to The Syndicate");
+    const values = [...document.querySelector("select")!.options].map(
+      (option) => option.value,
+    );
+    expect(values).toEqual(["", "Mars", "Venus"]);
+  });
+
+  it("describes each Solar Flare card kind", () => {
+    expect(
+      flareEffectText({ kind: "advance", title: "", flavor: "", target: "Mercury", fuelCost: 2 }),
+    ).toBe("Advance to Mercury · costs 2 Fusion Pellets");
+    expect(
+      flareEffectText({ kind: "multiplier", title: "", flavor: "", multiplier: 3, fuelCost: 3 }),
+    ).toBe("Roll again and move ×3 · costs 3 Fusion Pellets");
+    expect(
+      flareEffectText({ kind: "discover", title: "", flavor: "", credits: 900 }),
+    ).toBe("Collect 900 Credits");
+    expect(flareEffectText({ kind: "meteor", title: "", flavor: "", fuelCost: 1 })).toBe(
+      "Emergency burn costs 1 Fusion Pellet",
+    );
+    expect(flareEffectText({ kind: "lose_syndicate", title: "", flavor: "" })).toBe(
+      "Return one of your deeds to The Syndicate",
+    );
+    expect(flareEffectText({ kind: "unknown", title: "", flavor: "" })).toBe("");
   });
 
   it("groups owned deeds by player", () => {

@@ -5,8 +5,9 @@ nothing here writes DynamoDB. `new_game` deals the starting Credits,
 Fusion Pellets, and Fuel Depots. `roll` then either moves, asks
 for a destination, or stops on a hook this slice does not resolve:
 
-- `solar_flare` — doubles. Draw and resolve a Solar Flare card (multiplier
-  rolls and deed picks finish in the same phase family).
+- `solar_flare` — doubles. The roll draws the card, and the player
+  confirms before its effect lands. Cards that need input (multiplier
+  rolls and deed picks) skip the confirm and open their own phase.
 - `debt` — rent the Credits in hand cannot cover. Sell unplaced Fuel Depots,
   then deeds, back to The Syndicate. Whatever is still owed after that is
   bankruptcy: the creditor takes what remains.
@@ -57,9 +58,7 @@ TAKEOVER = "takeover"
 POST_ROLL = "post_roll"
 SOLAR_FLARE = "solar_flare"
 FLARE_MULTIPLIER = "flare_multiplier"
-CHOOSE_FLARE_LOSE = "choose_flare_lose"
-CHOOSE_FLARE_WIN = "choose_flare_win"
-CHOOSE_FLARE_STEAL = "choose_flare_steal"
+CHOOSE_FLARE_DEED = "choose_flare_deed"
 DEBT = "debt"
 STRANDED = "stranded"
 GAME_OVER = "game_over"
@@ -124,7 +123,14 @@ class TakeoverOffer:
 
 
 @dataclass(frozen=True)
-class SolarFlareDraw:
+class FlareReveal:
+    """A drawn card waiting on the player's confirm before its effect lands.
+
+    `card_id` is None only in saves written before the draw moved into
+    `roll`; `play_solar_flare` draws at resolve time for those.
+    """
+
+    card_id: str | None = None
     kind: str = "solar_flare"
 
 
@@ -137,21 +143,16 @@ class FlareMultiplierPending:
 
 
 @dataclass(frozen=True)
-class FlareChooseLose:
+class FlareChooseDeed:
+    """A drawn card asking the player to pick a deed.
+
+    The card's kind fixes the rule: `lose_syndicate` surrenders one of the
+    player's deeds, `win_syndicate` grants an unowned one, `win_player`
+    seizes a rival's. `flare_deed_targets` lists the legal picks.
+    """
+
     card_id: str
-    kind: str = "choose_flare_lose"
-
-
-@dataclass(frozen=True)
-class FlareChooseWin:
-    card_id: str
-    kind: str = "choose_flare_win"
-
-
-@dataclass(frozen=True)
-class FlareChooseSteal:
-    card_id: str
-    kind: str = "choose_flare_steal"
+    kind: str = "choose_flare_deed"
 
 
 @dataclass(frozen=True)
@@ -305,10 +306,7 @@ def roll(state, dice, *, board=None):
         )
     state = replace(state, last_roll=dice)
     if dice[0] == dice[1]:
-        return _with_log(
-            replace(state, phase=SOLAR_FLARE, pending=SolarFlareDraw()),
-            Event(kind="solar_flare", player_id=player.id, node_id=player.node_id, dice=dice),
-        )
+        return _draw_flare(state, board, player, dice)
     try:
         plan = legal_moves(player.node_id, dice[0] + dice[1], fuel=player.fuel, board=board)
     except MovementError as exc:
@@ -519,26 +517,29 @@ def decline_takeover(state, *, board=None):
 
 
 def play_solar_flare(state, *, board=None):
-    """Draw the top Solar Flare card and resolve it."""
+    """Apply the Solar Flare card `roll` drew."""
     board = get_board() if board is None else board
     _require_phase(state, SOLAR_FLARE)
-    if not isinstance(state.pending, SolarFlareDraw):
-        raise TurnError("no Solar Flare draw is pending")
-    if not state.deck:
-        raise TurnError("Solar Flare deck is empty")
-    card_id = state.deck[0]
-    deck = state.deck[1:] + (card_id,)
-    card = get_card(card_id)
-    state = replace(state, deck=deck)
-    state = _with_log(
-        state,
-        Event(
-            kind="flare_drawn",
-            player_id=current_player(state).id,
-            detail=card_id,
-        ),
-    )
-    return _resolve_flare_card(state, card, board)
+    pending = state.pending
+    if not isinstance(pending, FlareReveal):
+        raise TurnError("no Solar Flare card is pending")
+    card_id = pending.card_id
+    if card_id is None:
+        # A save written before the draw moved into `roll` has no card
+        # yet; draw now and resolve in the same step.
+        if not state.deck:
+            raise TurnError("Solar Flare deck is empty")
+        card_id = state.deck[0]
+        state = replace(state, deck=state.deck[1:] + (card_id,))
+        state = _with_log(
+            state,
+            Event(
+                kind="flare_drawn",
+                player_id=current_player(state).id,
+                detail=card_id,
+            ),
+        )
+    return _resolve_flare_card(state, get_card(card_id), board)
 
 
 def complete_flare_multiplier(state, dice, *, board=None):
@@ -575,60 +576,39 @@ def complete_flare_multiplier(state, dice, *, board=None):
     return _apply_option(state, plan, plan.options[0], board, player)
 
 
-def flare_return_deed(state, node_id, *, board=None):
+def choose_flare_deed(state, node_id, *, board=None):
+    """Pick the deed a `choose_flare_deed` card resolves against.
+
+    The card's kind fixes the rule (see `flare_deed_targets`); a seizure's
+    victim is simply whoever owns the picked deed.
+    """
     board = get_board() if board is None else board
-    _require_phase(state, CHOOSE_FLARE_LOSE)
-    if not isinstance(state.pending, FlareChooseLose):
-        raise TurnError("no deed surrender is pending")
+    _require_phase(state, CHOOSE_FLARE_DEED)
+    pending = state.pending
+    if not isinstance(pending, FlareChooseDeed):
+        raise TurnError("no deed pick is pending")
+    card = get_card(pending.card_id)
+    if node_id not in flare_deed_targets(state, card):
+        raise TurnError("that deed is not a legal pick for this card")
     player = current_player(state)
-    held = state.deeds.get(node_id)
-    if held is None or held.owner_id != player.id:
-        raise TurnError("pick one of your deeds")
+    if card.kind == "lose_syndicate":
+        owner_id, other_id, event_kind = None, None, "flare_lost_deed"
+    elif card.kind == "win_syndicate":
+        owner_id, other_id, event_kind = player.id, None, "flare_won_deed"
+    else:
+        owner_id = player.id
+        other_id = state.deeds[node_id].owner_id
+        event_kind = "flare_stole_deed"
     deeds = dict(state.deeds)
-    deeds[node_id] = DeedState(owner_id=None, has_station=held.has_station)
-    state = _with_log(
-        replace(state, deeds=deeds, phase=POST_ROLL, pending=None),
-        Event(kind="flare_lost_deed", player_id=player.id, node_id=node_id),
+    deeds[node_id] = DeedState(
+        owner_id=owner_id, has_station=state.deeds[node_id].has_station
     )
-    return state
-
-
-def flare_claim_deed(state, node_id, *, board=None):
-    board = get_board() if board is None else board
-    _require_phase(state, CHOOSE_FLARE_WIN)
-    if not isinstance(state.pending, FlareChooseWin):
-        raise TurnError("no Syndicate grant is pending")
-    player = current_player(state)
-    held = state.deeds.get(node_id)
-    if held is None or held.owner_id is not None:
-        raise TurnError("pick an unowned deed")
-    deeds = dict(state.deeds)
-    deeds[node_id] = DeedState(owner_id=player.id, has_station=held.has_station)
-    return _with_log(
-        replace(state, deeds=deeds, phase=POST_ROLL, pending=None),
-        Event(kind="flare_won_deed", player_id=player.id, node_id=node_id),
-    )
-
-
-def flare_steal_deed(state, victim_id, node_id, *, board=None):
-    board = get_board() if board is None else board
-    _require_phase(state, CHOOSE_FLARE_STEAL)
-    if not isinstance(state.pending, FlareChooseSteal):
-        raise TurnError("no seizure is pending")
-    player = current_player(state)
-    if victim_id == player.id:
-        raise TurnError("pick another player")
-    held = state.deeds.get(node_id)
-    if held is None or held.owner_id != victim_id:
-        raise TurnError("that deed is not owned by that player")
-    deeds = dict(state.deeds)
-    deeds[node_id] = DeedState(owner_id=player.id, has_station=held.has_station)
     return _with_log(
         replace(state, deeds=deeds, phase=POST_ROLL, pending=None),
         Event(
-            kind="flare_stole_deed",
+            kind=event_kind,
             player_id=player.id,
-            other_id=victim_id,
+            other_id=other_id,
             node_id=node_id,
         ),
     )
@@ -792,6 +772,20 @@ def rent_due(state, node_id, payer_id, board=None):
     if count < 1 or count > len(node.deed.rent):
         raise TurnError(f"rent table does not cover {count} deeds in {node.deed.group}")
     return node.deed.rent[count - 1]
+
+
+def flare_deed_targets(state, card):
+    """Deeds a `choose_flare_deed` card can legally point at. Empty for
+    cards that do not pick a deed and when the pick would fizzle."""
+    player = current_player(state)
+    if card.kind == "lose_syndicate":
+        return [nid for nid, held in state.deeds.items() if held.owner_id == player.id]
+    if card.kind == "win_syndicate":
+        return [nid for nid, held in state.deeds.items() if held.owner_id is None]
+    if card.kind == "win_player":
+        others = {p.id for p in state.players if p.id != player.id and not p.eliminated}
+        return [nid for nid, held in state.deeds.items() if held.owner_id in others]
+    return []
 
 
 def buyback_price(state, node_id, board=None):
@@ -1127,6 +1121,31 @@ def _sale(state, player, board):
         raise TurnError(str(exc)) from exc
 
 
+def _draw_flare(state, board, player, dice):
+    """Doubles: draw the top card, then pause on the reveal or go straight
+    to the card's interactive phase."""
+    if not state.deck:
+        raise TurnError("Solar Flare deck is empty")
+    card_id = state.deck[0]
+    card = get_card(card_id)
+    state = replace(state, deck=state.deck[1:] + (card_id,))
+    state = _with_log(
+        state,
+        Event(kind="solar_flare", player_id=player.id, node_id=player.node_id, dice=dice),
+        Event(kind="flare_drawn", player_id=player.id, detail=card_id),
+    )
+    if _flare_needs_choice(state, card):
+        return _resolve_flare_card(state, card, board)
+    return replace(state, phase=SOLAR_FLARE, pending=FlareReveal(card_id))
+
+
+def _flare_needs_choice(state, card):
+    """Cards with their own prompt skip the confirm entirely."""
+    if card.kind == "multiplier":
+        return True
+    return bool(flare_deed_targets(state, card))
+
+
 def _resolve_flare_card(state, card, board):
     player = current_player(state)
     if card.kind == "advance":
@@ -1146,37 +1165,13 @@ def _resolve_flare_card(state, card, board):
         )
     if card.kind == "meteor":
         return _flare_meteor(state, player, card, board)
-    if card.kind == "lose_syndicate":
-        owned = [nid for nid, d in state.deeds.items() if d.owner_id == player.id]
-        if not owned:
+    if card.kind in ("lose_syndicate", "win_syndicate", "win_player"):
+        if not flare_deed_targets(state, card):
             return _enter_post(state, [Event(kind="flare_no_effect", player_id=player.id)])
         return replace(
             state,
-            phase=CHOOSE_FLARE_LOSE,
-            pending=FlareChooseLose(card.id),
-        )
-    if card.kind == "win_syndicate":
-        open_deeds = [nid for nid, d in state.deeds.items() if d.owner_id is None]
-        if not open_deeds:
-            return _enter_post(state, [Event(kind="flare_no_effect", player_id=player.id)])
-        return replace(
-            state,
-            phase=CHOOSE_FLARE_WIN,
-            pending=FlareChooseWin(card.id),
-        )
-    if card.kind == "win_player":
-        others = [p.id for p in state.players if p.id != player.id and not p.eliminated]
-        stealable = [
-            nid
-            for nid, d in state.deeds.items()
-            if d.owner_id in others
-        ]
-        if not stealable:
-            return _enter_post(state, [Event(kind="flare_no_effect", player_id=player.id)])
-        return replace(
-            state,
-            phase=CHOOSE_FLARE_STEAL,
-            pending=FlareChooseSteal(card.id),
+            phase=CHOOSE_FLARE_DEED,
+            pending=FlareChooseDeed(card.id),
         )
     raise TurnError(f"unknown Solar Flare card kind {card.kind!r}")
 

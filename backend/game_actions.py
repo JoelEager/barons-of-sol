@@ -6,15 +6,13 @@ from turn import (
     buy_deed,
     buy_stations,
     choose_destination,
+    choose_flare_deed,
     complete_flare_multiplier,
     current_player,
     declare_bankruptcy,
     decline_buy,
     decline_takeover,
     end_turn,
-    flare_claim_deed,
-    flare_return_deed,
-    flare_steal_deed,
     place_station,
     play_solar_flare,
     refuel,
@@ -108,19 +106,9 @@ def _complete_mult(state, dice):
     return complete_flare_multiplier(state, tuple(dice))
 
 
-@_register("flare_return_deed")
-def _flare_lose(state, node_id):
-    return flare_return_deed(state, node_id)
-
-
-@_register("flare_claim_deed")
-def _flare_win(state, node_id):
-    return flare_claim_deed(state, node_id)
-
-
-@_register("flare_steal_deed")
-def _flare_steal(state, victim_id, node_id):
-    return flare_steal_deed(state, victim_id, node_id)
+@_register("choose_flare_deed")
+def _choose_flare_deed(state, node_id):
+    return choose_flare_deed(state, node_id)
 
 
 @_register("sell_tokens")

@@ -1,6 +1,12 @@
 import type { DeedRow, PlayerRow } from "../api";
 import { board, consumesFuel, nodesById } from "../board/board";
-import { CURRENCY_NAME, FUEL_DEPOT_NAME_PLURAL, FUEL_UNIT_NAME } from "../config";
+import {
+  BANK_NAME,
+  CURRENCY_NAME,
+  FUEL_DEPOT_NAME_PLURAL,
+  FUEL_UNIT_NAME,
+  FUEL_UNIT_NAME_SINGULAR,
+} from "../config";
 import { NODE_NAMES } from "../board/nodeNames";
 
 export type Affordance = { ok: true } | { ok: false; reason: string };
@@ -172,16 +178,6 @@ export function stealTargets(
   );
 }
 
-export function stealKey(target: StealTarget): string {
-  return `${target.victimId}\t${target.nodeId}`;
-}
-
-export function parseStealKey(key: string): StealTarget | null {
-  const tab = key.indexOf("\t");
-  if (tab < 0) return null;
-  return { victimId: key.slice(0, tab), nodeId: key.slice(tab + 1) };
-}
-
 export function placedStationCount(
   playerId: string,
   deeds: Record<string, DeedRow>,
@@ -189,6 +185,43 @@ export function placedStationCount(
   return Object.values(deeds).filter(
     (held) => held.owner_id === playerId && held.has_station,
   ).length;
+}
+
+export interface FlareCardInfo {
+  kind: string;
+  title: string;
+  flavor: string;
+  target?: string;
+  fuelCost?: number;
+  multiplier?: number;
+  credits?: number;
+}
+
+function pelletCountLabel(count: number | undefined): string {
+  if (count === 1) return `1 ${FUEL_UNIT_NAME_SINGULAR}`;
+  return `${count ?? "?"} ${FUEL_UNIT_NAME}`;
+}
+
+/** One-line rules summary shown on a drawn Solar Flare card. */
+export function flareEffectText(card: FlareCardInfo): string {
+  switch (card.kind) {
+    case "advance":
+      return `Advance to ${card.target ? nodeLabel(card.target) : "?"} · costs ${pelletCountLabel(card.fuelCost)}`;
+    case "multiplier":
+      return `Roll again and move ×${card.multiplier ?? "?"} · costs ${pelletCountLabel(card.fuelCost)}`;
+    case "discover":
+      return `Collect ${card.credits ?? "?"} ${CURRENCY_NAME}`;
+    case "meteor":
+      return `Emergency burn costs ${pelletCountLabel(card.fuelCost)}`;
+    case "lose_syndicate":
+      return `Return one of your deeds to ${BANK_NAME}`;
+    case "win_syndicate":
+      return "Claim an unowned deed for free";
+    case "win_player":
+      return "Take a deed from another player";
+    default:
+      return "";
+  }
 }
 
 export interface RollContext {

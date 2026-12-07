@@ -12,10 +12,8 @@
     fusionPelletPrice,
     nodeLabel,
     ownedDeedIds,
-    parseStealKey,
     pelletsToFillTank,
     placeStationTargets,
-    stealKey,
     stealTargets,
     unownedDeedIds,
     type Affordance,
@@ -24,12 +22,13 @@
   import {
     BANK_NAME,
     CURRENCY_NAME,
-    FLARE_DECK_NAME,
+    FLARE_CARDS,
     FUEL_DEPOT_NAME,
     FUEL_DEPOT_NAME_PLURAL,
     FUEL_UNIT_NAME_SINGULAR,
   } from "../config";
   import DeedCard from "../deeds/DeedCard.svelte";
+  import FlareCard from "./FlareCard.svelte";
 
   interface Props {
     gameState: PublicState;
@@ -62,9 +61,7 @@
   let destination = $state("");
   let placeNode = $state("");
   let sellDeedNode = $state("");
-  let flareLoseNode = $state("");
-  let flareWinNode = $state("");
-  let stealPick = $state("");
+  let deedPickNode = $state("");
 
   const pending = $derived((gameState.pending ?? null) as Pending | null);
   const me = $derived(gameState.players.find((p) => p.id === playerId) ?? null);
@@ -125,6 +122,44 @@
   const currentSeatName = $derived(
     playerDisplayName(activePlayerId, gameState.players),
   );
+  const flareCardId = $derived(
+    typeof pending?.card_id === "string" ? pending.card_id : undefined,
+  );
+
+  interface DeedPick {
+    prompt: string;
+    button: string;
+    options: { value: string; label: string }[];
+  }
+
+  const deedPick = $derived.by((): DeedPick | null => {
+    const card = flareCardId ? FLARE_CARDS[flareCardId] : undefined;
+    if (card?.kind === "lose_syndicate") {
+      return {
+        prompt: `Return one of your deeds to ${BANK_NAME}.`,
+        button: "Return deed",
+        options: myDeeds.map((nodeId) => ({ value: nodeId, label: nodeLabel(nodeId) })),
+      };
+    }
+    if (card?.kind === "win_syndicate") {
+      return {
+        prompt: "Claim an unowned deed for free.",
+        button: "Claim deed",
+        options: claimable.map((nodeId) => ({ value: nodeId, label: nodeLabel(nodeId) })),
+      };
+    }
+    if (card?.kind === "win_player") {
+      return {
+        prompt: "Steal a deed from another player.",
+        button: "Steal deed",
+        options: stealList.map((row) => ({
+          value: row.nodeId,
+          label: `${playerDisplayName(row.victimId, gameState.players)} — ${nodeLabel(row.nodeId)}`,
+        })),
+      };
+    }
+    return null;
+  });
 </script>
 
 {#if gameState.players.find((player) => player.id === activePlayerId)?.is_ai}
@@ -327,8 +362,12 @@
   <p>Ship stranded — remove from play.</p>
   <button type="button" onclick={() => act("resolve_stranded")}>Resolve stranding</button>
 {:else if gameState.phase === "solar_flare"}
-  <button type="button" onclick={() => act("play_solar_flare")}>Draw {FLARE_DECK_NAME}</button>
+  <FlareCard cardId={flareCardId} />
+  <div class="row">
+    <button type="button" onclick={() => act("play_solar_flare")}>Continue</button>
+  </div>
 {:else if gameState.phase === "flare_multiplier"}
+  <FlareCard cardId={flareCardId} />
   <div class="row">
     {#if showDiceInputs}
       <label>Die <input type="number" min="1" max="6" bind:value={dieA} /></label>
@@ -341,58 +380,24 @@
         void act("complete_flare_multiplier", dice ? { dice } : {});
       }}>Roll × move</button>
   </div>
-{:else if gameState.phase === "choose_flare_lose"}
-  <p>Return one of your deeds to {BANK_NAME}.</p>
-  <div class="row">
-    <select bind:value={flareLoseNode}>
-      <option value="">Pick deed</option>
-      {#each myDeeds as nodeId}
-        <option value={nodeId}>{nodeLabel(nodeId)}</option>
-      {/each}
-    </select>
-    <button
-      type="button"
-      disabled={!flareLoseNode}
-      onclick={() => act("flare_return_deed", { node_id: flareLoseNode })}
-    >Return deed</button>
-  </div>
-{:else if gameState.phase === "choose_flare_win"}
-  <p>Claim an unowned deed for free.</p>
-  <div class="row">
-    <select bind:value={flareWinNode}>
-      <option value="">Pick deed</option>
-      {#each claimable as nodeId}
-        <option value={nodeId}>{nodeLabel(nodeId)}</option>
-      {/each}
-    </select>
-    <button
-      type="button"
-      disabled={!flareWinNode}
-      onclick={() => act("flare_claim_deed", { node_id: flareWinNode })}
-    >Claim deed</button>
-  </div>
-{:else if gameState.phase === "choose_flare_steal"}
-  <p>Steal a deed from another player.</p>
-  <div class="row">
-    <select bind:value={stealPick}>
-      <option value="">Pick victim / deed</option>
-      {#each stealList as row}
-        <option value={stealKey(row)}>{row.victimId} — {nodeLabel(row.nodeId)}</option>
-      {/each}
-    </select>
-    <button
-      type="button"
-      disabled={!stealPick}
-      onclick={() => {
-        const target = parseStealKey(stealPick);
-        if (target) {
-          void act("flare_steal_deed", {
-            victim_id: target.victimId,
-            node_id: target.nodeId,
-          });
-        }
-      }}>Steal deed</button>
-  </div>
+{:else if gameState.phase === "choose_flare_deed"}
+  <FlareCard cardId={flareCardId} />
+  {#if deedPick}
+    <p>{deedPick.prompt}</p>
+    <div class="row">
+      <select bind:value={deedPickNode}>
+        <option value="">Pick deed</option>
+        {#each deedPick.options as option}
+          <option value={option.value}>{option.label}</option>
+        {/each}
+      </select>
+      <button
+        type="button"
+        disabled={!deedPickNode}
+        onclick={() => act("choose_flare_deed", { node_id: deedPickNode })}
+      >{deedPick.button}</button>
+    </div>
+  {/if}
 {:else if gameState.phase === "game_over"}
   <p>Game over.</p>
 {:else}

@@ -23,7 +23,7 @@ from turn import (  # noqa: E402
     BuyOffer,
     DebtDue,
     DeedState,
-    SolarFlareDraw,
+    FlareReveal,
     StrandedPending,
     TurnError,
     buy_deed,
@@ -355,7 +355,9 @@ class TestHooks(unittest.TestCase):
         self.assertEqual(ada.credits, 1995)
         self.assertEqual(state.players[1].credits, 1995)
         self.assertEqual(state.phase, SOLAR_FLARE)
-        self.assertIsInstance(state.pending, SolarFlareDraw)
+        self.assertIsInstance(state.pending, FlareReveal)
+        self.assertEqual(state.pending.card_id, "SF_ADV_MERCURY")
+        self.assertIn("flare_drawn", _kinds(state))
         self.assertEqual(state.last_roll, (4, 4))
         with self.assertRaises(TurnError):
             end_turn(state)

@@ -18,12 +18,11 @@ bankruptcy. It never waits for a browser decision.
 import secrets
 
 from board import get_board
+from flare import get_card
 from fuel import for_sale
 from turn import (
     BUY,
-    CHOOSE_FLARE_LOSE,
-    CHOOSE_FLARE_STEAL,
-    CHOOSE_FLARE_WIN,
+    CHOOSE_FLARE_DEED,
     CHOOSE_MOVE,
     DEBT,
     FLARE_MULTIPLIER,
@@ -36,6 +35,7 @@ from turn import (
     GameState,
     TurnError,
     current_player,
+    flare_deed_targets,
 )
 
 STATION_TOKEN_TARGET = 3
@@ -64,22 +64,10 @@ def plan_ai_step(state: GameState) -> tuple[str, dict] | None:
         return ("play_solar_flare", {})
     if state.phase == FLARE_MULTIPLIER:
         return ("complete_flare_multiplier", {})
-    if state.phase == CHOOSE_FLARE_LOSE:
-        return ("flare_return_deed", {"node_id": _choice(_owned_deeds(state, player.id))})
-    if state.phase == CHOOSE_FLARE_WIN:
-        node_id = _choice(
-            [nid for nid, deed in state.deeds.items() if deed.owner_id is None]
-        )
-        return ("flare_claim_deed", {"node_id": node_id})
-    if state.phase == CHOOSE_FLARE_STEAL:
-        node_id, deed = _choice(
-            [
-                (nid, deed)
-                for nid, deed in state.deeds.items()
-                if deed.owner_id not in (None, player.id)
-            ]
-        )
-        return ("flare_steal_deed", {"victim_id": deed.owner_id, "node_id": node_id})
+    if state.phase == CHOOSE_FLARE_DEED:
+        card = get_card(state.pending.card_id)
+        node_id = _choice(flare_deed_targets(state, card))
+        return ("choose_flare_deed", {"node_id": node_id})
     if state.phase == STRANDED:
         return ("resolve_stranded", {})
     if state.phase == DEBT:
