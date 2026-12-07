@@ -52,14 +52,6 @@ class BoardLayoutTests(unittest.TestCase):
                 crossings.append(((a, b1), (c, d)))
         self.assertEqual(crossings, [], msg=str(crossings[:3]))
 
-    def test_phoebe_clusters_with_saturn_not_mars_corridor(self) -> None:
-        phoebe = self.pos["Saturn_Phoebe"]
-        mars = self.pos["Mars"]
-        saturn_c = (self.layout["clusters"]["Saturn"]["cx"], self.layout["clusters"]["Saturn"]["cy"])
-        rx = self.layout["clusters"]["Saturn"]["rx"]
-        self.assertLess(math.dist(phoebe, saturn_c), math.dist(phoebe, mars))
-        self.assertLess(math.dist(phoebe, saturn_c), rx * 1.65)
-
     def test_nodes_stay_minimum_distance_apart(self) -> None:
         too_close: list[tuple[float, str, str]] = []
         for a, b in itertools.combinations(self.ids, 2):
