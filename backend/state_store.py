@@ -2,6 +2,7 @@
 
 import json
 import secrets
+import time
 from dataclasses import dataclass
 
 from action_request import SEAT_ACTIONS, apply_player_action
@@ -10,6 +11,10 @@ from auto_advance import auto_advance
 from game_actions import ActionError
 from state_codec import state_from_document, state_to_document, state_to_public
 from turn import TurnError, new_game
+
+
+# DynamoDB TTL attribute: rows expire this many seconds after their last write.
+ROW_TTL_SECONDS = 90 * 24 * 60 * 60
 
 
 class StoreError(Exception):
@@ -51,6 +56,7 @@ def create_game(
         "version": version,
         "state": json.dumps(state_to_document(state)),
         "tokens": tokens,
+        "expires_at": _expires_at(),
     }
     client.put_item(
         TableName=table_name,
@@ -107,12 +113,16 @@ def save_state(
     precondition still guards the write, but the stored version stays put so
     a client holding the old snapshot is not staled.
     """
-    update = "SET #s = :state"
-    values = {":expected": expected_version, ":state": json.dumps(state_to_document(state))}
+    update = "SET #s = :state, #e = :expires"
+    values = {
+        ":expected": expected_version,
+        ":state": json.dumps(state_to_document(state)),
+        ":expires": _expires_at(),
+    }
     new_version = expected_version
     if bump_version:
         new_version += 1
-        update = "SET #v = :newv, #s = :state"
+        update = "SET #v = :newv, #s = :state, #e = :expires"
         values[":newv"] = new_version
     try:
         client.update_item(
@@ -120,7 +130,7 @@ def save_state(
             Key=_marshal_key(game_id),
             UpdateExpression=update,
             ConditionExpression="#v = :expected",
-            ExpressionAttributeNames={"#v": "version", "#s": "state"},
+            ExpressionAttributeNames={"#v": "version", "#s": "state", "#e": "expires_at"},
             ExpressionAttributeValues=_marshal_values(values),
         )
     except Exception as exc:
@@ -175,12 +185,17 @@ def _marshal_key(game_id):
     return {"pk": {"S": game_id}}
 
 
+def _expires_at():
+    return int(time.time()) + ROW_TTL_SECONDS
+
+
 def _marshal_item(item):
     return {
         "pk": {"S": item["pk"]},
         "version": {"N": str(item["version"])},
         "state": {"S": item["state"]},
         "tokens": {"M": {key: {"S": value} for key, value in item["tokens"].items()}},
+        "expires_at": {"N": str(item["expires_at"])},
     }
 
 
