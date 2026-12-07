@@ -16,6 +16,12 @@
   } from "./layout/gameLayout";
   import { playerDisplayName } from "./players/playerNames";
   import { clearSession, loadSession, saveSession } from "./session";
+  import {
+    describeLastPlayed,
+    loadRecentGames,
+    recordRecentGame,
+    type RecentGame,
+  } from "./recentGames";
   import { activateSeat, clearGameFromUrl, saveHostSeatTokens, syncGameInUrl } from "./players/seatSwitch";
   import { isSpectator, SPECTATOR_ID } from "./players/spectator";
   import { DICE_OVERRIDE_KEY, GAME_TITLE, GITHUB_REPO_URL, LAST_SEAT_KEY } from "./config";
@@ -75,6 +81,7 @@
   let animatingPlayerId = $state("");
   let deedCardNodeId = $state<string | null>(null);
   let deedCardFromMap = $state(false);
+  let recentGames = $state<RecentGame[]>([]);
 
   const initialSoundPreferences =
     typeof localStorage === "undefined" ? { enabled: true, volume: 0.8 } : loadSoundPreferences(localStorage);
@@ -136,6 +143,7 @@
         playerId = saved.playerId;
       }
       diceOverride = localStorage.getItem(DICE_OVERRIDE_KEY) === "1";
+      recentGames = loadRecentGames(localStorage);
     } catch {
       diceOverride = false;
     }
@@ -218,6 +226,20 @@
     ];
   }
 
+  function trackRecentGame(expiresAtSeconds?: number | null) {
+    if (isSpectator(playerId) || !token || !gameId || !expiresAtSeconds) return;
+    recentGames = recordRecentGame(localStorage, {
+      gameId,
+      playerId,
+      token,
+      playerName:
+        myPlayer?.name ??
+        lobbySeats(ALL_SEATS, []).find((seat) => seat.id === playerId)?.name ??
+        playerId,
+      expiresAt: expiresAtSeconds * 1000,
+    });
+  }
+
   async function refresh() {
     const requestedGame = gameId;
     const requestedSeat = playerId;
@@ -237,6 +259,7 @@
         token = "";
         syncGameInUrl(gameId);
       }
+      trackRecentGame(next.expiresAt);
       error = "";
       refreshFailed = false;
     } catch (err) {
@@ -273,6 +296,7 @@
     error = "";
     copyHint = "";
     refreshFailed = false;
+    recentGames = loadRecentGames(localStorage);
     clearGameFromUrl();
   }
 
@@ -310,6 +334,7 @@
       refreshFailed = false;
       playSoundEffect("game-start");
       persistSession();
+      trackRecentGame(created.expiresAt);
       syncGameInUrl(gameId);
       maybeRequestNotificationPermission();
       bumpMapFit();
@@ -331,6 +356,26 @@
       bumpMapFit();
     } catch (err) {
       error = err instanceof Error ? err.message : "watch failed";
+    } finally {
+      busy = false;
+    }
+  }
+
+  async function resumeRecent(recent: RecentGame) {
+    busy = true;
+    error = "";
+    try {
+      gameId = recent.gameId;
+      playerId = recent.playerId;
+      token = recent.token;
+      await refresh();
+      if (!snapshot) return;
+      persistSession();
+      syncGameInUrl(gameId);
+      maybeRequestNotificationPermission();
+      bumpMapFit();
+    } catch (err) {
+      error = err instanceof Error ? err.message : "resume failed";
     } finally {
       busy = false;
     }
@@ -369,6 +414,7 @@
     error = "";
     try {
       snapshot = await sendAction(gameId, token, snapshot.version, action, args);
+      trackRecentGame(snapshot.expiresAt);
     } catch (err) {
       error = err instanceof Error ? err.message : "action failed";
       await refresh();
@@ -589,6 +635,26 @@
           {isSpectator(playerId) ? "Watch" : "Join / resume"}
         </button>
       </div>
+      {#if recentGames.length}
+        <h3 class="recent-heading">Recent games</h3>
+        <ul class="recent-games">
+          {#each recentGames as recent (recent.gameId)}
+            <li>
+              <button
+                type="button"
+                class="recent-game"
+                disabled={busy}
+                onclick={() => void resumeRecent(recent)}
+              >
+                <span class="recent-seat">{recent.playerName || recent.playerId}</span>
+                <span class="recent-meta">
+                  {recent.gameId} · {describeLastPlayed(recent.lastPlayedAt)}
+                </span>
+              </button>
+            </li>
+          {/each}
+        </ul>
+      {/if}
     </section>
 
     <section class="panel lobby">
@@ -1000,6 +1066,37 @@
   }
   .lobby + .lobby {
     margin-top: 0.75rem;
+  }
+  .recent-heading {
+    margin: 0.9rem 0 0;
+    font-size: 0.95rem;
+  }
+  .recent-games {
+    list-style: none;
+    margin: 0.4rem 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+  .recent-game {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.75rem;
+    text-align: left;
+    cursor: pointer;
+  }
+  .recent-seat {
+    font-weight: 600;
+  }
+  .recent-meta {
+    color: var(--bos-text-muted);
+    font-size: 0.78rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .lobby-error {
     margin-top: 0.5rem;

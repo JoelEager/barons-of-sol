@@ -6,6 +6,8 @@ export interface Seat {
 export interface GameSnapshot {
   gameId: string;
   version: number;
+  /** Server-set row TTL, epoch seconds; absent on rows predating TTL. */
+  expiresAt?: number | null;
   state: PublicState;
   seats?: Seat[];
 }
@@ -74,7 +76,7 @@ export async function createGame(
   return parseJson(res);
 }
 
-export async function joinGame(gameId: string, playerId: string): Promise<{ token: string; version: number }> {
+export async function joinGame(gameId: string, playerId: string): Promise<{ token: string; version: number; expiresAt?: number | null }> {
   const res = await fetch(`/api/games/${encodeURIComponent(gameId)}/join`, {
     method: "POST",
     headers: { "content-type": "application/json" },

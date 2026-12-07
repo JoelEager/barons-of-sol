@@ -2,6 +2,7 @@
 
 import json
 import secrets
+import time
 
 from action_request import SEAT_ACTIONS, apply_player_action
 from ai_player import plan_ai_step
@@ -9,6 +10,7 @@ from auto_advance import auto_advance
 from game_actions import ActionError
 from state_codec import state_from_document, state_to_document, state_to_public
 from state_store import (
+    ROW_TTL_SECONDS,
     ConflictError,
     ForbiddenError,
     GameRecord,
@@ -70,16 +72,20 @@ def create_game(
         )
     state = auto_advance(state)
     version = 1
+    expires_at = int(time.time()) + ROW_TTL_SECONDS
     item = {
         "pk": game_id,
         "version": version,
         "state": json.dumps(state_to_document(state)),
         "tokens": tokens,
+        "expires_at": expires_at,
     }
     if game_id in _MEMORY:
         raise StoreError("game id collision")
     _MEMORY[game_id] = item
-    record = GameRecord(game_id=game_id, version=version, state=state, tokens=tokens)
+    record = GameRecord(
+        game_id=game_id, version=version, state=state, tokens=tokens, expires_at=expires_at
+    )
     seats = [{"playerId": pid, "token": token} for token, pid in tokens.items()]
     seats.sort(key=lambda row: player_ids.index(row["playerId"]))
     return record, seats
@@ -95,6 +101,7 @@ def load_game(_table_name, _client, game_id: str) -> GameRecord:
         version=int(item["version"]),
         state=state,
         tokens=dict(item["tokens"]),
+        expires_at=item.get("expires_at"),
     )
 
 
@@ -103,8 +110,8 @@ def resume_ai(_table_name, _client, game_id: str) -> GameRecord:
     if plan_ai_step(record.state) is None:
         return record
     new_state = auto_advance(record.state)
-    version = save_state(_table_name, _client, game_id, record.version, new_state)
-    return GameRecord(game_id, version, new_state, record.tokens)
+    version, expires_at = save_state(_table_name, _client, game_id, record.version, new_state)
+    return GameRecord(game_id, version, new_state, record.tokens, expires_at)
 
 
 def join_game(table_name, client, game_id: str, player_id: str) -> dict:
@@ -115,14 +122,20 @@ def join_game(table_name, client, game_id: str, player_id: str) -> dict:
         raise ForbiddenError("AI players cannot be joined")
     for token, pid in record.tokens.items():
         if pid == player_id:
-            return {"playerId": player_id, "token": token, "version": record.version}
+            return {
+                "playerId": player_id,
+                "token": token,
+                "version": record.version,
+                "expiresAt": record.expires_at,
+            }
     raise NotFoundError("player not in this game")
 
 
 def save_state(
     _table_name, _client, game_id: str, expected_version: int, state, *, bump_version=True
-) -> int:
+) -> tuple[int, int]:
     new_version = expected_version + 1 if bump_version else expected_version
+    expires_at = int(time.time()) + ROW_TTL_SECONDS
     current = _MEMORY.get(game_id)
     if current is None:
         raise NotFoundError("game not found")
@@ -131,8 +144,9 @@ def save_state(
     merged = dict(current)
     merged["version"] = new_version
     merged["state"] = json.dumps(state_to_document(state))
+    merged["expires_at"] = expires_at
     _MEMORY[game_id] = merged
-    return new_version
+    return new_version, expires_at
 
 
 def perform_action(table_name, client, game_id, token, expected_version, action, args):
@@ -148,7 +162,7 @@ def perform_action(table_name, client, game_id, token, expected_version, action,
         new_state = apply_player_action(record.state, player_id, action, args)
     except (TurnError, ActionError, ValueError) as exc:
         raise StoreError(str(exc)) from exc
-    version = save_state(
+    version, expires_at = save_state(
         table_name,
         client,
         game_id,
@@ -156,4 +170,4 @@ def perform_action(table_name, client, game_id, token, expected_version, action,
         new_state,
         bump_version=action not in SEAT_ACTIONS,
     )
-    return version, state_to_public(new_state)
+    return version, state_to_public(new_state), expires_at

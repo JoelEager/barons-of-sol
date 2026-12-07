@@ -39,6 +39,7 @@ class GameRecord:
     version: int
     state: object
     tokens: dict
+    expires_at: int | None = None
 
 
 def create_game(
@@ -51,19 +52,22 @@ def create_game(
     }
     state = auto_advance(new_game(tuple(player_ids), names=names, ai_players=ai_players))
     version = 1
+    expires_at = _expires_at()
     item = {
         "pk": game_id,
         "version": version,
         "state": json.dumps(state_to_document(state)),
         "tokens": tokens,
-        "expires_at": _expires_at(),
+        "expires_at": expires_at,
     }
     client.put_item(
         TableName=table_name,
         Item=_marshal_item(item),
         ConditionExpression="attribute_not_exists(pk)",
     )
-    record = GameRecord(game_id=game_id, version=version, state=state, tokens=tokens)
+    record = GameRecord(
+        game_id=game_id, version=version, state=state, tokens=tokens, expires_at=expires_at
+    )
     seats = [{"playerId": pid, "token": token} for token, pid in tokens.items()]
     seats.sort(key=lambda row: player_ids.index(row["playerId"]))
     return record, seats
@@ -79,6 +83,7 @@ def load_game(table_name, client, game_id: str) -> GameRecord:
         version=int(item["version"]),
         state=state,
         tokens=dict(item["tokens"]),
+        expires_at=item.get("expires_at"),
     )
 
 
@@ -88,8 +93,8 @@ def resume_ai(table_name, client, game_id: str) -> GameRecord:
     if plan_ai_step(record.state) is None:
         return record
     new_state = auto_advance(record.state)
-    version = save_state(table_name, client, game_id, record.version, new_state)
-    return GameRecord(game_id, version, new_state, record.tokens)
+    version, expires_at = save_state(table_name, client, game_id, record.version, new_state)
+    return GameRecord(game_id, version, new_state, record.tokens, expires_at)
 
 
 def join_game(table_name, client, game_id: str, player_id: str) -> dict:
@@ -100,24 +105,30 @@ def join_game(table_name, client, game_id: str, player_id: str) -> dict:
         raise ForbiddenError("AI players cannot be joined")
     for token, pid in record.tokens.items():
         if pid == player_id:
-            return {"playerId": player_id, "token": token, "version": record.version}
+            return {
+                "playerId": player_id,
+                "token": token,
+                "version": record.version,
+                "expiresAt": record.expires_at,
+            }
     raise NotFoundError("player not in this game")
 
 
 def save_state(
     table_name, client, game_id: str, expected_version: int, state, *, bump_version=True
-) -> int:
+) -> tuple[int, int]:
     """Write `state` if `version` still equals `expected_version`.
 
     `bump_version=False` is for seat-level changes (see SEAT_ACTIONS): the
     precondition still guards the write, but the stored version stays put so
     a client holding the old snapshot is not staled.
     """
+    expires_at = _expires_at()
     update = "SET #s = :state, #e = :expires"
     values = {
         ":expected": expected_version,
         ":state": json.dumps(state_to_document(state)),
-        ":expires": _expires_at(),
+        ":expires": expires_at,
     }
     new_version = expected_version
     if bump_version:
@@ -138,7 +149,7 @@ def save_state(
         if code == "ConditionalCheckFailedException":
             raise ConflictError("version mismatch") from exc
         raise
-    return new_version
+    return new_version, expires_at
 
 
 def perform_action(table_name, client, game_id: str, token: str, expected_version: int, action: str, args):
@@ -154,7 +165,7 @@ def perform_action(table_name, client, game_id: str, token: str, expected_versio
         new_state = apply_player_action(record.state, player_id, action, args)
     except (TurnError, ActionError, ValueError) as exc:
         raise StoreError(str(exc)) from exc
-    version = save_state(
+    version, expires_at = save_state(
         table_name,
         client,
         game_id,
@@ -162,13 +173,14 @@ def perform_action(table_name, client, game_id: str, token: str, expected_versio
         new_state,
         bump_version=action not in SEAT_ACTIONS,
     )
-    return version, state_to_public(new_state)
+    return version, state_to_public(new_state), expires_at
 
 
 def public_view(record: GameRecord) -> dict:
     return {
         "gameId": record.game_id,
         "version": record.version,
+        "expiresAt": record.expires_at,
         "state": state_to_public(record.state),
     }
 
@@ -206,6 +218,7 @@ def _unmarshal_item(item):
         "version": int(item["version"]["N"]),
         "state": item["state"]["S"],
         "tokens": tokens,
+        "expires_at": int(item["expires_at"]["N"]) if "expires_at" in item else None,
     }
 
 

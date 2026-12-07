@@ -91,10 +91,15 @@ def handle_games(method, path, event, cfg, client, *, store=None, create_extras=
         token = headers.get(_PLAYER_HEADER)
         if not token:
             raise ForbiddenError("no player identity on request")
-        new_version, state = store.perform_action(
+        new_version, state, expires_at = store.perform_action(
             cfg["table_name"], client, game_id, token, version, action, args
         )
-        return 200, {"gameId": game_id, "version": new_version, "state": state}
+        return 200, {
+            "gameId": game_id,
+            "version": new_version,
+            "expiresAt": expires_at,
+            "state": state,
+        }
 
     return None
 

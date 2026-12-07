@@ -43,6 +43,7 @@ export const GROUP_COLORS: Record<GroupId, string> = {
 export const SPECTATOR_ID = "spectator";
 
 export const LAST_SEAT_KEY = "barons-of-sol-last-seat";
+export const RECENT_GAMES_KEY = "barons-of-sol-recent-games";
 export const DICE_OVERRIDE_KEY = "barons-dev-dice";
 export const EVENT_LOG_OPEN_KEY = "barons-event-log-open";
 
