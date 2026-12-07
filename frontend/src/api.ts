@@ -31,7 +31,8 @@ export interface PublicState {
   deeds: Record<string, DeedRow>;
   pending?: Pending;
   last_roll?: number[] | null;
-  deck?: string[];
+  /** Remaining Solar Flare draw pile; order is server-only. */
+  deck_count?: number;
   log?: GameEvent[];
   station_supply?: number;
 }

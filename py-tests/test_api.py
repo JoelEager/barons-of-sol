@@ -79,6 +79,8 @@ class TestApi(unittest.TestCase):
         token = game["seats"][0]["token"]
         self.assertEqual(game["version"], 1)
         self.assertEqual(game["state"]["phase"], "pre_roll")
+        self.assertNotIn("deck", game["state"])
+        self.assertEqual(game["state"]["deck_count"], 36)
 
         joined = self._call(
             "POST",

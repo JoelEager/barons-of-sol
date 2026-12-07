@@ -10,6 +10,7 @@ from action_request import SEAT_ACTIONS, apply_player_action
 from ai_player import plan_ai_step
 from auto_advance import auto_advance
 from game_actions import ActionError
+from flare import shuffled_deck_order
 from state_codec import state_from_document, state_to_document, state_to_public
 from turn import TurnError, new_game
 
@@ -51,7 +52,14 @@ def create_game(
     tokens = {
         secrets.token_urlsafe(18): pid for pid in player_ids if pid not in ai_players
     }
-    state = auto_advance(new_game(tuple(player_ids), names=names, ai_players=ai_players))
+    state = auto_advance(
+        new_game(
+            tuple(player_ids),
+            names=names,
+            flare_deck=shuffled_deck_order(),
+            ai_players=ai_players,
+        )
+    )
     version = 1
     expires_at = _expires_at()
     item = {
