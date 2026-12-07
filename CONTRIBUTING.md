@@ -26,12 +26,7 @@ npm run dev
 The two install commands are needed on first setup to install the root dev
 tools and frontend dependencies respectively. One command then starts the
 in-memory API (`TABLE_NAME=:memory:`) and the Vite dev server (API proxied on
-port 5173). Open
-[the game](http://127.0.0.1:5173/) in multiple tabs; host a
-table, share one join link (opens the lobby on **Spectate** by default; pick a 
-seat to play), with phase-aware controls. The event log shows rolls, rent, Solar 
-Flare draws, and eliminations. Enable **Dev dice override** in the lobby only when 
-running locally—production builds never expose it.
+port 5173).
 
 `dev:api` copies `dev/config.example.json` to `dev/config.json` when needed. Stop
 both processes with Ctrl+C (`concurrently` shuts down the API and Vite together).
@@ -41,8 +36,7 @@ in-memory store (no AWS).
 To test a production build instead, run `npm run build` in `frontend/`. The
 entry point is `frontend/dist/index.html`. Serve `frontend/dist` with a static
 server, for example `npx vite preview` from `frontend/` and then
-http://127.0.0.1:4173/. `index.html` is also the CloudFront
-`DefaultRootObject`.
+http://127.0.0.1:4173/. `index.html` is also the CloudFront `DefaultRootObject`.
 
 As an alternative, run the two sides in two terminals:
 
