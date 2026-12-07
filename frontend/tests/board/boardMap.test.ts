@@ -252,12 +252,12 @@ describe("gas giant labels", () => {
     (rendered as unknown as { resetView: () => void }).resetView();
     flushSync();
 
-    const labels = Array.from(document.querySelectorAll(".giants .body-name"));
+    const labels = Array.from(document.querySelectorAll(".giants .label"));
     expect(labels).toHaveLength(4);
     expect(labels.every((label) => !label.hasAttribute("font-size"))).toBe(true);
     expect(labels.every((label) => !label.hasAttribute("stroke-width"))).toBe(true);
     expect(document.querySelector('.sol circle[fill="url(#sungrad)"]')).not.toBeNull();
-    expect(document.querySelector(".sol .body-name")?.textContent).toBe("Sol");
+    expect(document.querySelector(".sol .label")?.textContent).toBe("Sol");
 
     (rendered as unknown as { zoomOut: () => void }).zoomOut();
     flushSync();

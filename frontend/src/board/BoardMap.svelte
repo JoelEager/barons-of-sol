@@ -520,7 +520,7 @@
         fill={orreryLayoutMeta ? "url(#sungrad)" : "#ffd43b"}
       />
       <text
-        class="body-name"
+        class="label body-label"
         class:visible={showGiantNames}
         x={SOL_MARKER.cx}
         y={SOL_MARKER.cy}
@@ -569,7 +569,7 @@
           />
         {/if}
         <text
-          class="body-name"
+          class="label body-label"
           class:visible={showGiantNames}
           x={giant.cx}
           y={giant.cy}
@@ -799,21 +799,6 @@
     stroke-linejoin: round;
     paint-order: stroke fill;
   }
-  .body-name {
-    font-family: var(--bos-font-display);
-    font-size: 20px;
-    fill: #f8f9fa;
-    stroke: #06101c;
-    stroke-width: 3px;
-    paint-order: stroke fill;
-    letter-spacing: 0.08em;
-    user-select: none;
-    opacity: 0;
-    transition: opacity 0.15s ease;
-  }
-  .body-name.visible {
-    opacity: 1;
-  }
   .label {
     font-size: 7.5px;
     fill: #f4f7ff;
@@ -827,6 +812,12 @@
   .label.visible {
     opacity: 1;
     filter: drop-shadow(0 0 2px rgba(60, 242, 255, 0.55));
+  }
+  .label.body-label {
+    stroke: #3a4763;
+  }
+  .label.body-label.visible {
+    filter: none;
   }
   .hint {
     position: absolute;
