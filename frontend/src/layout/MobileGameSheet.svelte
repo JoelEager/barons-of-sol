@@ -8,6 +8,7 @@
   import type { GameEvent } from "../eventLog/eventLogModel";
   import { shouldScrollToNewEvents } from "../eventLog/eventLogScroll";
   import { playerDisplayName } from "../players/playerNames";
+  import type { HowToSectionId } from "../howto/howToSections";
 
   type Tab = "action" | "log" | "players";
 
@@ -27,6 +28,7 @@
     deeds: Record<string, DeedRow>;
     onSheetHeight?: (px: number) => void;
     onOpenDeed?: (nodeId: string) => void;
+    onOpenHowTo?: (sectionId?: HowToSectionId) => void;
   }
 
   let {
@@ -45,6 +47,7 @@
     deeds,
     onSheetHeight,
     onOpenDeed,
+    onOpenHowTo,
   }: Props = $props();
 
   let tab = $state<Tab>("action");
@@ -150,6 +153,7 @@
           {pickDice}
           {act}
           {onOpenDeed}
+          {onOpenHowTo}
         />
       {:else}
         <p>Game over.</p>

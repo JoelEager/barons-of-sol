@@ -7,9 +7,12 @@ import {
   FUEL_UNIT_NAME,
   FUEL_UNIT_NAME_SINGULAR,
 } from "../config";
+import type { HowToSectionId } from "../howto/howToSections";
 import { NODE_NAMES } from "../board/nodeNames";
 
-export type Affordance = { ok: true } | { ok: false; reason: string };
+export type Affordance =
+  | { ok: true }
+  | { ok: false; reason: string; rule?: HowToSectionId };
 
 export function nodeLabel(nodeId: string): string {
   return NODE_NAMES[nodeId] ?? nodeId;
@@ -24,7 +27,11 @@ export function canBuyStationTokens(
   stationSupply: number,
 ): Affordance {
   if (!isOnTraderStation(player)) {
-    return { ok: false, reason: `Buy ${FUEL_DEPOT_NAME_PLURAL} only on a Trader Station` };
+    return {
+      ok: false,
+      reason: `Buy ${FUEL_DEPOT_NAME_PLURAL} only on a Trader Station`,
+      rule: "turn",
+    };
   }
   if (stationSupply < 1) {
     return { ok: false, reason: `No ${FUEL_DEPOT_NAME_PLURAL} left in supply` };
@@ -111,7 +118,11 @@ export function canSellTokens(phase: string, player: PlayerRow): Affordance {
   if (phase === "debt") return { ok: true };
   if (phase === "pre_roll" || phase === "post_roll") {
     if (!isOnTraderStation(player)) {
-      return { ok: false, reason: `Sell ${FUEL_DEPOT_NAME_PLURAL} only on a Trader Station` };
+      return {
+        ok: false,
+        reason: `Sell ${FUEL_DEPOT_NAME_PLURAL} only on a Trader Station`,
+        rule: "turn",
+      };
     }
     return { ok: true };
   }
@@ -123,7 +134,11 @@ export function canSellDeed(phase: string, player: PlayerRow): Affordance {
     return { ok: false, reason: "Deeds cannot be sold in this phase" };
   }
   if (phase === "debt" && player.unplaced_stations > 0) {
-    return { ok: false, reason: `Sell unplaced ${FUEL_DEPOT_NAME_PLURAL} before deeds` };
+    return {
+      ok: false,
+      reason: `Sell unplaced ${FUEL_DEPOT_NAME_PLURAL} before deeds`,
+      rule: "losing",
+    };
   }
   return { ok: true };
 }
@@ -246,7 +261,7 @@ export function canRoll(
     player.fuel < board.rules.minFuelToDepart &&
     canRefuel(player, deeds).ok
   ) {
-    return { ok: false, reason: "Refuel before rolling" };
+    return { ok: false, reason: "Refuel before rolling", rule: "turn" };
   }
   return { ok: true };
 }

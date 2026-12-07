@@ -5,6 +5,11 @@
   import EventLogDrawer from "./eventLog/EventLogDrawer.svelte";
   import GameMenuPill from "./layout/GameMenuPill.svelte";
   import MobileGameSheet from "./layout/MobileGameSheet.svelte";
+  import HowToPlayIntroCard from "./howto/HowToPlayIntroCard.svelte";
+  import HowToPlaySheet from "./howto/HowToPlaySheet.svelte";
+  import type { HowToSectionId } from "./howto/howToSections";
+  import { shouldShowHowToIntroCard } from "./howto/howToIntroGate";
+  import { hasSeenHowToPlay, markHowToPlaySeen } from "./howto/howToPlayStorage";
   import PlayerCards from "./players/PlayerCards.svelte";
   import DeedCardLayer from "./deeds/DeedCardLayer.svelte";
   import { shieldMapGestures } from "./layout/panelGesture";
@@ -90,6 +95,11 @@
   let deedCardNodeId = $state<string | null>(null);
   let deedCardFromMap = $state(false);
   let recentGames = $state<RecentGame[]>([]);
+  let howToOpen = $state(false);
+  let howToScrollTo = $state<HowToSectionId | undefined>(undefined);
+  let seenHowToPlay = $state(
+    typeof localStorage !== "undefined" ? hasSeenHowToPlay(localStorage) : true,
+  );
 
   const initialSoundPreferences =
     typeof localStorage === "undefined" ? { enabled: true, volume: 0.8 } : loadSoundPreferences(localStorage);
@@ -440,6 +450,40 @@
       snapshot?.state.phase !== "game_over",
   );
 
+  const showHowToIntroCard = $derived.by(() =>
+    shouldShowHowToIntroCard({
+      seenHowToPlay,
+      inGame: Boolean(snapshot),
+      phase: snapshot?.state.phase ?? "",
+      myTurn,
+    }),
+  );
+
+  function openHowToPlay(section?: HowToSectionId) {
+    howToScrollTo = section;
+    howToOpen = true;
+    markHowToSeen();
+  }
+
+  function closeHowToPlay() {
+    howToOpen = false;
+    howToScrollTo = undefined;
+  }
+
+  function markHowToSeen() {
+    if (seenHowToPlay) return;
+    try {
+      markHowToPlaySeen(localStorage);
+    } catch {
+      // ignore blocked storage
+    }
+    seenHowToPlay = true;
+  }
+
+  function dismissHowToIntro() {
+    markHowToSeen();
+  }
+
   const canPickOnBoard = $derived(
     Boolean(token && myTurn && snapshot?.state.phase === "choose_move" && landingChoices.length > 0),
   );
@@ -593,7 +637,9 @@
     <header class="hero">
       <div class="hero-title-row">
         <h1 class="bos-display">{GAME_TITLE}</h1>
-        <a
+        <div class="hero-actions">
+          <button type="button" class="help-pill" onclick={() => openHowToPlay()}>?</button>
+          <a
           class="github-badge"
           href={GITHUB_REPO_URL}
           target="_blank"
@@ -607,6 +653,7 @@
           </svg>
           <span>GitHub</span>
         </a>
+        </div>
       </div>
       <p class="tagline">
         Become a space-age land baron in this turn-based, multiplayer real estate game.
@@ -788,7 +835,14 @@
             onSoundVolume={(volume) => {
               soundVolume = volume;
             }}
+            onOpenHowTo={() => openHowToPlay()}
           />
+          {#if showHowToIntroCard}
+            <HowToPlayIntroCard
+              onOpenRules={() => openHowToPlay()}
+              onDismiss={dismissHowToIntro}
+            />
+          {/if}
         </div>
 
         {#if !isMobile}
@@ -820,6 +874,7 @@
                 {pickDice}
                 {act}
                 onOpenDeed={(nodeId) => openDeedCard(nodeId, false)}
+                onOpenHowTo={openHowToPlay}
               />
               {#if error}<p class="error">{error}</p>{/if}
             </div>
@@ -866,6 +921,7 @@
             }
           }}
           onOpenDeed={(nodeId) => openDeedCard(nodeId, false)}
+          onOpenHowTo={openHowToPlay}
         />
         {#if error}
           <p class="mobile-error" use:shieldMapGestures>{error}</p>
@@ -873,6 +929,8 @@
       {/if}
     </div>
   {/if}
+
+  <HowToPlaySheet open={howToOpen} scrollTo={howToScrollTo} onClose={closeHowToPlay} />
 </main>
 
 <style>
@@ -893,6 +951,27 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
+  }
+  .hero-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex-shrink: 0;
+  }
+  .help-pill {
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 999px;
+    border: 1px solid var(--bos-border);
+    background: var(--bos-bg-panel);
+    color: var(--bos-neon-cyan);
+    font-weight: 700;
+    font-size: 0.95rem;
+    cursor: pointer;
+  }
+  .help-pill:focus-visible {
+    outline: 2px solid var(--bos-focus);
+    outline-offset: 2px;
   }
   .hero h1 {
     margin: 0;
@@ -966,6 +1045,11 @@
   .top-left {
     top: 0.65rem;
     left: 0.65rem;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.35rem;
+    max-width: min(92vw, 20rem);
   }
   .top-right {
     top: 0.65rem;

@@ -1,0 +1,67 @@
+import { board } from "../board/board";
+import {
+  BANK_NAME,
+  FLARE_DECK_NAME,
+  FUEL_DEPOT_NAME,
+  FUEL_DEPOT_NAME_PLURAL,
+  FUEL_UNIT_NAME,
+} from "../config";
+
+export type HowToSectionId =
+  | "intro"
+  | "turn"
+  | "solar-flare"
+  | "losing"
+  | "advanced";
+
+export interface HowToSection {
+  id: HowToSectionId;
+  /** `null` for the intro block (no heading). */
+  title: string | null;
+  intro?: string;
+  bullets?: string[];
+  body?: string;
+}
+
+export function buildHowToSections(): HowToSection[] {
+  const minFuel = board.rules.minFuelToDepart;
+  const lowFuel = board.rules.lowFuelThreshold;
+  const pelletLabel = minFuel === 1 ? "pellet" : "pellets";
+
+  return [
+    {
+      id: "intro",
+      title: null,
+      intro:
+        "Buy deeds, collect rent, and outlast everyone. The last player still in the game wins.",
+    },
+    {
+      id: "turn",
+      title: "Your turn",
+      bullets: [
+        "Roll two dice to move. When a roll gives you a choice of where to land, you pick.",
+        `Leaving a planet or moon costs as many ${FUEL_UNIT_NAME} as your dice roll. If you don't have enough, you stay where you are, and if someone else owns that planet or moon, you pay their rent again.`,
+        `When you land on an unowned deed, you can buy it. Rent and your Earth bonus are handled for you.`,
+        `Before you roll and after you land, you can refuel where pellets are sold, buy or place ${FUEL_DEPOT_NAME_PLURAL}, or sell deeds back to ${BANK_NAME}.`,
+      ],
+    },
+    {
+      id: "solar-flare",
+      title: "Solar Flares",
+      body: `Rolling doubles draws a ${FLARE_DECK_NAME} card instead of moving. Cards can move you, pay you, cost you fuel, or give or take a deed, so keep some fuel in reserve.`,
+    },
+    {
+      id: "losing",
+      title: "How you lose",
+      bullets: [
+        `Out of money: if you can't pay rent, you have to sell ${FUEL_DEPOT_NAME_PLURAL} and then deeds back to ${BANK_NAME}. If that still doesn't cover the debt, you're bankrupt, and what's left goes to the player you owed.`,
+        `Out of fuel: you need at least ${minFuel} ${pelletLabel} to leave a planet or moon. If you're below that and can't buy fuel where you are, you're stranded and out. A ${FLARE_DECK_NAME} card that costs more fuel than you have strands you too.`,
+      ],
+    },
+    {
+      id: "advanced",
+      title: "Advanced: low-fuel takeover",
+      body: `If you land on another player's planet or moon that has no ${FUEL_DEPOT_NAME} while you have ${lowFuel} or fewer pellets, you can buy that deed instead of paying rent. Since the owner hasn't built a Fuel Depot there, this lets you take over the deed, place your own Fuel Depot, and fill your tank.`,
+    },
+  ];
+}

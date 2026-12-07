@@ -25,9 +25,11 @@ function clickButton(label: string) {
 }
 
 function openGameMenu() {
-  const pill = document.querySelector(".pill");
-  expect(pill).toBeTruthy();
-  pill!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  const toggle =
+    document.querySelector<HTMLButtonElement>("button.pill-menu") ??
+    document.querySelector<HTMLButtonElement>("button.pill-main");
+  expect(toggle).toBeTruthy();
+  toggle!.click();
   flushSync();
 }
 
