@@ -77,7 +77,7 @@
     {
       "id": "SF_ADV_STN_1",
       "kind": "advance",
-      "title": "Trader lane I",
+      "title": "Solar Trade Route",
       "flavor": "A syndicate beacon draws you in.",
       "target": "Station_1",
       "fuelCost": 1
@@ -85,7 +85,7 @@
     {
       "id": "SF_ADV_STN_2",
       "kind": "advance",
-      "title": "Trader lane II",
+      "title": "Jupiter Trade Route",
       "flavor": "The syndicate's network expands.",
       "target": "Station_2",
       "fuelCost": 1
@@ -93,15 +93,15 @@
     {
       "id": "SF_ADV_STN_3",
       "kind": "advance",
-      "title": "Trader lane IV",
-      "flavor": "Expanding trade routes.",
+      "title": "Uranus Trade Route",
+      "flavor": "Your influence spreads to the ice giants.",
       "target": "Station_4",
       "fuelCost": 1
     },
     {
       "id": "SF_ADV_STN_4",
       "kind": "advance",
-      "title": "Trader lane VII",
+      "title": "Saturn Trade Route",
       "flavor": "Reaching new markets.",
       "target": "Station_7",
       "fuelCost": 1
@@ -109,7 +109,7 @@
     {
       "id": "SF_ADV_STN_5",
       "kind": "advance",
-      "title": "Trader lane VIII",
+      "title": "Deep Space Trade Route",
       "flavor": "Trading at the edge.",
       "target": "Station_8",
       "fuelCost": 1
