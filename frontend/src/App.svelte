@@ -871,7 +871,7 @@
 <style>
   main {
     font-family: var(--bos-font-body);
-    max-width: 120rem;
+    max-width: 90rem;
     margin: 0 auto;
     padding: 0.75rem 1rem 2rem;
     color: var(--bos-text);
