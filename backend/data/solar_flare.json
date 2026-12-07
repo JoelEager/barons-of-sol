@@ -14,7 +14,7 @@
       "id": "SF_ADV_VENUS",
       "kind": "advance",
       "title": "Morning star",
-      "flavor": "Cut across the inner lane.",
+      "flavor": "A brilliant beacon in the dawn sky.",
       "target": "Venus",
       "fuelCost": 2
     },
@@ -86,7 +86,7 @@
       "id": "SF_ADV_STN_2",
       "kind": "advance",
       "title": "Trader lane II",
-      "flavor": "A syndicate beacon draws you in.",
+      "flavor": "The syndicate's network expands.",
       "target": "Station_2",
       "fuelCost": 1
     },
@@ -94,7 +94,7 @@
       "id": "SF_ADV_STN_3",
       "kind": "advance",
       "title": "Trader lane IV",
-      "flavor": "A syndicate beacon draws you in.",
+      "flavor": "Expanding trade routes.",
       "target": "Station_4",
       "fuelCost": 1
     },
@@ -102,7 +102,7 @@
       "id": "SF_ADV_STN_4",
       "kind": "advance",
       "title": "Trader lane VII",
-      "flavor": "A syndicate beacon draws you in.",
+      "flavor": "Reaching new markets.",
       "target": "Station_7",
       "fuelCost": 1
     },
@@ -110,7 +110,7 @@
       "id": "SF_ADV_STN_5",
       "kind": "advance",
       "title": "Trader lane VIII",
-      "flavor": "A syndicate beacon draws you in.",
+      "flavor": "Trading at the edge.",
       "target": "Station_8",
       "fuelCost": 1
     },
@@ -126,7 +126,7 @@
       "id": "SF_ADV_Lab_Venus",
       "kind": "advance",
       "title": "Venus lab",
-      "flavor": "Grants reroute you to a research berth.",
+      "flavor": "Thermal research opportunities abound.",
       "target": "Lab_Venus",
       "fuelCost": 1
     },
@@ -134,7 +134,7 @@
       "id": "SF_ADV_Lab_Jupiter",
       "kind": "advance",
       "title": "Jupiter lab",
-      "flavor": "Grants reroute you to a research berth.",
+      "flavor": "A giant discovery awaits.",
       "target": "Lab_Jupiter",
       "fuelCost": 1
     },
@@ -142,7 +142,7 @@
       "id": "SF_ADV_Lab_Saturn",
       "kind": "advance",
       "title": "Saturn lab",
-      "flavor": "Grants reroute you to a research berth.",
+      "flavor": "A ringed world offers new insights.",
       "target": "Lab_Saturn",
       "fuelCost": 1
     },
@@ -150,7 +150,7 @@
       "id": "SF_ADV_Lab_Uranus",
       "kind": "advance",
       "title": "Uranus lab",
-      "flavor": "Grants reroute you to a research berth.",
+      "flavor": "Hiring new researchers.",
       "target": "Lab_Uranus",
       "fuelCost": 1
     },
@@ -158,7 +158,7 @@
       "id": "SF_ADV_Lab_Neptune",
       "kind": "advance",
       "title": "Neptune lab",
-      "flavor": "Grants reroute you to a research berth.",
+      "flavor": "A distant blue world offers new insights.",
       "target": "Lab_Neptune",
       "fuelCost": 1
     },
@@ -166,7 +166,7 @@
       "id": "SF_ADV_Dock_Solar",
       "kind": "advance",
       "title": "Solar dock",
-      "flavor": "Tug service sends you to a dry dock.",
+      "flavor": "Your radiation shielding needs repairs.",
       "target": "Dock_Solar",
       "fuelCost": 3
     },
@@ -174,7 +174,7 @@
       "id": "SF_ADV_Dock_Jupiter",
       "kind": "advance",
       "title": "Jupiter dock",
-      "flavor": "Tug service sends you to a dry dock.",
+      "flavor": "Fuel cell maintenance.",
       "target": "Dock_Jupiter",
       "fuelCost": 3
     },
@@ -182,7 +182,7 @@
       "id": "SF_ADV_Dock_Saturn",
       "kind": "advance",
       "title": "Saturn dock",
-      "flavor": "Tug service sends you to a dry dock.",
+      "flavor": "Time to service your life support systems.",
       "target": "Dock_Saturn",
       "fuelCost": 3
     },
@@ -190,7 +190,7 @@
       "id": "SF_ADV_Dock_Uranus",
       "kind": "advance",
       "title": "Uranus dock",
-      "flavor": "Tug service sends you to a dry dock.",
+      "flavor": "You radios need recalibration.",
       "target": "Dock_Uranus",
       "fuelCost": 3
     },
@@ -198,7 +198,7 @@
       "id": "SF_ADV_Dock_Neptune",
       "kind": "advance",
       "title": "Neptune dock",
-      "flavor": "Tug service sends you to a dry dock.",
+      "flavor": "The head needs a deep clean.",
       "target": "Dock_Neptune",
       "fuelCost": 3
     },
@@ -214,7 +214,7 @@
       "id": "SF_MULT_3",
       "kind": "multiplier",
       "title": "Flare surge \u00d73",
-      "flavor": "Radiation doubles your thrust vector.",
+      "flavor": "Radiation triples your thrust vector.",
       "multiplier": 3,
       "fuelCost": 3
     },
@@ -222,7 +222,7 @@
       "id": "SF_MULT_4",
       "kind": "multiplier",
       "title": "Flare surge \u00d74",
-      "flavor": "Radiation doubles your thrust vector.",
+      "flavor": "Radiation quadruples your thrust vector.",
       "multiplier": 4,
       "fuelCost": 4
     },
