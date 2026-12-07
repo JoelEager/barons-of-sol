@@ -51,7 +51,7 @@
     saveSoundPreferences,
   } from "./audio/soundEffects";
 
-  const ALL_SEATS = ["ada", "bea", "cy", "dee"] as const;
+  const ALL_SEATS = ["ada", "bea", "cy", "dee", "eve", "fae"] as const;
 
   let gameId = $state("");
   let playerId = $state(SPECTATOR_ID);
@@ -666,6 +666,8 @@
             <option value={2}>2</option>
             <option value={3}>3</option>
             <option value={4}>4</option>
+            <option value={5}>5</option>
+            <option value={6}>6</option>
           </select>
         </label>
       </div>

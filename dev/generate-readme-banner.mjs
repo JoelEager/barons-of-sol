@@ -31,10 +31,12 @@ const CHROME_GRADIENT = {
 const DISPLAY_LETTER_SPACING_EM = 0.04;
 
 const PLAYER_COLORS = {
-  ada: "#fa5252",
-  bea: "#4dabf7",
-  cy: "#51cf66",
-  dee: "#ff922b",
+  ada: "#d55e00",
+  bea: "#56b4e9",
+  cy: "#009e73",
+  dee: "#cc79a7",
+  eve: "#f0e442",
+  fae: "#e69f00",
 };
 
 const ROCKET_PATH =
