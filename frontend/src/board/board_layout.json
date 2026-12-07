@@ -1,5 +1,5 @@
 {
- "source": "Tilted-orrery layout (Sun at 0,0; +x right, +y down). Positions only; graph topology unchanged.",
+ "source": "Hand-edited solar-system layout (Sun at 0,0; +x right, +y down). Positions only; graph topology unchanged.",
  "meta": {
   "source": "backend/data/board.json",
   "crossings": 0,

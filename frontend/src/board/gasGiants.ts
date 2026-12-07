@@ -26,7 +26,7 @@ const ORBIT_CLEARANCE = 34;
 /** Applied after the orbit fit so every giant sits a little smaller in its ring. */
 const GIANT_SCALE = 0.86;
 
-const GAS_GIANT_ORBITS: GasGiantOrbit[] = [
+export const GAS_GIANT_ORBITS: GasGiantOrbit[] = [
   {
     id: "Jupiter",
     name: "Jupiter",
@@ -132,8 +132,9 @@ function legacyGasGiantMarkers(positions: Map<string, LayoutNode>): GasGiantMark
 
 export function gasGiantMarkers(
   positions: Map<string, LayoutNode> = layoutById(),
+  clusterOverrides = orreryMoonClusters,
 ): GasGiantMarker[] {
-  const clusters = orreryMoonClusters;
+  const clusters = clusterOverrides;
   if (!clusters) {
     return legacyGasGiantMarkers(positions);
   }

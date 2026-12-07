@@ -2,12 +2,13 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
+import { layoutEditorSavePlugin } from "../dev/layout-editor-save-plugin.mjs";
 
 const frontendRoot = path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
   publicDir: "static",
-  plugins: [svelte()],
+  plugins: [svelte(), layoutEditorSavePlugin()],
   build: {
     outDir: "dist",
     emptyOutDir: true,

@@ -78,6 +78,9 @@ export function ownerRingRadius(node: BoardNode): number {
   }
 }
 
+export const FUEL_DEPOT_PATH =
+  "M-6.4,-6.8 V-14.6 H-2.5 V-17.2 H-4.7 V-20.4 H4.7 V-17.2 H2.5 V-14.6 H6.4 V-6.8 A6.4,4.2 0 0 1 -6.4,-6.8 Z";
+
 /** Highest point of a marker, in node-local units, so badges can clear it. */
 export function markerTop(node: BoardNode): number {
   if (usesDeedMarker(node) || node.start) return -bodyDiskRadius(node);

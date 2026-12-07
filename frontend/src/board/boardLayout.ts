@@ -113,7 +113,7 @@ export const boardLayout: LayoutNode[] = layoutDocument.nodes;
 export const orreryLayoutMeta = layoutDocument.meta;
 export const orreryMoonClusters = layoutDocument.clusters;
 
-/** Layout generator enforces this minimum center-to-center gap (see dev/orrery-layout/layout.py). */
+/** Minimum center-to-center gap enforced by the layout checks and shown in the layout editor. */
 export const LAYOUT_MIN_NODE_DISTANCE = 28;
 
 export const layoutById = (): Map<string, LayoutNode> =>

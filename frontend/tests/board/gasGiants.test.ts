@@ -15,6 +15,16 @@ describe("gas giant markers", () => {
     expect(jupiter.cx).toBeCloseTo(orreryMoonClusters!.Jupiter.cx, 0);
   });
 
+  it("accepts cluster overrides for the layout editor", () => {
+    const overrides = {
+      ...orreryMoonClusters!,
+      Jupiter: { ...orreryMoonClusters!.Jupiter, cx: 12, cy: -34 },
+    };
+    const jupiter = gasGiantMarkers(positions, overrides).find((marker) => marker.id === "Jupiter")!;
+    expect(jupiter.cx).toBe(12);
+    expect(jupiter.cy).toBe(-34);
+  });
+
   it("keeps each disk clear of its orbit nodes", () => {
     for (const marker of markers) {
       const prefix = marker.id;

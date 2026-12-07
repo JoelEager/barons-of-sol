@@ -25,11 +25,13 @@
     locationIconFill,
     locationIconPath,
     locationIconScale,
+    FUEL_DEPOT_PATH,
     markerTop,
     ownerRingRadius,
     usesDeedMarker,
   } from "./nodeMarkers";
   import RocketShip from "./RocketShip.svelte";
+  import { shipRingOffset } from "./shipPlacement";
   import {
     hopPath,
     hopDurationMs,
@@ -273,12 +275,6 @@
       x: box.left + relX * box.width,
       y: box.top + relY * box.height,
     };
-  }
-
-  function shipRingOffset(index: number, total: number, deed: boolean): { dx: number; dy: number } {
-    if (total <= 1) return { dx: deed ? 26 : 22, dy: 0 };
-    const distance = (deed ? 26 : 22) + Math.floor(index / 2) * 14;
-    return { dx: index % 2 === 0 ? -distance : distance, dy: 0 };
   }
 
   function rect(): DOMRect {
@@ -668,7 +664,7 @@
             <path
               class="depot"
               transform={`translate(0 ${markerTop(node)})`}
-              d="M-6.4,-6.8 V-14.6 H-2.5 V-17.2 H-4.7 V-20.4 H4.7 V-17.2 H2.5 V-14.6 H6.4 V-6.8 A6.4,4.2 0 0 1 -6.4,-6.8 Z"
+              d={FUEL_DEPOT_PATH}
               pointer-events="none"
             />
           {/if}
