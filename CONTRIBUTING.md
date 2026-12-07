@@ -50,19 +50,12 @@ deployment-time values; `GET /api/config` exposes the non-secret shape.
 
 ## Solar system layout editor
 
-Run `npm run layout-editor` from the repo root and Vite opens the visual board
-layout editor on port 5174. It uses a separate Vite mode, so it can run beside
-`npm run dev`. Drag map nodes to adjust
-`frontend/src/board/board_layout.json`; click a node (or find it in the node
-list) to preview four rockets, an ownership ring, and a Fuel Depot. The editor
-shows live crossing and spacing validation, optional direction arrows, route
-clearance, edge-length statistics, and map bounds. It updates the gas-giant
-cluster metadata while you edit, and **Save layout** writes the JSON back to the
-repository.
+Run `npm run layout-editor` to open the visual board layout editor on port
+5174 (it can run beside `npm run dev`). Drag nodes to hand-edit
+`frontend/src/board/board_layout.json`, then **Save layout** to write it back.
 
-The editor implementation and its Vite save plugin live directly under `dev/`
-(`dev/LayoutEditor.svelte` and `dev/layout-editor-save-plugin.mjs`); the files
-under `frontend/` are only the Vite entry point and adapter.
+The implementation and its Vite save plugin live in `dev/`; `frontend/` holds
+only the Vite entry point and adapter.
 
 ## Tests
 

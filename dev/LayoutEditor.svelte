@@ -48,6 +48,11 @@
   );
   const orbitSquash = initialDoc.meta?.orbit_squash ?? 0.5;
   const planetOrbits = Object.entries(initialDoc.meta?.orbit_rx ?? {});
+  const planetOrbitById = new Map(
+    planetOrbits
+      .filter(([name]) => board.nodes.some((node) => node.id === name))
+      .map(([name, rx]) => [name, { rx: Number(rx), ry: Number(rx) * orbitSquash }]),
+  );
   const initialClusters = initialDoc.clusters ?? {};
 
   const PREVIEW_PLAYERS = [
@@ -65,13 +70,14 @@
   let selectedNodeId = $state(board.nodes[0]?.id ?? "");
   let hoveredNodeId = $state<string | null>(null);
   let nodeFilter = $state("");
-  let showAllLabels = $state(false);
+  let showAllLabels = $state(true);
   let showClusterGuides = $state(true);
-  let showDirectionArrows = $state(false);
-  let snapStep = $state(0.1);
+  let showDirectionArrows = $state(true);
+  let snapStep = $state(1);
+  let snapPlanetsToOrbits = $state(true);
   let showRocketPreview = $state(true);
-  let showOwnerPreview = $state(false);
-  let showDepotPreview = $state(false);
+  let showOwnerPreview = $state(true);
+  let showDepotPreview = $state(true);
   let saveState = $state("");
   let saveError = $state("");
   let saving = $state(false);
@@ -263,6 +269,28 @@
     return snapStep > 0 ? Math.round(value / snapStep) * snapStep : value;
   }
 
+  function projectToOrbit(nodeId: string, point: Point): Point {
+    const orbit = planetOrbitById.get(nodeId);
+    if (!orbit) return point;
+    const norm = Math.hypot(point.x / orbit.rx, point.y / orbit.ry);
+    if (norm === 0) return point;
+    return { x: round1(point.x / norm), y: round1(point.y / norm) };
+  }
+
+  function applySnap(nodeId: string, point: Point): Point {
+    return snapPlanetsToOrbits ? projectToOrbit(nodeId, point) : point;
+  }
+
+  function snapAllPlanetsToOrbits() {
+    for (const nodeId of planetOrbitById.keys()) {
+      const pos = positions[nodeId];
+      if (!pos) continue;
+      const snapped = projectToOrbit(nodeId, pos);
+      pos.x = snapped.x;
+      pos.y = snapped.y;
+    }
+  }
+
   function onWheel(event: WheelEvent) {
     event.preventDefault();
     const box = rect();
@@ -306,8 +334,12 @@
   function onSvgPointerMove(event: PointerEvent) {
     if (draggingNodeId) {
       const point = boardPoint(event);
-      positions[draggingNodeId].x = snap(point.x + dragOffset.x);
-      positions[draggingNodeId].y = snap(point.y + dragOffset.y);
+      const next = applySnap(draggingNodeId, {
+        x: snap(point.x + dragOffset.x),
+        y: snap(point.y + dragOffset.y),
+      });
+      positions[draggingNodeId].x = next.x;
+      positions[draggingNodeId].y = next.y;
       return;
     }
     if (!panning || !panStartViewport) return;
@@ -333,6 +365,7 @@
   }
 
   onMount(() => {
+    if (snapPlanetsToOrbits) snapAllPlanetsToOrbits();
     resetView();
     const observer = new ResizeObserver(() => {
       viewport = aspectMatchedViewport(viewport, rect());
@@ -423,13 +456,23 @@
     if (!selectedNodeId) return;
     const value = Number(raw);
     if (!Number.isFinite(value)) return;
-    positions[selectedNodeId][axis] = value;
+    const next = applySnap(selectedNodeId, {
+      x: positions[selectedNodeId].x,
+      y: positions[selectedNodeId].y,
+      [axis]: value,
+    });
+    positions[selectedNodeId].x = next.x;
+    positions[selectedNodeId].y = next.y;
   }
 
   function nudgeSelected(dx: number, dy: number) {
     if (!selectedNodeId) return;
-    positions[selectedNodeId].x = snap(positions[selectedNodeId].x + dx);
-    positions[selectedNodeId].y = snap(positions[selectedNodeId].y + dy);
+    const next = applySnap(selectedNodeId, {
+      x: snap(positions[selectedNodeId].x + dx),
+      y: snap(positions[selectedNodeId].y + dy),
+    });
+    positions[selectedNodeId].x = next.x;
+    positions[selectedNodeId].y = next.y;
   }
 
   function nodeRadius(node: BoardNode): number {
@@ -534,8 +577,13 @@
         <input type="checkbox" bind:checked={showDirectionArrows} />
         Show direction arrows
       </label>
+      <button class="bos-btn" type="button" onclick={resetView}>Fit map</button>
+    </section>
+
+    <section class="controls" aria-label="Snapping">
+      <h2>Snapping</h2>
       <label class="select-row">
-        Snap
+        Grid snap
         <select bind:value={snapStep}>
           <option value={0}>Off</option>
           <option value={0.1}>0.1</option>
@@ -545,7 +593,16 @@
           <option value={10}>10</option>
         </select>
       </label>
-      <button class="bos-btn" type="button" onclick={resetView}>Fit map</button>
+      <label class="check-row">
+        <input
+          type="checkbox"
+          bind:checked={snapPlanetsToOrbits}
+          onchange={() => {
+            if (snapPlanetsToOrbits) snapAllPlanetsToOrbits();
+          }}
+        />
+        Snap planets to orbits
+      </label>
     </section>
 
     <section class="controls validation" aria-label="Layout validation">

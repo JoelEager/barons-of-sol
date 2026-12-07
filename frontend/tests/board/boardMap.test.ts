@@ -5,6 +5,9 @@ import BoardMap from "../../src/board/BoardMap.svelte";
 import BoardMapHarness from "./BoardMapHarness.svelte";
 import BoardMapPlaybackHarness from "./BoardMapPlaybackHarness.svelte";
 import type { PlayerRow } from "../../src/api";
+import { board } from "../../src/board/board";
+import { layoutById } from "../../src/board/boardLayout";
+import { shipRingOffset } from "../../src/board/shipPlacement";
 
 let rendered: ReturnType<typeof mount> | undefined;
 
@@ -82,6 +85,13 @@ function shipNode(): string {
   return /translate\(([-\d.]+) ([-\d.]+)\)/.exec(match)?.slice(1).join(",") ?? match;
 }
 
+function expectedShipTranslate(nodeId: string): { x: number; y: number } {
+  const pos = layoutById().get(nodeId)!;
+  const node = board.nodes.find((n) => n.id === nodeId)!;
+  const off = shipRingOffset(0, 1, Boolean(node.deed));
+  return { x: pos.x + off.dx, y: pos.y + off.dy };
+}
+
 function shipTranslate(): { x: number; y: number } {
   const match = /translate\(([-\d.]+) ([-\d.]+)\)/.exec(
     document.querySelector(".ships > g")?.getAttribute("transform") ?? "",
@@ -101,16 +111,18 @@ describe("ship animation", () => {
     await vi.waitFor(
       () => {
         const { x, y } = shipTranslate();
-        expect(x).toBeCloseTo(143.8, 1);
-        expect(y).toBeCloseTo(51.1, 1);
+        const expected = expectedShipTranslate("Well_Earth_1");
+        expect(x).toBeCloseTo(expected.x, 1);
+        expect(y).toBeCloseTo(expected.y, 1);
       },
       { timeout: 1000 },
     );
     await vi.waitFor(
       () => {
         const { x, y } = shipTranslate();
-        expect(x).toBeCloseTo(-118.1, 1);
-        expect(y).toBeCloseTo(43.0, 1);
+        const expected = expectedShipTranslate("Station_1");
+        expect(x).toBeCloseTo(expected.x, 1);
+        expect(y).toBeCloseTo(expected.y, 1);
       },
       { timeout: 3000 },
     );
