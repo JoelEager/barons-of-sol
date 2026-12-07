@@ -133,7 +133,6 @@ describe("describeEvent", () => {
       ev({
         kind: "flare_drawn",
         player_id: "bea",
-        node_id: "Morning star",
         detail: "SF_ADV_VENUS",
       }),
     ];

@@ -16,6 +16,10 @@ export const FUEL_UNIT_NAME_SINGULAR = "Fusion Pellet";
 export const FUEL_DEPOT_NAME = "Fuel Depot";
 export const FUEL_DEPOT_NAME_PLURAL = "Fuel Depots";
 export const FLARE_DECK_NAME: string = flareDeck.deck;
+
+/** Card id → card data, from backend/data/solar_flare.json at build time. */
+export const FLARE_CARDS: Record<string, (typeof flareDeck.cards)[number]> =
+  Object.fromEntries(flareDeck.cards.map((card) => [card.id, card]));
 export const BANK_NAME = "The Syndicate";
 
 export const GROUP_NAMES: Record<GroupId, string> = {

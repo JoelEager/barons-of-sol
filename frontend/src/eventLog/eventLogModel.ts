@@ -2,6 +2,7 @@ import { nodeLabel } from "../actions/actions";
 import {
   BANK_NAME,
   CURRENCY_NAME,
+  FLARE_CARDS,
   FLARE_DECK_NAME,
   FUEL_DEPOT_NAME,
   FUEL_DEPOT_NAME_PLURAL,
@@ -264,8 +265,10 @@ export function describeEvent(
       return `${who} rolled doubles ${formatDice(event.dice)} at ${spaceLabel(event.node_id)}`;
     case "stranded":
       return `${who} is stranded at ${spaceLabel(event.node_id)} with ${event.amount ?? 0} fuel`;
-    case "flare_drawn":
-      return `${who} drew ${FLARE_DECK_NAME}: ${event.node_id ?? event.detail ?? "unknown card"}`;
+    case "flare_drawn": {
+      const cardTitle = event.detail ? FLARE_CARDS[event.detail]?.title : undefined;
+      return `${who} drew ${FLARE_DECK_NAME}: ${cardTitle ?? event.node_id ?? event.detail ?? "unknown card"}`;
+    }
     case "flare_advance": {
       const destination = spaceLabel(event.node_id);
       const stayed = previousNode === event.node_id ? "; already there" : "";

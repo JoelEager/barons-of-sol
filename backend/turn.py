@@ -527,7 +527,6 @@ def play_solar_flare(state, *, board=None):
             kind="flare_drawn",
             player_id=current_player(state).id,
             detail=card_id,
-            node_id=card.title,
         ),
     )
     return _resolve_flare_card(state, card, board)
