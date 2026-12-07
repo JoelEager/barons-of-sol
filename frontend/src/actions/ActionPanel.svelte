@@ -66,6 +66,7 @@
   let placeNode = $state("");
   let sellDeedNode = $state("");
   let deedPickNode = $state("");
+  let moreActionsOpen = $state(false);
 
   const pending = $derived((gameState.pending ?? null) as Pending | null);
   const me = $derived(gameState.players.find((p) => p.id === playerId) ?? null);
@@ -235,8 +236,8 @@
     >+1 {FUEL_DEPOT_NAME}</button>
   </div>
   {@render actionHelpLine()}
-  <details class="more-actions">
-    <summary>More actions</summary>
+  <details class="more-actions" bind:open={moreActionsOpen}>
+    <summary><span class="chevron" aria-hidden="true">{moreActionsOpen ? "▾" : "▸"}</span> More actions</summary>
     <div class="row tight">
       <button
         type="button"
@@ -445,6 +446,10 @@
   .more-actions summary::-webkit-details-marker {
     display: none;
   }
+  .more-actions .chevron {
+    display: inline-block;
+    line-height: 1;
+  }
   .label {
     margin: 0.35rem 0 0;
     font-size: 0.82rem;
@@ -467,11 +472,11 @@
     color: var(--bos-neon-cyan);
     background: none;
     border: none;
-    padding: 0.15rem 0.25rem;
+    padding: 0 0.25rem;
     cursor: pointer;
     text-decoration: underline;
     text-underline-offset: 0.12em;
-    min-height: 2.25rem;
+    min-height: 0;
   }
   .details-link:focus-visible {
     outline: 2px solid var(--bos-focus);
