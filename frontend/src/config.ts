@@ -1,8 +1,11 @@
-// Presentation constants for the app shell. The game rules live in
-// backend/data/board.json; everything here is how the front end speaks
-// about them, not what they are.
+// Presentation constants for the app shell, kept in one place so display
+// strings aren't repeated across components. This is deduplication, not
+// theming: game rules live in backend/data/board.json, card names and
+// flavor in backend/data/solar_flare.json, and board node labels in
+// board/nodeNames.ts — renaming a constant here won't retheme the game.
 
 import type { GroupId } from "./board/board";
+import flareDeck from "../../backend/data/solar_flare.json";
 
 export const GAME_TITLE = "Barons of Sol";
 export const GITHUB_REPO_URL = "https://github.com/JoelEager/barons-of-sol";
@@ -10,6 +13,9 @@ export const GITHUB_REPO_URL = "https://github.com/JoelEager/barons-of-sol";
 export const CURRENCY_NAME = "Credits";
 export const FUEL_UNIT_NAME = "Fusion Pellets";
 export const FUEL_UNIT_NAME_SINGULAR = "Fusion Pellet";
+export const FUEL_DEPOT_NAME = "Fuel Depot";
+export const FUEL_DEPOT_NAME_PLURAL = "Fuel Depots";
+export const FLARE_DECK_NAME: string = flareDeck.deck;
 export const BANK_NAME = "The Syndicate";
 
 export const GROUP_NAMES: Record<GroupId, string> = {

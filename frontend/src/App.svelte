@@ -24,7 +24,15 @@
   } from "./recentGames";
   import { activateSeat, clearGameFromUrl, saveHostSeatTokens, syncGameInUrl } from "./players/seatSwitch";
   import { isSpectator, SPECTATOR_ID } from "./players/spectator";
-  import { DICE_OVERRIDE_KEY, GAME_TITLE, GITHUB_REPO_URL, LAST_SEAT_KEY } from "./config";
+  import {
+    DICE_OVERRIDE_KEY,
+    FLARE_DECK_NAME,
+    FUEL_DEPOT_NAME_PLURAL,
+    FUEL_UNIT_NAME,
+    GAME_TITLE,
+    GITHUB_REPO_URL,
+    LAST_SEAT_KEY,
+  } from "./config";
   import { aiSeatIds, lobbySeats, setSeatAi } from "./players/lobby";
   import { shouldPollGame, shouldReplaceSnapshot } from "./polling";
   import {
@@ -606,9 +614,9 @@
       <p class="tagline">
         Become a space-age land baron in this turn-based, multiplayer real estate game.
         Circle the solar system buying deeds on planets, moons, and space stations,
-        then charge rent to anyone who lands on them. Moving burns Fusion Pellets,
-        refueled at docks and Fuel Depots, and rolling doubles draws a Solar Flare
-        card. Players who go bankrupt or run out of fuel are eliminated, and the
+        then charge rent to anyone who lands on them. Moving burns {FUEL_UNIT_NAME},
+        refueled at docks and {FUEL_DEPOT_NAME_PLURAL}, and rolling doubles draws
+        a {FLARE_DECK_NAME} card. Players who go bankrupt or run out of fuel are eliminated, and the
         last player left wins.
       </p>
     </header>

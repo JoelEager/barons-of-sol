@@ -1,5 +1,6 @@
 <script lang="ts">
   import { deedsGroupedByPlayer, nodeLabel } from "../actions/actions";
+  import { FUEL_DEPOT_NAME } from "../config";
   import { playerShipColor } from "../board/boardLayout";
   import type { DeedRow, PlayerRow } from "../api";
 
@@ -27,7 +28,7 @@
             {#each group.nodeIds as nodeId}
               <li>
                 {nodeLabel(nodeId)}
-                {#if deeds[nodeId]?.has_station}<span class="tag">Fuel Depot</span>{/if}
+                {#if deeds[nodeId]?.has_station}<span class="tag">{FUEL_DEPOT_NAME}</span>{/if}
               </li>
             {/each}
           </ul>

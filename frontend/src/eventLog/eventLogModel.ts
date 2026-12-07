@@ -1,5 +1,13 @@
 import { nodeLabel } from "../actions/actions";
-import { BANK_NAME, CURRENCY_NAME, FUEL_UNIT_NAME, FUEL_UNIT_NAME_SINGULAR } from "../config";
+import {
+  BANK_NAME,
+  CURRENCY_NAME,
+  FLARE_DECK_NAME,
+  FUEL_DEPOT_NAME,
+  FUEL_DEPOT_NAME_PLURAL,
+  FUEL_UNIT_NAME,
+  FUEL_UNIT_NAME_SINGULAR,
+} from "../config";
 
 export interface GameEvent {
   kind: string;
@@ -201,7 +209,7 @@ export function summarizeTurn(events: IndexedEvent[], playerId: string): string 
         parts.push(`Refueled (${event.amount ?? 0} ${FUEL_UNIT_NAME})`);
         break;
       case "placed_station":
-        parts.push(`Placed a Fuel Depot at ${spaceLabel(event.node_id)}`);
+        parts.push(`Placed a ${FUEL_DEPOT_NAME} at ${spaceLabel(event.node_id)}`);
         break;
       case "debt":
         parts.push(`Owes ${event.amount ?? 0} ${CURRENCY_NAME}`);
@@ -257,7 +265,7 @@ export function describeEvent(
     case "stranded":
       return `${who} is stranded at ${spaceLabel(event.node_id)} with ${event.amount ?? 0} fuel`;
     case "flare_drawn":
-      return `${who} drew Solar Flare: ${event.node_id ?? event.detail ?? "unknown card"}`;
+      return `${who} drew ${FLARE_DECK_NAME}: ${event.node_id ?? event.detail ?? "unknown card"}`;
     case "flare_advance": {
       const destination = spaceLabel(event.node_id);
       const stayed = previousNode === event.node_id ? "; already there" : "";
@@ -270,7 +278,7 @@ export function describeEvent(
         ? `${who} could not pay the meteor's fuel cost`
         : `${who} weathered a meteor; cost ${event.amount ?? 0} ${FUEL_UNIT_NAME}`;
     case "flare_fuel_short":
-      return `${who} could not pay the Solar Flare's ${event.amount ?? 0}-pellet cost`;
+      return `${who} could not pay the ${FLARE_DECK_NAME}'s ${event.amount ?? 0}-pellet cost`;
     case "flare_lost_deed":
       return `${who} returned ${spaceLabel(event.node_id)} to ${BANK_NAME}`;
     case "flare_won_deed":
@@ -278,7 +286,7 @@ export function describeEvent(
     case "flare_stole_deed":
       return `${who} took ${spaceLabel(event.node_id)} from ${labels.playerName(event.other_id ?? "?")}`;
     case "flare_no_effect":
-      return `${who}'s Solar Flare had no effect`;
+      return `${who}'s ${FLARE_DECK_NAME} had no effect`;
     case "flare_multiplier_stay":
       return `${who} rolled flare × move ${formatDice(event.dice)}; could not move`;
     case "flare_multiplier_choice":
@@ -303,11 +311,11 @@ export function describeEvent(
       return `${who} bought ${pellets}${seller} at ${spaceLabel(event.node_id)} for ${event.detail ?? "?"} ${CURRENCY_NAME}`;
     }
     case "bought_stations":
-      return `${who} bought ${event.amount ?? 0} Fuel Depot${event.amount === 1 ? "" : "s"} from ${BANK_NAME} at ${spaceLabel(event.node_id)}`;
+      return `${who} bought ${event.amount ?? 0} ${event.amount === 1 ? FUEL_DEPOT_NAME : FUEL_DEPOT_NAME_PLURAL} from ${BANK_NAME} at ${spaceLabel(event.node_id)}`;
     case "placed_station":
-      return `${who} placed a Fuel Depot on ${spaceLabel(event.node_id)}`;
+      return `${who} placed a ${FUEL_DEPOT_NAME} on ${spaceLabel(event.node_id)}`;
     case "sold_tokens":
-      return `${who} sold ${event.amount ?? 0} Fuel Depot${event.amount === 1 ? "" : "s"} to ${BANK_NAME} for ${event.detail ?? "?"} ${CURRENCY_NAME}`;
+      return `${who} sold ${event.amount ?? 0} ${event.amount === 1 ? FUEL_DEPOT_NAME : FUEL_DEPOT_NAME_PLURAL} to ${BANK_NAME} for ${event.detail ?? "?"} ${CURRENCY_NAME}`;
     case "sold_deed":
       return `${who} sold ${spaceLabel(event.node_id)} to ${BANK_NAME} for ${event.amount ?? 0} ${CURRENCY_NAME}`;
     case "bought":
@@ -323,16 +331,16 @@ export function describeEvent(
     case "buy_offer":
       return `${who} may buy ${spaceLabel(event.node_id)} from ${BANK_NAME} for ${event.amount ?? 0} ${CURRENCY_NAME}`;
     case "passed_earth":
-      return `${who} passed Earth and collected ${event.amount ?? 0} ${CURRENCY_NAME}`;
+      return `${who} passed ${spaceLabel("Earth")} and collected ${event.amount ?? 0} ${CURRENCY_NAME}`;
     case "landed_earth":
-      return `${who} landed on Earth and collected ${event.amount ?? 0} ${CURRENCY_NAME}`;
+      return `${who} landed on ${spaceLabel("Earth")} and collected ${event.amount ?? 0} ${CURRENCY_NAME}`;
     case "station_bonus":
       if (event.detail === "free_station") {
-        return `${who} received ${event.amount ?? 0} free Fuel Depot${event.amount === 1 ? "" : "s"} at ${spaceLabel(event.node_id)}`;
+        return `${who} received ${event.amount ?? 0} free ${event.amount === 1 ? FUEL_DEPOT_NAME : FUEL_DEPOT_NAME_PLURAL} at ${spaceLabel(event.node_id)}`;
       }
       return `${who} collected ${event.amount ?? 0} ${CURRENCY_NAME} at ${spaceLabel(event.node_id)}`;
     case "station_unavailable":
-      return `${who} could not claim ${event.amount ?? 0} free Fuel Depot${event.amount === 1 ? "" : "s"} at ${spaceLabel(event.node_id)} — supply empty`;
+      return `${who} could not claim ${event.amount ?? 0} free ${event.amount === 1 ? FUEL_DEPOT_NAME : FUEL_DEPOT_NAME_PLURAL} at ${spaceLabel(event.node_id)} — supply empty`;
     case "eliminated":
       return `${who} was eliminated (${(event.detail ?? "out").replaceAll("_", " ")})`;
     case "renamed":

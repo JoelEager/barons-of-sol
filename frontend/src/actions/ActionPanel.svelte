@@ -21,7 +21,14 @@
     type Affordance,
   } from "./actions";
   import { playerDisplayName } from "../players/playerNames";
-  import { BANK_NAME, CURRENCY_NAME, FUEL_UNIT_NAME_SINGULAR } from "../config";
+  import {
+    BANK_NAME,
+    CURRENCY_NAME,
+    FLARE_DECK_NAME,
+    FUEL_DEPOT_NAME,
+    FUEL_DEPOT_NAME_PLURAL,
+    FUEL_UNIT_NAME_SINGULAR,
+  } from "../config";
   import DeedCard from "../deeds/DeedCard.svelte";
 
   interface Props {
@@ -167,7 +174,7 @@
       disabled={!buyTokens.ok}
       title={disabledHint(buyTokens)}
       onclick={() => act("buy_stations", { count: 1 })}
-    >+1 Fuel Depot</button>
+    >+1 {FUEL_DEPOT_NAME}</button>
   </div>
   <details class="more-actions">
     <summary>More actions</summary>
@@ -178,11 +185,11 @@
         disabled={!sellTokensRule.ok}
         title={disabledHint(sellTokensRule)}
         onclick={() => act("sell_tokens", { count: 1 })}
-      >Sell 1 Fuel Depot</button>
+      >Sell 1 {FUEL_DEPOT_NAME}</button>
       {#if !sellTokensRule.ok && me && me.unplaced_stations > 0}<span class="hint">{sellTokensRule.reason}</span>{/if}
     </div>
     {#if me && me.unplaced_stations >= 1}
-      <p class="label">Place a Fuel Depot:</p>
+      <p class="label">Place a {FUEL_DEPOT_NAME}:</p>
       <div class="row tight">
         <select bind:value={placeNode}>
           <option value="">Pick body</option>
@@ -198,7 +205,7 @@
         >Place</button>
       </div>
       {#if placeTargets.length === 0}
-        <p class="hint">No owned bodies without a Fuel Depot.</p>
+        <p class="hint">No owned bodies without a {FUEL_DEPOT_NAME}.</p>
       {/if}
     {/if}
     {#if myDeeds.length > 0}
@@ -290,9 +297,9 @@
       disabled={!sellTokensRule.ok}
       title={disabledHint(sellTokensRule)}
       onclick={() => act("sell_tokens", { count: 1 })}
-    >Sell 1 Fuel Depot to {BANK_NAME}</button>
+    >Sell 1 {FUEL_DEPOT_NAME} to {BANK_NAME}</button>
     {#if me && me.unplaced_stations > 0}
-      <span class="hint">Sell unplaced Fuel Depots before deeds.</span>
+      <span class="hint">Sell unplaced {FUEL_DEPOT_NAME_PLURAL} before deeds.</span>
     {/if}
   </div>
   {#if myDeeds.length > 0}
@@ -319,7 +326,7 @@
   <p>Ship stranded — remove from play.</p>
   <button type="button" onclick={() => act("resolve_stranded")}>Resolve stranding</button>
 {:else if gameState.phase === "solar_flare"}
-  <button type="button" onclick={() => act("play_solar_flare")}>Draw Solar Flare</button>
+  <button type="button" onclick={() => act("play_solar_flare")}>Draw {FLARE_DECK_NAME}</button>
 {:else if gameState.phase === "flare_multiplier"}
   <div class="row">
     {#if showDiceInputs}

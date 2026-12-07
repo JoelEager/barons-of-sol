@@ -3,7 +3,13 @@
   import { nodesById } from "../board/board";
   import { NODE_NAMES } from "../board/nodeNames";
   import { groupColor, playerShipColor } from "../board/boardLayout";
-  import { BANK_NAME, CURRENCY_NAME, DEED_FLAVOR, FUEL_UNIT_NAME_SINGULAR } from "../config";
+  import {
+    BANK_NAME,
+    CURRENCY_NAME,
+    DEED_FLAVOR,
+    FUEL_DEPOT_NAME,
+    FUEL_UNIT_NAME_SINGULAR,
+  } from "../config";
   import {
     currentTierIndex,
     groupMemberNodeIds,
@@ -148,7 +154,7 @@
       {/if}
 
       {#if held?.has_station}
-        <p class="station-note">A Fuel Depot is installed here.</p>
+        <p class="station-note">A {FUEL_DEPOT_NAME} is installed here.</p>
       {/if}
 
       {#if flavor}
