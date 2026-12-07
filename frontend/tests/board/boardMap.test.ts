@@ -2,6 +2,7 @@
 import { flushSync, mount, unmount } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import BoardMap from "../../src/board/BoardMap.svelte";
+import BoardMapFitHarness from "./BoardMapFitHarness.svelte";
 import BoardMapHarness from "./BoardMapHarness.svelte";
 import BoardMapPlaybackHarness from "./BoardMapPlaybackHarness.svelte";
 import type { PlayerRow } from "../../src/api";
@@ -235,6 +236,55 @@ describe("movement playback", () => {
     expect(lightspeed("bea")).toBe(true);
     unmount(rendered);
     rendered = undefined;
+  });
+});
+
+describe("map refit", () => {
+  function mountFitMap(mobileMap = false) {
+    const harness = mount(BoardMapFitHarness, {
+      target: document.body,
+      props: { mobileMap },
+    }) as unknown as {
+      setCurrentPlayer: (id: string) => void;
+      zoomIn: () => void;
+    };
+    rendered = harness as ReturnType<typeof mount>;
+    flushSync();
+    const svg = document.querySelector("svg.board") as SVGSVGElement;
+    vi.spyOn(svg, "getBoundingClientRect").mockReturnValue({
+      width: 800,
+      height: 600,
+    } as DOMRect);
+    return { harness, svg };
+  }
+
+  it("keeps the desktop viewport when the current player changes", async () => {
+    const { harness, svg } = mountFitMap();
+    // Let the mount-time queued fit settle before zooming.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    harness.zoomIn();
+    flushSync();
+    const zoomed = svg.getAttribute("viewBox");
+
+    harness.setCurrentPlayer("bea");
+    flushSync();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(svg.getAttribute("viewBox")).toBe(zoomed);
+  });
+
+  it("refocuses the mobile map when the current player changes", async () => {
+    const { harness, svg } = mountFitMap(true);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    harness.zoomIn();
+    flushSync();
+    const zoomed = svg.getAttribute("viewBox");
+
+    harness.setCurrentPlayer("bea");
+    flushSync();
+    await vi.waitFor(() => {
+      expect(svg.getAttribute("viewBox")).not.toBe(zoomed);
+    });
   });
 });
 

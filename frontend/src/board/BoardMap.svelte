@@ -441,9 +441,16 @@
 
   $effect(() => {
     fitTick;
-    presentedCurrentPlayerId;
     mobileMap;
     if (!svgEl) return;
+    queueMicrotask(() => fitToVisibleArea());
+  });
+
+  // Only the mobile map follows the active player's ship on each turn; a
+  // desktop refit here would wipe the player's zoom and pan.
+  $effect(() => {
+    presentedCurrentPlayerId;
+    if (!svgEl || !mobileMap) return;
     queueMicrotask(() => fitToVisibleArea());
   });
 
