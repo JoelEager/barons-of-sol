@@ -40,5 +40,9 @@ Join a table with a game code, no accounts needed.
 
 ## Documentation
 
-- [CONTRIBUTING.md](CONTRIBUTING.md) — local development, tests, and rules implementation
-- [DEPLOYMENT.md](DEPLOYMENT.md) — hosting your own copy, CI deploy, and configuration
+- [CONTRIBUTING.md](CONTRIBUTING.md) - Local development, tests, and rules implementation
+- [DEPLOYMENT.md](DEPLOYMENT.md) - Hosting your own copy, CI deploy, and configuration
+
+---
+
+Created using AI coding agents.
