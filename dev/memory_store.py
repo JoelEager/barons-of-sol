@@ -4,6 +4,7 @@ import json
 import secrets
 import time
 
+import config
 from action_request import SEAT_ACTIONS, apply_player_action
 from ai_player import plan_ai_step
 from auto_advance import auto_advance
@@ -149,7 +150,17 @@ def save_state(
     return new_version, expires_at
 
 
-def perform_action(table_name, client, game_id, token, expected_version, action, args):
+def perform_action(
+    table_name,
+    client,
+    game_id,
+    token,
+    expected_version,
+    action,
+    args,
+    *,
+    cfg=None,
+):
     record = load_game(table_name, client, game_id)
     player_id = record.tokens.get(token)
     if player_id is None:
@@ -159,7 +170,13 @@ def perform_action(table_name, client, game_id, token, expected_version, action,
     if record.version != expected_version:
         raise ConflictError("version mismatch")
     try:
-        new_state = apply_player_action(record.state, player_id, action, args)
+        new_state = apply_player_action(
+            record.state,
+            player_id,
+            action,
+            args,
+            dev_dice_override=config.dev_dice_override_enabled(cfg or {}),
+        )
     except (TurnError, ActionError, ValueError) as exc:
         raise StoreError(str(exc)) from exc
     version, expires_at = save_state(

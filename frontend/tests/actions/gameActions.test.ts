@@ -56,6 +56,8 @@ interface ActionPanelFixture {
   player?: PlayerRow;
   deeds?: Record<string, DeedRow>;
   act?: (action: string, args?: Record<string, unknown>) => void;
+  showDiceInputs?: boolean;
+  pickDice?: () => [number, number] | null;
 }
 
 function renderActionPanel({
@@ -64,6 +66,8 @@ function renderActionPanel({
   player: currentPlayer = player({ fuel: 11, unplaced_stations: 1 }),
   deeds: currentDeeds = deeds,
   act = () => {},
+  showDiceInputs = false,
+  pickDice = () => null,
 }: ActionPanelFixture = {}): void {
   const state: PublicState = {
     phase,
@@ -80,10 +84,10 @@ function renderActionPanel({
       playerId: "ada",
       myTurn: true,
       hasToken: true,
-      showDiceInputs: false,
+      showDiceInputs,
       dieA: 1,
       dieB: 1,
-      pickDice: () => [1, 1] as [number, number],
+      pickDice,
       act,
     },
   });
@@ -248,6 +252,27 @@ describe("game action affordances", () => {
     expect(canSellDeed("post_roll", player()).ok).toBe(true);
     expect(canSellDeed("debt", player({ unplaced_stations: 1 })).ok).toBe(false);
     expect(canSellDeed("debt", player({ unplaced_stations: 0 })).ok).toBe(true);
+  });
+
+  it("omits dice from roll actions unless dev override inputs are enabled", () => {
+    const actions: { action: string; args?: Record<string, unknown> }[] = [];
+    renderActionPanel({
+      act: (action, args) => actions.push({ action, args }),
+      pickDice: () => null,
+    });
+    actionButton("Roll")?.click();
+    expect(actions).toEqual([{ action: "roll", args: {} }]);
+
+    if (rendered) unmount(rendered);
+    rendered = undefined;
+    actions.length = 0;
+    renderActionPanel({
+      showDiceInputs: true,
+      pickDice: () => [3, 4],
+      act: (action, args) => actions.push({ action, args }),
+    });
+    actionButton("Roll")?.click();
+    expect(actions).toEqual([{ action: "roll", args: { dice: [3, 4] } }]);
   });
 
   it("gates rolling to pre_roll on your turn with a token", () => {
