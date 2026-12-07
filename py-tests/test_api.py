@@ -199,6 +199,63 @@ class TestApi(unittest.TestCase):
         )
         self.assertEqual(wrong["statusCode"], 400)
 
+    def test_rename_player_anytime(self):
+        created = self._call("POST", "/api/games", {"players": ["ada", "bea"]})
+        game = json.loads(created["body"])
+        game_id = game["gameId"]
+        bea_token = game["seats"][1]["token"]
+        renamed = self._call(
+            "POST",
+            f"/api/games/{game_id}/actions",
+            {"version": 1, "action": "rename", "args": {"name": " Beatrix "}},
+            headers={"x-player-token": bea_token},
+        )
+        self.assertEqual(renamed["statusCode"], 200)
+        body = json.loads(renamed["body"])
+        # A seat rename does not bump the version.
+        self.assertEqual(body["version"], 1)
+        names = {row["id"]: row["name"] for row in body["state"]["players"]}
+        self.assertEqual(names["bea"], "Beatrix")
+        # Renaming is a seat action, not a turn action: it stays ada's turn.
+        self.assertEqual(body["state"]["currentPlayerId"], "ada")
+        self.assertEqual(
+            body["state"]["log"][-1],
+            {"kind": "renamed", "player_id": "bea", "detail": "bea"},
+        )
+        # The active player never polled, so they still hold version 1 — the
+        # rename must not stale their next action.
+        rolled = self._call(
+            "POST",
+            f"/api/games/{game_id}/actions",
+            {"version": 1, "action": "roll", "args": {"dice": [2, 3]}},
+            headers={"x-player-token": game["seats"][0]["token"]},
+        )
+        self.assertEqual(rolled["statusCode"], 200)
+        rolled_body = json.loads(rolled["body"])
+        self.assertEqual(rolled_body["version"], 2)
+        # The rename rides along with the next real version bump.
+        names = {row["id"]: row["name"] for row in rolled_body["state"]["players"]}
+        self.assertEqual(names["bea"], "Beatrix")
+        self.assertTrue(
+            any(
+                event.get("kind") == "renamed" and event.get("player_id") == "bea"
+                for event in rolled_body["state"]["log"]
+            )
+        )
+
+    def test_rename_rejects_bad_names(self):
+        created = self._call("POST", "/api/games", {"players": ["ada", "bea"]})
+        game = json.loads(created["body"])
+        token = game["seats"][0]["token"]
+        for name in ("", "   ", 42, "x" * 41):
+            result = self._call(
+                "POST",
+                f"/api/games/{game['gameId']}/actions",
+                {"version": 1, "action": "rename", "args": {"name": name}},
+                headers={"x-player-token": token},
+            )
+            self.assertEqual(result["statusCode"], 400)
+
 
 if __name__ == "__main__":
     unittest.main()

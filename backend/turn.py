@@ -66,6 +66,7 @@ GAME_OVER = "game_over"
 
 _MIN_PLAYERS = 2
 _MAX_PLAYERS = 6
+_MAX_NAME_LENGTH = 40
 _FREE_ACTIONS = frozenset({PRE_ROLL, POST_ROLL})
 
 
@@ -256,6 +257,22 @@ def new_game(player_ids, *, names=None, board=None, flare_deck=None, ai_players=
 
 def current_player(state):
     return state.players[state.turn_index]
+
+
+def rename_player(state, player_id, name):
+    """Change a seat's display name. Not a turn action: allowed any time."""
+    if not isinstance(name, str):
+        raise TurnError("name must be a string")
+    name = name.strip()
+    if not name:
+        raise TurnError("name must be a non-empty string")
+    if len(name) > _MAX_NAME_LENGTH:
+        raise TurnError(f"names are limited to {_MAX_NAME_LENGTH} characters")
+    player = _player(state, player_id)
+    state = _put_player(state, replace(player, name=name))
+    if player.name == name:
+        return state
+    return _with_log(state, Event(kind="renamed", player_id=player_id, detail=player.name))
 
 
 def roll(state, dice, *, board=None):

@@ -4,7 +4,7 @@ import json
 import secrets
 from dataclasses import dataclass
 
-from action_request import apply_player_action
+from action_request import SEAT_ACTIONS, apply_player_action
 from ai_player import plan_ai_step
 from auto_advance import auto_advance
 from game_actions import ActionError
@@ -98,23 +98,30 @@ def join_game(table_name, client, game_id: str, player_id: str) -> dict:
     raise NotFoundError("player not in this game")
 
 
-def save_state(table_name, client, game_id: str, expected_version: int, state) -> int:
-    new_version = expected_version + 1
-    state_json = json.dumps(state_to_document(state))
+def save_state(
+    table_name, client, game_id: str, expected_version: int, state, *, bump_version=True
+) -> int:
+    """Write `state` if `version` still equals `expected_version`.
+
+    `bump_version=False` is for seat-level changes (see SEAT_ACTIONS): the
+    precondition still guards the write, but the stored version stays put so
+    a client holding the old snapshot is not staled.
+    """
+    update = "SET #s = :state"
+    values = {":expected": expected_version, ":state": json.dumps(state_to_document(state))}
+    new_version = expected_version
+    if bump_version:
+        new_version += 1
+        update = "SET #v = :newv, #s = :state"
+        values[":newv"] = new_version
     try:
         client.update_item(
             TableName=table_name,
             Key=_marshal_key(game_id),
-            UpdateExpression="SET #v = :newv, #s = :state",
+            UpdateExpression=update,
             ConditionExpression="#v = :expected",
             ExpressionAttributeNames={"#v": "version", "#s": "state"},
-            ExpressionAttributeValues=_marshal_values(
-                {
-                    ":expected": expected_version,
-                    ":newv": new_version,
-                    ":state": state_json,
-                }
-            ),
+            ExpressionAttributeValues=_marshal_values(values),
         )
     except Exception as exc:
         code = getattr(exc, "response", {}).get("Error", {}).get("Code")
@@ -137,7 +144,14 @@ def perform_action(table_name, client, game_id: str, token: str, expected_versio
         new_state = apply_player_action(record.state, player_id, action, args)
     except (TurnError, ActionError, ValueError) as exc:
         raise StoreError(str(exc)) from exc
-    version = save_state(table_name, client, game_id, expected_version, new_state)
+    version = save_state(
+        table_name,
+        client,
+        game_id,
+        expected_version,
+        new_state,
+        bump_version=action not in SEAT_ACTIONS,
+    )
     return version, state_to_public(new_state)
 
 

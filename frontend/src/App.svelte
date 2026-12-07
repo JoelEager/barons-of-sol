@@ -696,6 +696,7 @@
             {busy}
             {token}
             {playerId}
+            playerName={myPlayer?.name ?? playerId}
             {devDiceAvailable}
             {diceOverride}
             bind:dieA
@@ -703,6 +704,7 @@
             {humanSeats}
             onCopyLink={() => void copyJoinLink()}
             onQuit={quitGame}
+            onRename={(name) => void act("rename", { name })}
             onSwitchSeat={(seat) => void switchLocalSeat(seat)}
             onDiceOverride={setDiceOverride}
             {soundEnabled}

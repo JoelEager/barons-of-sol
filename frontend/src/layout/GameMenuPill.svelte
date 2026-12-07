@@ -13,6 +13,7 @@
     busy: boolean;
     token: string;
     playerId: string;
+    playerName: string;
     devDiceAvailable: boolean;
     diceOverride: boolean;
     dieA: number;
@@ -20,6 +21,7 @@
     humanSeats: PlayerRow[];
     onCopyLink: () => void;
     onQuit: () => void;
+    onRename: (name: string) => void;
     onSwitchSeat: (seat: string) => void;
     onDiceOverride: (on: boolean) => void;
     soundEnabled: boolean;
@@ -37,6 +39,7 @@
     busy,
     token,
     playerId,
+    playerName,
     devDiceAvailable,
     diceOverride,
     dieA = $bindable(),
@@ -44,6 +47,7 @@
     humanSeats,
     onCopyLink,
     onQuit,
+    onRename,
     onSwitchSeat,
     onDiceOverride,
     soundEnabled,
@@ -53,9 +57,18 @@
   }: Props = $props();
 
   let menuOpen = $state(false);
+  let nameDraft = $state("");
 
   function close() {
     menuOpen = false;
+  }
+
+  function submitRename(event: SubmitEvent) {
+    event.preventDefault();
+    const name = nameDraft.trim();
+    if (!name || name === playerName || busy) return;
+    onRename(name);
+    close();
   }
 </script>
 
@@ -67,6 +80,7 @@
     aria-haspopup="true"
     onclick={() => {
       menuOpen = !menuOpen;
+      if (menuOpen) nameDraft = playerName;
     }}
   >
     <span class="title bos-display">{GAME_TITLE}</span>
@@ -87,6 +101,27 @@
         >
       </div>
       {#if copyHint}<p class="hint">{copyHint}</p>{/if}
+      {#if token}
+        <form class="name-controls" onsubmit={submitRename}>
+          <label for="seat-name-input">Display name</label>
+          <div class="name-row">
+            <input
+              id="seat-name-input"
+              type="text"
+              bind:value={nameDraft}
+              maxlength="40"
+              autocomplete="off"
+            />
+            <button
+              type="submit"
+              class="small icon-btn"
+              aria-label="Save name"
+              title="Save name"
+              disabled={busy || !nameDraft.trim() || nameDraft.trim() === playerName}
+            >✓</button>
+          </div>
+        </form>
+      {/if}
       <div class="sound-controls">
         <label class="inline">
           <input
@@ -249,7 +284,8 @@
     color: var(--bos-accent);
     margin: 0.35rem 0;
   }
-  .sound-controls {
+  .sound-controls,
+  .name-controls {
     margin-top: 0.55rem;
     padding-top: 0.55rem;
     border-top: 1px solid var(--bos-border);
@@ -257,6 +293,25 @@
     flex-direction: column;
     gap: 0.35rem;
     font-size: 0.78rem;
+  }
+  .name-row {
+    display: flex;
+    gap: 0.35rem;
+  }
+  .name-row input {
+    flex: 1;
+    min-width: 0;
+  }
+  .name-row .icon-btn {
+    width: 2.5rem;
+    padding: 0;
+    flex-shrink: 0;
+    font-size: 1rem;
+    line-height: 1;
+    color: var(--bos-neon-cyan);
+  }
+  .name-row .icon-btn:disabled {
+    color: var(--bos-text-muted);
   }
   .volume-control {
     display: grid;
@@ -290,7 +345,8 @@
     color: var(--bos-text);
   }
   select,
-  input[type="number"] {
+  input[type="number"],
+  input[type="text"] {
     color-scheme: dark;
     color: var(--bos-text);
     background: rgba(12, 20, 36, 0.92);

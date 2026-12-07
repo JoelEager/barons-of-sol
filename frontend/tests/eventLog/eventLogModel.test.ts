@@ -158,6 +158,17 @@ describe("describeEvent", () => {
     expect(describeEvent(log[1], labels, log, 1)).toContain("already there");
   });
 
+  it("names old and new seats on renamed", () => {
+    const log: GameEvent[] = [
+      ev({ kind: "renamed", player_id: "ada", detail: "Captain Ada" }),
+      ev({ kind: "renamed", player_id: "bea" }),
+    ];
+    expect(describeEvent(log[0], labels, log, 0)).toBe(
+      "Captain Ada is now known as Ada",
+    );
+    expect(describeEvent(log[1], labels, log, 1)).toBe("Bea changed their name");
+  });
+
   it("tightens refuel copy for free and player-paid fuel", () => {
     const log: GameEvent[] = [
       ev({ kind: "refueled", node_id: "Venus", amount: 2, other_id: "ada", detail: "0" }),

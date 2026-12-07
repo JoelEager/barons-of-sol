@@ -335,6 +335,10 @@ export function describeEvent(
       return `${who} could not claim ${event.amount ?? 0} free Fuel Depot${event.amount === 1 ? "" : "s"} at ${spaceLabel(event.node_id)} — supply empty`;
     case "eliminated":
       return `${who} was eliminated (${(event.detail ?? "out").replaceAll("_", " ")})`;
+    case "renamed":
+      return event.detail
+        ? `${event.detail} is now known as ${who}`
+        : `${who} changed their name`;
     case "game_over":
       return `${labels.playerName(event.player_id)} wins`;
     case "turn_ended":

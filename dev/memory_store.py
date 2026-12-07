@@ -3,7 +3,7 @@
 import json
 import secrets
 
-from action_request import apply_player_action
+from action_request import SEAT_ACTIONS, apply_player_action
 from ai_player import plan_ai_step
 from auto_advance import auto_advance
 from game_actions import ActionError
@@ -119,8 +119,10 @@ def join_game(table_name, client, game_id: str, player_id: str) -> dict:
     raise NotFoundError("player not in this game")
 
 
-def save_state(_table_name, _client, game_id: str, expected_version: int, state) -> int:
-    new_version = expected_version + 1
+def save_state(
+    _table_name, _client, game_id: str, expected_version: int, state, *, bump_version=True
+) -> int:
+    new_version = expected_version + 1 if bump_version else expected_version
     current = _MEMORY.get(game_id)
     if current is None:
         raise NotFoundError("game not found")
@@ -146,5 +148,12 @@ def perform_action(table_name, client, game_id, token, expected_version, action,
         new_state = apply_player_action(record.state, player_id, action, args)
     except (TurnError, ActionError, ValueError) as exc:
         raise StoreError(str(exc)) from exc
-    version = save_state(table_name, client, game_id, expected_version, new_state)
+    version = save_state(
+        table_name,
+        client,
+        game_id,
+        expected_version,
+        new_state,
+        bump_version=action not in SEAT_ACTIONS,
+    )
     return version, state_to_public(new_state)

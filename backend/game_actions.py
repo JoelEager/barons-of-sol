@@ -18,6 +18,7 @@ from turn import (
     place_station,
     play_solar_flare,
     refuel,
+    rename_player,
     resolve_stranded,
     roll,
     sell_deed,
@@ -140,6 +141,11 @@ def _bankruptcy(state):
 @_register("resolve_stranded")
 def _strand(state):
     return resolve_stranded(state)
+
+
+@_register("rename")
+def _rename(state, player_id, name=""):
+    return rename_player(state, player_id, name)
 
 
 @_register("end_turn")
