@@ -381,7 +381,7 @@ describe("game action affordances", () => {
     const unaffordableButton = actionButton("Buy deed");
     expect(unaffordableButton?.textContent).toBe("Buy deed");
     expect(unaffordableButton?.disabled).toBe(true);
-    expect(unaffordableButton?.title).toBe("Not enough Credits");
+    expect(document.querySelector(".action-help")?.textContent).toContain("Not enough Credits");
     expect(actionButton("Decline")?.disabled).toBe(false);
   });
 
@@ -399,7 +399,7 @@ describe("game action affordances", () => {
     const acceptButton = actionButton("Accept takeover");
     expect(acceptButton?.textContent).toBe("Accept takeover");
     expect(acceptButton?.disabled).toBe(true);
-    expect(acceptButton?.title).toBe("Not enough Credits");
+    expect(document.querySelector(".action-help")?.textContent).toContain("Not enough Credits");
     expect(actionButton("Decline (pay rent)")?.disabled).toBe(false);
   });
 

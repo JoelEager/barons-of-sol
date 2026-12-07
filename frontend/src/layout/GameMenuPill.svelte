@@ -28,6 +28,7 @@
     soundVolume: number;
     onSoundEnabled: (enabled: boolean) => void;
     onSoundVolume: (volume: number) => void;
+    onOpenHowTo?: () => void;
   }
 
   let {
@@ -54,6 +55,7 @@
     soundVolume,
     onSoundEnabled,
     onSoundVolume,
+    onOpenHowTo,
   }: Props = $props();
 
   let menuOpen = $state(false);
@@ -73,20 +75,37 @@
 </script>
 
 <div class="menu-wrap" use:shieldMapGestures>
-  <button
-    type="button"
-    class="pill"
-    aria-expanded={menuOpen}
-    aria-haspopup="true"
-    onclick={() => {
-      menuOpen = !menuOpen;
-      if (menuOpen) nameDraft = playerName;
-    }}
-  >
-    <span class="title bos-display">{GAME_TITLE}</span>
-    <span class="code">{gameId}</span>
-    <span class="menu-icon" aria-hidden="true">☰</span>
-  </button>
+  <div class="pill">
+    <button
+      type="button"
+      class="pill-main"
+      aria-expanded={menuOpen}
+      aria-haspopup="true"
+      onclick={() => {
+        menuOpen = !menuOpen;
+        if (menuOpen) nameDraft = playerName;
+      }}
+    >
+      <span class="title bos-display">{GAME_TITLE}</span>
+      <span class="code">{gameId}</span>
+    </button>
+    {#if onOpenHowTo}
+      <button type="button" class="help-btn" aria-label="How to play" onclick={() => onOpenHowTo()}>?</button>
+    {/if}
+    <button
+      type="button"
+      class="pill-menu"
+      aria-expanded={menuOpen}
+      aria-haspopup="true"
+      aria-label="Game menu"
+      onclick={() => {
+        menuOpen = !menuOpen;
+        if (menuOpen) nameDraft = playerName;
+      }}
+    >
+      <span class="menu-icon" aria-hidden="true">☰</span>
+    </button>
+  </div>
   {#if menuOpen}
     <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
     <div class="backdrop" onclick={close} role="presentation"></div>
@@ -95,6 +114,9 @@
         <p class="meta">v{version} · <code>{phase}</code></p>
       {/if}
       <div class="actions">
+        {#if onOpenHowTo}
+          <button type="button" class="small" onclick={() => { onOpenHowTo(); close(); }}>How to play</button>
+        {/if}
         <button type="button" class="small" onclick={() => { onCopyLink(); }}>Copy join link</button>
         <button type="button" class="small" disabled={busy} onclick={() => { onQuit(); close(); }}
           >Quit game</button
@@ -199,19 +221,43 @@
   }
   .pill {
     display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    padding: 0.35rem 0.65rem;
+    align-items: stretch;
+    max-width: min(92vw, 18rem);
     border-radius: 999px;
     border: 1px solid var(--bos-border);
     background: var(--bos-bg-panel);
     backdrop-filter: var(--bos-blur);
     box-shadow: var(--bos-shadow-panel);
-    cursor: pointer;
-    font: inherit;
     color: var(--bos-text);
     min-height: 2.5rem;
-    max-width: min(92vw, 18rem);
+    overflow: hidden;
+  }
+  .pill-main,
+  .pill-menu {
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    font: inherit;
+    color: inherit;
+    min-height: 2.5rem;
+    display: inline-flex;
+    align-items: center;
+  }
+  .pill-main {
+    flex: 1;
+    min-width: 0;
+    gap: 0.45rem;
+    padding: 0.35rem 0.35rem 0.35rem 0.65rem;
+    text-align: left;
+  }
+  .pill-menu {
+    padding: 0.35rem 0.65rem 0.35rem 0.25rem;
+    flex-shrink: 0;
+  }
+  .pill-main:focus-visible,
+  .pill-menu:focus-visible {
+    outline: 2px solid var(--bos-focus);
+    outline-offset: -2px;
   }
   .title {
     font-size: 0.68rem;
@@ -221,14 +267,36 @@
     color: transparent;
   }
   .code {
+    flex: 1;
+    min-width: 0;
     font-size: 0.72rem;
     color: var(--bos-text-muted);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  .help-btn {
+    align-self: center;
+    flex-shrink: 0;
+    width: 1.65rem;
+    height: 1.65rem;
+    margin: 0 0.15rem;
+    padding: 0;
+    border-radius: 999px;
+    border: 1px solid var(--bos-border);
+    background: rgba(12, 20, 36, 0.92);
+    color: var(--bos-neon-cyan);
+    font-weight: 700;
+    font-size: 0.85rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .help-btn:focus-visible {
+    outline: 2px solid var(--bos-focus);
+    outline-offset: 2px;
+  }
   .menu-icon {
-    margin-left: auto;
+    flex-shrink: 0;
     font-size: 1rem;
     color: var(--bos-neon-cyan);
   }
