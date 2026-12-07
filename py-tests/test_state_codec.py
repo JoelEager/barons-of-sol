@@ -11,6 +11,12 @@ from turn import new_game, roll  # noqa: E402
 
 
 class TestStateCodec(unittest.TestCase):
+    def test_public_state_omits_deck_order(self):
+        state = new_game(("ada", "bea"))
+        document = state_to_public(state)
+        self.assertNotIn("deck", document)
+        self.assertEqual(document["deck_count"], 36)
+
     def test_round_trip(self):
         state = new_game(("ada", "bea"))
         state = roll(state, (2, 3))

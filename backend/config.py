@@ -32,3 +32,9 @@ def load():
             cfg[key] = value
 
     return cfg
+
+
+def dev_dice_override_enabled(cfg: dict) -> bool:
+    if "devDiceOverride" in cfg:
+        return bool(cfg["devDiceOverride"])
+    return cfg.get("stage") == "local"

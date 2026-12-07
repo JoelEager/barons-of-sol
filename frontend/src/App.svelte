@@ -226,12 +226,9 @@
     localStorage.setItem(DICE_OVERRIDE_KEY, on ? "1" : "0");
   }
 
-  function pickDice(): [number, number] {
+  function pickDice(): [number, number] | null {
     if (devDiceAvailable && diceOverride) return [dieA, dieB];
-    return [
-      1 + Math.floor(Math.random() * 6),
-      1 + Math.floor(Math.random() * 6),
-    ];
+    return null;
   }
 
   function trackRecentGame(expiresAtSeconds?: number | null) {
