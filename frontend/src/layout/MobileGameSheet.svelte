@@ -22,7 +22,7 @@
     showDiceInputs: boolean;
     dieA: number;
     dieB: number;
-    pickDice: () => [number, number];
+    pickDice: () => [number, number] | null;
     act: (action: string, args?: Record<string, unknown>) => void | Promise<void>;
     deeds: Record<string, DeedRow>;
     onSheetHeight?: (px: number) => void;

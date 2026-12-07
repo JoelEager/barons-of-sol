@@ -15,9 +15,30 @@ AI_ADVANCE_MAX_STEPS = 1024
 DicePair = tuple[int, int]
 RollDice = Callable[[], DicePair]
 
+_DICE_ACTIONS = frozenset({"roll", "complete_flare_multiplier"})
+
 
 def default_roll_dice() -> DicePair:
     return (1 + secrets.randbelow(6), 1 + secrets.randbelow(6))
+
+
+def with_roll_dice(
+    action: str,
+    args: dict,
+    *,
+    roll_dice: RollDice,
+    accept_client_dice: bool = False,
+) -> dict:
+    """Attach dice for roll actions; client values only when override is allowed."""
+    if action not in _DICE_ACTIONS:
+        return args
+    resolved = dict(args)
+    client = resolved.pop("dice", None)
+    if accept_client_dice and client is not None:
+        resolved["dice"] = client
+    else:
+        resolved["dice"] = roll_dice()
+    return resolved
 
 
 def auto_advance(
@@ -51,8 +72,7 @@ def _run_ai_step(
     *,
     roll_dice: RollDice,
 ) -> GameState:
-    if action in ("roll", "complete_flare_multiplier"):
-        args = {**args, "dice": roll_dice()}
+    args = with_roll_dice(action, args, roll_dice=roll_dice)
     state = apply_action(state, action, args)
     return _with_log(
         state,

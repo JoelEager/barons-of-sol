@@ -33,7 +33,7 @@
     showDiceInputs: boolean;
     dieA: number;
     dieB: number;
-    pickDice: () => [number, number];
+    pickDice: () => [number, number] | null;
     act: (action: string, args?: Record<string, unknown>) => void | Promise<void>;
     onOpenDeed?: (nodeId: string) => void;
   }
@@ -136,7 +136,8 @@
       disabled={!rollRule.ok}
       title={disabledHint(rollRule)}
       onclick={() => {
-        void act("roll", { dice: pickDice() });
+        const dice = pickDice();
+        void act("roll", dice ? { dice } : {});
       }}>Roll</button>
     <button
       type="button"
@@ -329,7 +330,8 @@
     <button
       type="button"
       onclick={() => {
-        void act("complete_flare_multiplier", { dice: pickDice() });
+        const dice = pickDice();
+        void act("complete_flare_multiplier", dice ? { dice } : {});
       }}>Roll × move</button>
   </div>
 {:else if gameState.phase === "choose_flare_lose"}
