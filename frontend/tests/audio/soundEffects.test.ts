@@ -8,6 +8,8 @@ import {
   consumeNewSoundEvents,
   installUiSoundEffects,
   loadSoundPreferences,
+  MAX_QUEUED_SOUNDS,
+  playSoundEffect,
   soundCuesForEvents,
   SOUND_EFFECT_FILES,
   SOUND_PREFERENCES_KEY,
@@ -118,6 +120,32 @@ describe("sound event log cursor", () => {
     const log = [event("game_started"), event("moved")];
     expect(consumeNewSoundEvents(log, 1).events).toEqual([log[1]]);
     expect(consumeNewSoundEvents(log, 1).cursor).toBe(2);
+  });
+});
+
+describe("queued sound bound", () => {
+  it("keeps only the most recent cues once the queue is full", () => {
+    configureSoundEffects({ enabled: true, volume: 0.8 });
+    vi.useFakeTimers();
+    const played: string[] = [];
+    const play = vi
+      .spyOn(window.HTMLMediaElement.prototype, "play")
+      .mockImplementation(function (this: HTMLMediaElement) {
+        played.push(this.src);
+        return Promise.resolve();
+      });
+    try {
+      for (let i = 0; i < MAX_QUEUED_SOUNDS + 4; i++) {
+        playSoundEffect("credits-in", { delayMs: 1000 + i });
+      }
+      playSoundEffect("victory", { delayMs: 2000 });
+      vi.runAllTimers();
+      expect(played).toHaveLength(MAX_QUEUED_SOUNDS);
+      expect(played[played.length - 1]).toContain("notification-success-pluck");
+    } finally {
+      play.mockRestore();
+      vi.useRealTimers();
+    }
   });
 });
 

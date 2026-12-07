@@ -78,6 +78,11 @@ type StorageWriter = Pick<Storage, "setItem">;
 let preferences = { ...DEFAULT_SOUND_PREFERENCES };
 const audioElements = new Map<SoundEffectKey, HTMLAudioElement>();
 
+/** Cap on delayed cues awaiting their timer; beyond it the game has usually moved on. */
+export const MAX_QUEUED_SOUNDS = 16;
+
+const queuedSoundTimers: Array<ReturnType<typeof setTimeout>> = [];
+
 export function clampSoundVolume(value: unknown): number {
   const numeric = typeof value === "number" ? value : Number(value);
   if (!Number.isFinite(numeric)) return DEFAULT_SOUND_PREFERENCES.volume;
@@ -154,15 +159,25 @@ function playNow(key: SoundEffectKey, volumeScale: number): void {
   }
 }
 
+function queueSoundEffect(key: SoundEffectKey, volumeScale: number, delayMs: number): void {
+  if (queuedSoundTimers.length >= MAX_QUEUED_SOUNDS) {
+    clearTimeout(queuedSoundTimers.shift());
+  }
+  const timer = setTimeout(() => {
+    const index = queuedSoundTimers.indexOf(timer);
+    if (index >= 0) queuedSoundTimers.splice(index, 1);
+    if (preferences.enabled) playNow(key, volumeScale);
+  }, delayMs);
+  queuedSoundTimers.push(timer);
+}
+
 export function playSoundEffect(
   key: SoundEffectKey,
   { delayMs = 0, volumeScale = 1 }: PlaySoundOptions = {},
 ): void {
   if (!preferences.enabled) return;
   if (delayMs > 0) {
-    setTimeout(() => {
-      if (preferences.enabled) playNow(key, volumeScale);
-    }, delayMs);
+    queueSoundEffect(key, volumeScale, delayMs);
     return;
   }
   playNow(key, volumeScale);
