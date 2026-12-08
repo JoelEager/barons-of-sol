@@ -53,11 +53,6 @@ export interface BoardNode {
   start: boolean;
   deed?: Deed;
   bonus?: Bonus;
-  /**
-   * Pellets required in the tank to choose this landing.
-   * Sinope is the only node that sets it.
-   */
-  arrivalMinFuel?: number;
 }
 
 export interface BoardRules {
@@ -172,7 +167,6 @@ function isNode(value: unknown): value is BoardNode {
   if (typeof value.start !== "boolean") return false;
   if ("deed" in value && !isDeed(value.deed)) return false;
   if ("bonus" in value && !isBonus(value.bonus)) return false;
-  if ("arrivalMinFuel" in value && !isWhole(value.arrivalMinFuel, 1)) return false;
   return true;
 }
 

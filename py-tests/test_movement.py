@@ -2,7 +2,7 @@
 
 The destination table is the published roll check. Path tests lock the
 decision that a failed exit is not flown. Fuel tests lock when pellets
-are spent and when Sinope may be chosen.
+are spent and when a departure is gated by the tank.
 """
 
 import unittest
@@ -202,36 +202,6 @@ class TestSpecVectors(unittest.TestCase):
         self.assertEqual(lane.destinations, ("Neptune_Nereid",))
         self.assertEqual(lane.fuel_cost, 0)
 
-    def test_sinope_requires_five_pellets_at_decision_time(self):
-        # Graph only: the published choice includes Sinope.
-        both = legal_moves("Jupiter_Ganymede", 1)
-        self.assertEqual(both.destinations, ("Jupiter_Sinope", "Lab_Jupiter"))
-
-        # Five pellets allows the choice. Departure then spends the one pip,
-        # so the ship can arrive with fewer than five. That is intentional:
-        # the gate is the tank at decision time, after any refuel the caller
-        # has already folded in.
-        allowed = legal_moves("Jupiter_Ganymede", 1, fuel=5)
-        self.assertEqual(allowed.destinations, ("Jupiter_Sinope", "Lab_Jupiter"))
-        self.assertEqual(allowed.fuel_cost, 1)
-        self.assertTrue(allowed.requires_choice)
-
-        # Four pellets cannot choose Sinope. The orbit landing remains, and
-        # it is no longer a choice.
-        refused = legal_moves("Jupiter_Ganymede", 1, fuel=4)
-        self.assertEqual(refused.destinations, ("Lab_Jupiter",))
-        self.assertFalse(refused.requires_choice)
-        self.assertEqual(refused.fuel_cost, 1)
-
-        # Same gate one step back, where the branch is not the origin.
-        from_metis = legal_moves("Jupiter_Metis", 2, fuel=4)
-        self.assertEqual(from_metis.destinations, ("Lab_Jupiter",))
-        self.assertEqual(from_metis.options[0].path[0], "Jupiter_Metis")
-
-        # A roll the tank cannot pay never offers the choice.
-        stay = legal_moves("Jupiter_Ganymede", 6, fuel=5)
-        self.assertEqual(stay.reason, STAY_INSUFFICIENT_FUEL)
-
     def test_a_full_lap_is_outside_a_flare_move_and_uses_the_flown_path(self):
         # 81 exit-lane steps return to Earth. Arriving there with one pip left
         # is a pull-well and lands on Earth again. Arriving with two pips left
@@ -313,18 +283,9 @@ class TestSpecVectors(unittest.TestCase):
                         else:
                             self.assertEqual(rich.fuel_cost, distance)
                     else:
-                        # Departure is free. An empty tank can still lose a
-                        # destination that demands pellets on arrival (Sinope).
-                        self.assertEqual(broke.fuel_cost, 0)
-                        self.assertEqual(rich.fuel_cost, 0)
-                        for dest_id in broke.destinations:
-                            self.assertIn(dest_id, rich.destinations)
-                        for dest_id in rich.destinations:
-                            if dest_id in broke.destinations:
-                                continue
-                            minimum = board.node(dest_id).arrival_min_fuel
-                            self.assertIsNotNone(minimum)
-                            self.assertGreater(minimum, 0)
+                        # Departure is free and the tank never gates the
+                        # graph, so an empty tank flies the same plan.
+                        self.assertEqual(broke, rich)
 
 
 class TestSyntheticGraph(unittest.TestCase):
@@ -334,7 +295,7 @@ class TestSyntheticGraph(unittest.TestCase):
         rules = get_board().rules
         nodes = [
             Node("Hub", "body", ("ExitBody", "Around"), start=True),
-            Node("ExitBody", "body", ("Pit",), arrival_min_fuel=5),
+            Node("ExitBody", "body", ("Pit",)),
             Node("Pit", "well_orbit", ("Out",)),
             Node("Out", "space", ("End",)),
             Node("End", "space", ("Hub",)),
@@ -349,7 +310,7 @@ class TestSyntheticGraph(unittest.TestCase):
         # a legal origin for the pull-well cases.
         self.board = _board(nodes, rules)
 
-    def test_branch_fallback_and_the_arrival_gate(self):
+    def test_branch_fallback(self):
         choice = legal_moves("Hub", 1, board=self.board)
         self.assertEqual(choice.destinations, ("ExitBody", "Around"))
 
@@ -360,11 +321,6 @@ class TestSyntheticGraph(unittest.TestCase):
         exited = legal_moves("Hub", 3, board=self.board)
         self.assertEqual(exited.destinations, ("Out",))
         self.assertEqual(exited.options[0].path, ("Hub", "ExitBody", "Pit", "Out"))
-
-        gated = legal_moves("Hub", 1, fuel=4, board=self.board)
-        self.assertEqual(gated.destinations, ("Around",))
-        self.assertEqual(legal_moves("Hub", 1, fuel=5, board=self.board).destinations,
-                         ("ExitBody", "Around"))
 
     def test_pull_well_on_a_board_that_is_not_the_canonical_one(self):
         pulled = legal_moves("Home", 1, board=self.board)

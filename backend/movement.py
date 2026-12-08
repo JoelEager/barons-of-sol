@@ -24,14 +24,6 @@ Fuel is applied in the order the turn uses:
 3. A landing spends one pellet per pip when the ship leaves a body,
    including a pull-well that puts the ship back on the body it left.
    Docks, labs, Trader Stations, and open-space lanes spend nothing.
-4. A destination with `arrival_min_fuel` is then dropped unless the tank
-   already covers it. Sinope is the only such node: choosing it requires
-   5 pellets in the tank at decision time, or an immediate refuel up to
-   that. Refuel prices are game state, so the caller passes the tank
-   *after* any refuel it is committing to. The check is not "pellets left
-   after this move"; paying the departure cost may leave the ship short
-   of 5, and the next turn's ordinary fuel gate then keeps it there until
-   it can pay a clearing roll.
 """
 
 from collections import deque
@@ -41,7 +33,6 @@ from board import get_board
 
 STAY_INSUFFICIENT_FUEL = "insufficient_fuel"
 STAY_BLOCKED_BY_WELLS = "blocked_by_wells"
-STAY_ARRIVAL_FUEL = "arrival_fuel"
 STAY_NO_LANDING = "no_landing"
 
 
@@ -121,7 +112,7 @@ def legal_moves(origin_id, distance, *, fuel=None, board=None):
     """Legal landings for a ship at `origin_id` moving `distance` spaces.
 
     Omit `fuel` to evaluate the graph alone. Pass the Fusion-pellet tank
-    at decision time to apply the departure gate and the Sinope gate.
+    at decision time to apply the departure gate.
     """
     board = get_board() if board is None else board
     distance = _require_distance(distance)
@@ -140,14 +131,6 @@ def legal_moves(origin_id, distance, *, fuel=None, board=None):
         return _stay(origin_id, distance, blocked or STAY_NO_LANDING)
 
     options = tuple(_option(board, raw) for raw in raws)
-    if fuel is not None:
-        options = tuple(
-            option for option in options
-            if _arrival_allowed(board, option.destination_id, fuel)
-        )
-        if not options:
-            return _stay(origin_id, distance, STAY_ARRIVAL_FUEL)
-
     return MovePlan(
         origin_id=origin_id,
         distance=distance,
@@ -275,13 +258,6 @@ def _option(board, raw):
         lands_on_earth=destination == start_id,
         pulled_back=raw.pulled_back,
     )
-
-
-def _arrival_allowed(board, destination_id, fuel):
-    minimum = board.node(destination_id).arrival_min_fuel
-    if minimum is None:
-        return True
-    return fuel >= minimum
 
 
 def _stay(origin_id, distance, reason):

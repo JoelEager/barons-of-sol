@@ -30,7 +30,7 @@ _TOP_KEYS = frozenset({
     "id", "groups", "rules", "nodes",
 })
 _NODE_REQUIRED = frozenset({"id", "kind", "next", "start"})
-_NODE_OPTIONAL = frozenset({"deed", "bonus", "arrivalMinFuel"})
+_NODE_OPTIONAL = frozenset({"deed", "bonus"})
 _DEED_KEYS = frozenset({"price", "group", "rent", "fuel"})
 _BONUS_KEYS = frozenset({"type", "amount"})
 
@@ -82,7 +82,6 @@ class Node:
     start: bool = False
     deed: Deed | None = None
     bonus: Bonus | None = None
-    arrival_min_fuel: int | None = None
 
     @property
     def landable(self):
@@ -103,8 +102,7 @@ class Rules:
     do: Earth bonuses, `earth_fuel_price`, `station_price`, `max_fuel`,
     `min_fuel_to_depart`, and `low_fuel_threshold`. A body under the
     departure minimum is stranded only when the space cannot sell enough
-    pellets to close the gap. The operational Sinope gate is
-    `Node.arrival_min_fuel`. Disposing of a stranded player's assets is a
+    pellets to close the gap. Disposing of a stranded player's assets is a
     later step.
     """
 
@@ -214,11 +212,6 @@ def structural_problems(board):
             problems.append(f"{node.id} carries a deed but is a {node.kind}")
         if node.deed is not None and node.deed.group not in board.groups:
             problems.append(f"{node.id} deed group {node.deed.group!r} is not defined")
-        if node.arrival_min_fuel is not None:
-            if not node.landable:
-                problems.append(f"{node.id} sets an arrival fuel gate but cannot be landed on")
-            if node.arrival_min_fuel < 1:
-                problems.append(f"{node.id} arrival fuel gate must be at least 1")
 
     starts = [node for node in nodes.values() if node.start]
     if len(starts) != 1:
@@ -346,13 +339,6 @@ def _build_nodes(raw, problems):
             failed = True
         deed = _build_deed(raw_node.get("deed"), label, problems) if "deed" in raw_node else None
         bonus = _build_bonus(raw_node.get("bonus"), label, problems) if "bonus" in raw_node else None
-        arrival = None
-        if "arrivalMinFuel" in raw_node:
-            arrival = _integer(
-                raw_node.get("arrivalMinFuel"), f"{label} arrivalMinFuel", problems, minimum=1,
-            )
-            if arrival is None:
-                failed = True
         if "deed" in raw_node and deed is None:
             failed = True
         if "bonus" in raw_node and bonus is None:
@@ -364,7 +350,6 @@ def _build_nodes(raw, problems):
             start=bool(raw_node.get("start")) if isinstance(raw_node.get("start"), bool) else False,
             deed=deed,
             bonus=bonus,
-            arrival_min_fuel=arrival,
         )
     if failed or not nodes:
         return None

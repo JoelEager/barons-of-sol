@@ -188,12 +188,6 @@ class TestCanonicalBoard(unittest.TestCase):
         self.assertEqual(rules.earth_fuel_price, 25)
         self.assertEqual(rules.min_fuel_to_depart, 2)
         self.assertEqual(rules.low_fuel_threshold, 11)
-        self.assertEqual(self.board.node("Jupiter_Sinope").arrival_min_fuel, 5)
-        others = [
-            node.id for node in self.board.nodes.values()
-            if node.arrival_min_fuel is not None and node.id != "Jupiter_Sinope"
-        ]
-        self.assertEqual(others, [])
 
     def test_broken_edge_is_reported(self):
         earth = self.board.node("Earth")

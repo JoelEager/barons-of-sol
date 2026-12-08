@@ -160,11 +160,16 @@ class TestMovement(unittest.TestCase):
         self.assertEqual(chosen.phase, BUY)
         self.assertEqual(chosen.pending.price, 250)
 
-    def test_sinope_is_withheld_below_five_pellets(self):
+    def test_sinope_is_a_choice_at_any_fuel_level(self):
         state = _seat(self.state, "ada", node_id="Space_Jupiter_2", fuel=4)
         state = roll(state, (1, 2))
-        self.assertEqual(current_player(state).node_id, "Lab_Jupiter")
-        self.assertEqual(state.phase, BUY)
+        self.assertEqual(state.phase, CHOOSE_MOVE)
+        self.assertEqual(state.pending.destinations, ("Jupiter_Sinope", "Lab_Jupiter"))
+        chosen = choose_destination(state, "Jupiter_Sinope")
+        self.assertEqual(current_player(chosen).node_id, "Jupiter_Sinope")
+        self.assertEqual(current_player(chosen).fuel, 4)
+        self.assertEqual(chosen.phase, BUY)
+        self.assertEqual(chosen.pending.price, 45)
 
     def test_a_non_body_with_an_empty_tank_still_flies(self):
         state = _seat(self.state, "ada", node_id="Dock_Solar", fuel=0)
