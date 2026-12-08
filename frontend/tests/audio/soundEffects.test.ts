@@ -4,8 +4,10 @@ import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import type { GameEvent } from "../../src/api";
 import {
+  collapseSoundCues,
   configureSoundEffects,
   consumeNewSoundEvents,
+  EVENT_CUE_GAP_MS,
   installUiSoundEffects,
   loadSoundPreferences,
   MAX_QUEUED_SOUNDS,
@@ -120,6 +122,53 @@ describe("sound event log cursor", () => {
     const log = [event("game_started"), event("moved")];
     expect(consumeNewSoundEvents(log, 1).events).toEqual([log[1]]);
     expect(consumeNewSoundEvents(log, 1).cursor).toBe(2);
+  });
+});
+
+describe("large batch collapse", () => {
+  it("compresses a flood of cues into the queued-sound window", () => {
+    const events = Array.from({ length: 40 }, () => event("flare_drawn"));
+    const cues = collapseSoundCues(soundCuesForEvents(events, "bea"));
+    expect(cues).toHaveLength(MAX_QUEUED_SOUNDS);
+    expect(cues[0].delayMs).toBe(0);
+    expect(cues[cues.length - 1].delayMs).toBeLessThanOrEqual(
+      (MAX_QUEUED_SOUNDS - 1) * EVENT_CUE_GAP_MS,
+    );
+  });
+
+  it("keeps the game-over cue when sampling a large batch", () => {
+    const events = [
+      ...Array.from({ length: 40 }, () => event("flare_drawn")),
+      event("game_over", { player_id: "bea" }),
+    ];
+    const cues = collapseSoundCues(soundCuesForEvents(events, "bea"));
+    expect(cues[cues.length - 1].key).toBe("victory");
+  });
+
+  it("shrinks a sparse schedule that overshoots the queue window", () => {
+    const events = [
+      ...Array.from({ length: 12 }, () =>
+        event("moved", { player_id: "bea", path: ["Earth", "Luna", "Mars"] }),
+      ),
+      event("flare_drawn"),
+    ];
+    const raw = soundCuesForEvents(events, "ada");
+    expect(raw.length).toBeLessThanOrEqual(MAX_QUEUED_SOUNDS);
+    expect(raw[raw.length - 1].delayMs).toBeGreaterThan(
+      (MAX_QUEUED_SOUNDS - 1) * EVENT_CUE_GAP_MS,
+    );
+    const cues = collapseSoundCues(raw);
+    expect(cues[cues.length - 1].delayMs).toBeLessThanOrEqual(
+      (MAX_QUEUED_SOUNDS - 1) * EVENT_CUE_GAP_MS,
+    );
+  });
+
+  it("leaves an ordinary turn's cues untouched", () => {
+    const cues = soundCuesForEvents(
+      [event("flare_drawn"), event("eliminated"), event("game_over")],
+      "bea",
+    );
+    expect(collapseSoundCues(cues)).toEqual(cues);
   });
 });
 

@@ -338,12 +338,39 @@ export function soundCuesForEvents(
   return cues;
 }
 
+/**
+ * Fit an oversized cue schedule into the sound queue's capacity: sample at most
+ * `maxQueued` cues (always keeping the last one, often the game-over cue) and
+ * rescale their delays to one normal gap each. A giant log delta — e.g. the
+ * rest of an AI game arriving in a single poll — replays as a short summary
+ * instead of trickling sounds long after the game ended.
+ */
+export function collapseSoundCues(
+  cues: readonly SoundCue[],
+  maxQueued: number = MAX_QUEUED_SOUNDS,
+): SoundCue[] {
+  const lastIndex = cues.length - 1;
+  const lastDelayMs = cues[lastIndex]?.delayMs ?? 0;
+  const maxDelayMs = Math.max(0, (maxQueued - 1) * EVENT_CUE_GAP_MS);
+  if (cues.length <= maxQueued && lastDelayMs <= maxDelayMs) return [...cues];
+  const picked =
+    cues.length > maxQueued
+      ? maxQueued <= 1
+        ? [cues[lastIndex]]
+        : Array.from({ length: maxQueued }, (_, i) =>
+            cues[Math.round((i * lastIndex) / (maxQueued - 1))],
+          )
+      : cues;
+  const scale = lastDelayMs > 0 ? Math.min(1, maxDelayMs / lastDelayMs) : 1;
+  return picked.map((cue) => ({ ...cue, delayMs: Math.round(cue.delayMs * scale) }));
+}
+
 export function playEventSoundCues(
   events: readonly GameEvent[],
   viewerId = "",
   precedingEvents: readonly GameEvent[] = [],
 ): void {
-  for (const cue of soundCuesForEvents(events, viewerId, precedingEvents)) {
+  for (const cue of collapseSoundCues(soundCuesForEvents(events, viewerId, precedingEvents))) {
     playSoundEffect(cue.key, { delayMs: cue.delayMs, volumeScale: cue.volumeScale });
   }
 }
