@@ -130,6 +130,20 @@ describe("ship animation", () => {
     unmount(rendered);
     rendered = undefined;
   });
+
+  it("snaps the ship to its destination while the tab is hidden", async () => {
+    const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+    const harness = mount(BoardMapHarness, { target: document.body });
+    rendered = harness as ReturnType<typeof mount>;
+    flushSync();
+    harness.moveTo("Station_1");
+    flushSync();
+    const expected = expectedShipTranslate("Station_1");
+    const { x, y } = shipTranslate();
+    expect(x).toBeCloseTo(expected.x, 1);
+    expect(y).toBeCloseTo(expected.y, 1);
+    hidden.mockRestore();
+  });
 });
 
 describe("movement playback", () => {

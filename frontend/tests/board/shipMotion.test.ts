@@ -79,16 +79,29 @@ describe("shipMotion", () => {
     expect(known.ada).toBe("Station_1");
   });
 
-  it("waits out hidden time during sleepWhileVisible", async () => {
+  it("skips sleepWhileVisible while hidden", async () => {
     vi.useFakeTimers();
     try {
       let hidden = true;
-      const done = sleepWhileVisible(100, () => hidden);
-      const promise = done.then(() => "done");
-      await vi.advanceTimersByTimeAsync(50);
-      hidden = false;
+      const done = sleepWhileVisible(60000, () => hidden).then(() => "done");
       await vi.runAllTimersAsync();
-      await expect(promise).resolves.toBe("done");
+      await expect(done).resolves.toBe("done");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("sleeps the full duration while visible", async () => {
+    vi.useFakeTimers();
+    try {
+      let done = false;
+      void sleepWhileVisible(100, () => false).then(() => {
+        done = true;
+      });
+      await vi.advanceTimersByTimeAsync(99);
+      expect(done).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(done).toBe(true);
     } finally {
       vi.useRealTimers();
     }

@@ -110,19 +110,9 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-/** Like sleep, but only counts time while isPaused() is false. */
+/** Like sleep, but resolves at once while isPaused() holds so hidden tabs skip animation waits. */
 export async function sleepWhileVisible(ms: number, isPaused: () => boolean): Promise<void> {
-  let remaining = ms;
-  while (remaining > 0) {
-    while (isPaused()) {
-      await sleep(32);
-    }
-    const slice = Math.min(remaining, 32);
-    await sleep(slice);
-    if (!isPaused()) {
-      remaining -= slice;
-    }
-  }
+  if (!isPaused()) await sleep(ms);
 }
 
 /** Hash player id to a stable bob phase delay in seconds. */

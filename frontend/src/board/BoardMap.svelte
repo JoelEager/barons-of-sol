@@ -200,11 +200,12 @@
     // origin synchronously keeps the destination out of the first frame.
     const list = players;
     untrack(() => {
+      // A hidden tab settles moves at once so the next turn isn't blocked on animation.
       const { poses, moves } = reserveShipOrigins(
         shipPoses,
         list,
         knownNodes,
-        animating,
+        animating || motionPaused,
       );
       shipPoses = poses;
       if (moves.length === 0 || animating) {
