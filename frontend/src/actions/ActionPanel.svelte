@@ -224,7 +224,7 @@
       class="compact"
       disabled={!buyTokens.ok}
       onclick={() => act("buy_stations", { count: 1 })}
-    >+1 {FUEL_DEPOT_NAME}</button>
+    >Buy {FUEL_DEPOT_NAME}</button>
   </div>
   {@render actionHelpLine()}
   <details class="more-actions" bind:open={moreActionsOpen}>
@@ -235,7 +235,7 @@
         class="compact"
         disabled={!sellTokensRule.ok}
         onclick={() => act("sell_tokens", { count: 1 })}
-      >Sell 1 {FUEL_DEPOT_NAME}</button>
+      >Sell {FUEL_DEPOT_NAME}</button>
     </div>
     {#if me && me.unplaced_stations >= 1}
       <p class="label">Place a {FUEL_DEPOT_NAME}:</p>
