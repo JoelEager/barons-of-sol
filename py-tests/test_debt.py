@@ -10,6 +10,7 @@ from dataclasses import replace
 
 import _paths  # noqa: F401
 
+from board import get_board  # noqa: E402
 from turn import (  # noqa: E402
     DEBT,
     GAME_OVER,
@@ -29,6 +30,8 @@ from turn import (  # noqa: E402
     sell_deed,
     sell_tokens,
 )
+
+RULES = get_board().rules
 
 
 def _seat(state, player_id, **changes):
@@ -65,7 +68,7 @@ class TestBuyback(unittest.TestCase):
         sold = sell_deed(state, "Mercury")
         self.assertIsNone(sold.deeds["Mercury"].owner_id)
         self.assertFalse(sold.deeds["Mercury"].has_station)
-        self.assertEqual(current_player(sold).credits, 1995 + 375)
+        self.assertEqual(current_player(sold).credits, RULES.start_credits + 375)
         self.assertEqual(sold.phase, PRE_ROLL)
 
     def test_a_station_stays_on_the_deed_and_is_paid_for(self):
@@ -74,7 +77,7 @@ class TestBuyback(unittest.TestCase):
         sold = sell_deed(state, "Venus")
         self.assertIsNone(sold.deeds["Venus"].owner_id)
         self.assertTrue(sold.deeds["Venus"].has_station)
-        self.assertEqual(current_player(sold).credits, 1995 + 975)
+        self.assertEqual(current_player(sold).credits, RULES.start_credits + 975)
         self.assertEqual(purchase_price(sold, "Venus"), 975)
 
     def test_tokens_are_sold_at_a_trader_station_and_return_to_the_supply(self):
@@ -83,10 +86,11 @@ class TestBuyback(unittest.TestCase):
             sell_tokens(state, 1)
         state = roll(state, (2, 3))
         self.assertEqual(current_player(state).node_id, "Station_1")
+        supply = state.station_supply
         sold = sell_tokens(state, 1)
-        self.assertEqual(current_player(sold).unplaced_stations, 2)
-        self.assertEqual(current_player(sold).credits, 1995 + 450 + 500)
-        self.assertEqual(sold.station_supply, 41)
+        self.assertEqual(current_player(sold).unplaced_stations, RULES.start_stations - 1)
+        self.assertEqual(current_player(sold).credits, RULES.start_credits + 450 + 500)
+        self.assertEqual(sold.station_supply, supply + 1)
         with self.assertRaises(TurnError):
             sell_deed(roll(new_game(("ada", "bea")), (1, 2)), "Dock_Solar")
 
@@ -95,14 +99,15 @@ class TestDebt(unittest.TestCase):
     def test_one_token_covers_the_rent(self):
         state = _mercury_debt(credits=535)
         self.assertEqual(current_player(state).node_id, "Mercury")
+        supply = state.station_supply
         paid = sell_tokens(state, 1)
         ada = current_player(paid)
         self.assertEqual(paid.phase, POST_ROLL)
         self.assertIsNone(paid.pending)
         self.assertEqual(ada.credits, 0)
-        self.assertEqual(ada.unplaced_stations, 2)
-        self.assertEqual(paid.players[1].credits, 1995 + 1035)
-        self.assertEqual(paid.station_supply, 41)
+        self.assertEqual(ada.unplaced_stations, RULES.start_stations - 1)
+        self.assertEqual(paid.players[1].credits, RULES.start_credits + 1035)
+        self.assertEqual(paid.station_supply, supply + 1)
         self.assertIn("debt_paid", [event.kind for event in paid.log])
 
     def test_tokens_are_sold_before_deeds(self):
@@ -118,7 +123,7 @@ class TestDebt(unittest.TestCase):
         self.assertEqual(current_player(state).credits, 500 + 975 - 1035)
         self.assertIsNone(state.deeds["Venus"].owner_id)
         self.assertTrue(state.deeds["Venus"].has_station)
-        self.assertEqual(state.players[1].credits, 1995 + 1035)
+        self.assertEqual(state.players[1].credits, RULES.start_credits + 1035)
 
     def test_bankruptcy_gives_the_creditor_what_is_left(self):
         state = _mercury_debt(credits=100, unplaced_stations=2)
@@ -133,8 +138,8 @@ class TestDebt(unittest.TestCase):
         self.assertEqual(done.deeds["Venus"].owner_id, "bea")
         self.assertTrue(done.deeds["Venus"].has_station)
         # The 1035 is not paid on top of the assets she already took.
-        self.assertEqual(done.players[1].credits, 1995 + 100)
-        self.assertEqual(done.players[1].unplaced_stations, 3 + 2)
+        self.assertEqual(done.players[1].credits, RULES.start_credits + 100)
+        self.assertEqual(done.players[1].unplaced_stations, RULES.start_stations + 2)
         self.assertEqual(done.log[-1].kind, "game_over")
         self.assertEqual(done.log[-1].player_id, "bea")
 
@@ -168,12 +173,12 @@ class TestStranded(unittest.TestCase):
         supply = state.station_supply
         stranded = roll(state, (2, 2))
         self.assertEqual(stranded.phase, STRANDED)
-        self.assertEqual(stranded.players[1].credits, 1995)
+        self.assertEqual(stranded.players[1].credits, RULES.start_credits)
         done = resolve_stranded(stranded)
         self.assertEqual(done.phase, GAME_OVER)
         self.assertEqual(current_player(done).id, "bea")
-        self.assertEqual(done.players[1].credits, 1995)
-        self.assertEqual(done.players[1].unplaced_stations, 3)
+        self.assertEqual(done.players[1].credits, RULES.start_credits)
+        self.assertEqual(done.players[1].unplaced_stations, RULES.start_stations)
         self.assertTrue(done.players[0].eliminated)
         self.assertEqual(done.players[0].credits, 0)
         self.assertEqual(done.players[0].node_id, "")

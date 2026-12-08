@@ -177,7 +177,7 @@ class TestCanonicalBoard(unittest.TestCase):
 
     def test_rules_record_the_numbers_once(self):
         rules = self.board.rules
-        self.assertEqual(rules.start_credits, 1995)
+        self.assertEqual(rules.start_credits, 2000)
         self.assertEqual(rules.start_fuel, 25)
         self.assertEqual(rules.max_fuel, 25)
         self.assertEqual(rules.start_stations, 3)

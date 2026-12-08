@@ -5,6 +5,7 @@ from dataclasses import replace
 
 import _paths  # noqa: F401
 
+from board import get_board  # noqa: E402
 from flare import default_deck_order, get_card, load_deck  # noqa: E402
 from turn import (  # noqa: E402
     CHOOSE_FLARE_DEED,
@@ -21,6 +22,8 @@ from turn import (  # noqa: E402
     play_solar_flare,
     roll,
 )
+
+RULES = get_board().rules
 
 
 def _deck(*first):
@@ -59,11 +62,11 @@ class TestDoubles(unittest.TestCase):
         state = roll(state, (2, 2))
         state = play_solar_flare(state)
         self.assertEqual(state.phase, PRE_ROLL)
-        self.assertEqual(current_player(state).credits, 1995 + 400)
+        self.assertEqual(current_player(state).credits, RULES.start_credits + 400)
         again = roll(state, (2, 2))
         again = play_solar_flare(again)
         self.assertEqual(again.phase, PRE_ROLL)
-        self.assertEqual(current_player(again).credits, 1995 + 400 + 900)
+        self.assertEqual(current_player(again).credits, RULES.start_credits + 400 + 900)
 
 
 class TestAdvance(unittest.TestCase):
@@ -74,7 +77,7 @@ class TestAdvance(unittest.TestCase):
         state = play_solar_flare(state)
         ada = current_player(state)
         self.assertEqual(ada.node_id, "Station_1")
-        self.assertEqual(ada.credits, 1995 + 500 + 450)
+        self.assertEqual(ada.credits, RULES.start_credits + 500 + 450)
         self.assertEqual(ada.fuel, 24)
 
     def test_advance_insufficient_fuel_strands(self):
@@ -93,7 +96,7 @@ class TestMultiplier(unittest.TestCase):
         self.assertEqual(state.pending.card_id, "SF_MULT_2")
         moved = complete_flare_multiplier(state, (2, 3))
         self.assertNotEqual(current_player(moved).node_id, "Earth")
-        self.assertLess(current_player(moved).fuel, 25)
+        self.assertLess(current_player(moved).fuel, RULES.start_fuel)
 
 
 class TestDisputes(unittest.TestCase):

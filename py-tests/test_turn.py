@@ -11,6 +11,7 @@ from dataclasses import replace
 
 import _paths  # noqa: F401
 
+from board import get_board  # noqa: E402
 from turn import (  # noqa: E402
     BUY,
     CHOOSE_MOVE,
@@ -36,6 +37,8 @@ from turn import (  # noqa: E402
     rent_due,
     roll,
 )
+
+RULES = get_board().rules
 
 
 def _seat(state, player_id, **changes):
@@ -63,12 +66,12 @@ class TestSetup(unittest.TestCase):
         self.assertEqual(state.turn_index, 0)
         self.assertEqual(current_player(state).name, "Ada")
         self.assertEqual(current_player(state).node_id, "Earth")
-        self.assertEqual(current_player(state).credits, 1995)
-        self.assertEqual(current_player(state).fuel, 25)
-        self.assertEqual(current_player(state).unplaced_stations, 3)
+        self.assertEqual(current_player(state).credits, RULES.start_credits)
+        self.assertEqual(current_player(state).fuel, RULES.start_fuel)
+        self.assertEqual(current_player(state).unplaced_stations, RULES.start_stations)
         self.assertEqual(state.players[1].name, "bea")
-        # 46 tokens, three each, two players.
-        self.assertEqual(state.station_supply, 40)
+        # The supply is the total minus the tokens dealt to each seat.
+        self.assertEqual(state.station_supply, RULES.total_stations - 2 * RULES.start_stations)
         self.assertEqual(len(state.deeds), 48)
         self.assertTrue(all(deed.owner_id is None for deed in state.deeds.values()))
         self.assertFalse(any(deed.has_station for deed in state.deeds.values()))
@@ -101,8 +104,8 @@ class TestMovement(unittest.TestCase):
         state = roll(self.state, (2, 3))
         ada = current_player(state)
         self.assertEqual(ada.node_id, "Station_1")
-        self.assertEqual(ada.fuel, 20)
-        self.assertEqual(ada.credits, 1995 + 450)
+        self.assertEqual(ada.fuel, RULES.start_fuel - 5)
+        self.assertEqual(ada.credits, RULES.start_credits + 450)
         self.assertEqual(state.phase, POST_ROLL)
         self.assertEqual(state.last_roll, (2, 3))
         self.assertIn("station_bonus", _kinds(state))
@@ -183,7 +186,7 @@ class TestBonuses(unittest.TestCase):
         for landed, label in ((exact, "exact"), (pulled, "pulled")):
             with self.subTest(label=label):
                 self.assertEqual(current_player(landed).node_id, "Earth")
-                self.assertEqual(current_player(landed).credits, 1995 + 1000)
+                self.assertEqual(current_player(landed).credits, RULES.start_credits + 1000)
                 self.assertIn("landed_earth", _kinds(landed))
                 self.assertNotIn("passed_earth", _kinds(landed))
                 self.assertEqual(landed.phase, POST_ROLL)
@@ -194,8 +197,8 @@ class TestBonuses(unittest.TestCase):
         state = roll(state, (1, 5))
         ada = current_player(state)
         self.assertEqual(ada.node_id, "Station_1")
-        self.assertEqual(ada.fuel, 25)
-        self.assertEqual(ada.credits, 1995 + 500 + 450)
+        self.assertEqual(ada.fuel, RULES.start_fuel)
+        self.assertEqual(ada.credits, RULES.start_credits + 500 + 450)
         self.assertIn("passed_earth", _kinds(state))
         self.assertIn("station_bonus", _kinds(state))
 
@@ -204,8 +207,8 @@ class TestBonuses(unittest.TestCase):
         state = roll(state, (1, 2))
         ada = current_player(state)
         self.assertEqual(ada.node_id, "Station_4")
-        self.assertEqual(ada.unplaced_stations, 4)
-        self.assertEqual(state.station_supply, 39)
+        self.assertEqual(ada.unplaced_stations, RULES.start_stations + 1)
+        self.assertEqual(state.station_supply, self.state.station_supply - 1)
         self.assertEqual(state.phase, POST_ROLL)
 
     def test_station_iv_skips_the_grant_when_the_supply_is_empty(self):
@@ -213,7 +216,7 @@ class TestBonuses(unittest.TestCase):
         state = replace(state, station_supply=0)
         state = roll(state, (1, 2))
         self.assertEqual(current_player(state).node_id, "Station_4")
-        self.assertEqual(current_player(state).unplaced_stations, 3)
+        self.assertEqual(current_player(state).unplaced_stations, RULES.start_stations)
         self.assertEqual(state.station_supply, 0)
         self.assertIn("station_unavailable", _kinds(state))
 
@@ -236,9 +239,9 @@ class TestRent(unittest.TestCase):
         state = _own(self.state, "Mercury", "bea")
         state = roll(state, (1, 3))
         self.assertEqual(current_player(state).node_id, "Mercury")
-        self.assertEqual(current_player(state).credits, 1995 - 1035)
-        self.assertEqual(current_player(state).fuel, 21)
-        self.assertEqual(state.players[1].credits, 1995 + 1035)
+        self.assertEqual(current_player(state).credits, RULES.start_credits - 1035)
+        self.assertEqual(current_player(state).fuel, RULES.start_fuel - 4)
+        self.assertEqual(state.players[1].credits, RULES.start_credits + 1035)
         self.assertEqual(state.phase, POST_ROLL)
         self.assertIn("rent_paid", _kinds(state))
 
@@ -250,15 +253,15 @@ class TestRent(unittest.TestCase):
         state = roll(state, (1, 2))
         self.assertEqual(current_player(state).node_id, "Earth_Moon")
         self.assertEqual(current_player(state).credits, 500 - 440)
-        self.assertEqual(state.players[1].credits, 1995 + 440)
+        self.assertEqual(state.players[1].credits, RULES.start_credits + 440)
         self.assertEqual(state.phase, POST_ROLL)
         self.assertNotIn("debt", _kinds(state))
 
     def test_your_own_deed_is_free(self):
         state = _own(self.state, "Mercury", "ada")
         state = roll(state, (1, 3))
-        self.assertEqual(current_player(state).credits, 1995)
-        self.assertEqual(state.players[1].credits, 1995)
+        self.assertEqual(current_player(state).credits, RULES.start_credits)
+        self.assertEqual(state.players[1].credits, RULES.start_credits)
         self.assertEqual(state.phase, POST_ROLL)
 
     def test_unpaid_rent_is_a_debt_hook(self):
@@ -267,7 +270,7 @@ class TestRent(unittest.TestCase):
         state = roll(state, (1, 3))
         self.assertEqual(state.phase, DEBT)
         self.assertEqual(current_player(state).credits, 50)
-        self.assertEqual(state.players[1].credits, 1995)
+        self.assertEqual(state.players[1].credits, RULES.start_credits)
         self.assertEqual(state.pending, DebtDue("ada", "bea", 1035, "Mercury"))
         with self.assertRaises(TurnError):
             end_turn(state)
@@ -279,8 +282,8 @@ class TestRent(unittest.TestCase):
         ada = current_player(state)
         self.assertEqual(ada.node_id, "Jupiter_Ganymede")
         self.assertEqual(ada.fuel, 3)
-        self.assertEqual(ada.credits, 1995 - 125)
-        self.assertEqual(state.players[1].credits, 1995 + 125)
+        self.assertEqual(ada.credits, RULES.start_credits - 125)
+        self.assertEqual(state.players[1].credits, RULES.start_credits + 125)
         self.assertEqual(state.phase, POST_ROLL)
         self.assertNotIn("buy_offer", _kinds(state))
         self.assertNotIn("station_bonus", _kinds(state))
@@ -291,7 +294,7 @@ class TestRent(unittest.TestCase):
         state = roll(state, (1, 2))
         self.assertEqual(current_player(state).node_id, "Jupiter_Sinope")
         self.assertEqual(current_player(state).fuel, 10)
-        self.assertEqual(current_player(state).credits, 1995 - 20)
+        self.assertEqual(current_player(state).credits, RULES.start_credits - 20)
         self.assertEqual(state.phase, POST_ROLL)
 
     def test_a_stay_on_an_unowned_deed_is_not_a_new_offer(self):
@@ -313,11 +316,11 @@ class TestBuying(unittest.TestCase):
         bought = buy_deed(offered)
         self.assertEqual(bought.phase, POST_ROLL)
         self.assertEqual(bought.deeds["Mercury"].owner_id, "ada")
-        self.assertEqual(current_player(bought).credits, 1995 - 375)
+        self.assertEqual(current_player(bought).credits, RULES.start_credits - 375)
         declined = decline_buy(offered)
         self.assertEqual(declined.phase, POST_ROLL)
         self.assertIsNone(declined.deeds["Mercury"].owner_id)
-        self.assertEqual(current_player(declined).credits, 1995)
+        self.assertEqual(current_player(declined).credits, RULES.start_credits)
 
     def test_a_station_left_on_the_deed_adds_its_price(self):
         state = roll(self.state, (1, 3))
@@ -326,7 +329,7 @@ class TestBuying(unittest.TestCase):
         state = replace(state, deeds=deeds, pending=BuyOffer("Mercury", 375 + 500))
         self.assertEqual(purchase_price(state, "Mercury"), 875)
         bought = buy_deed(state)
-        self.assertEqual(current_player(bought).credits, 1995 - 875)
+        self.assertEqual(current_player(bought).credits, RULES.start_credits - 875)
         self.assertTrue(bought.deeds["Mercury"].has_station)
         self.assertEqual(bought.deeds["Mercury"].owner_id, "ada")
 
@@ -351,9 +354,9 @@ class TestHooks(unittest.TestCase):
         state = roll(state, (4, 4))
         ada = current_player(state)
         self.assertEqual(ada.node_id, "Earth")
-        self.assertEqual(ada.fuel, 25)
-        self.assertEqual(ada.credits, 1995)
-        self.assertEqual(state.players[1].credits, 1995)
+        self.assertEqual(ada.fuel, RULES.start_fuel)
+        self.assertEqual(ada.credits, RULES.start_credits)
+        self.assertEqual(state.players[1].credits, RULES.start_credits)
         self.assertEqual(state.phase, SOLAR_FLARE)
         self.assertIsInstance(state.pending, FlareReveal)
         self.assertEqual(state.pending.card_id, "SF_ADV_MERCURY")
@@ -383,7 +386,7 @@ class TestHooks(unittest.TestCase):
         self.assertEqual(state.pending, StrandedPending("ada"))
         self.assertEqual(ada.node_id, "Mars")
         self.assertEqual(ada.fuel, 1)
-        self.assertEqual(ada.credits, 1995)
+        self.assertEqual(ada.credits, RULES.start_credits)
         self.assertIsNone(state.last_roll)
         self.assertFalse(ada.eliminated)
         with self.assertRaises(TurnError):
