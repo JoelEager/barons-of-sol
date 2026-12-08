@@ -116,7 +116,9 @@
             <span class="meta bos-tabular">
               {player.credits} Cr · {player.fuel} Pellets · {player.unplaced_stations} Depots
             </span>
-            <span class="meta loc">{nodeLabel(player.node_id)}</span>
+            <span class="meta loc">
+              {nodeLabel(player.node_id)} · {deedsForPlayer.length} {deedsForPlayer.length === 1 ? "deed" : "deeds"}
+            </span>
           {/if}
         </span>
         <span class="chevron" aria-hidden="true">{open ? "▾" : "▸"}</span>
@@ -251,7 +253,7 @@
     color: var(--bos-neon-cyan);
     font-size: 1rem;
     line-height: 1;
-    padding-top: 0.2rem;
+    align-self: flex-end;
   }
   .badge {
     font-size: 0.6rem;
