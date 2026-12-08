@@ -439,9 +439,6 @@
     }
   }
 
-  function pickLanding(nodeId: string) {
-    void act("choose_destination", { destination_id: nodeId });
-  }
 
   const myTurn = $derived(
     !isSpectator(playerId) &&
@@ -485,9 +482,6 @@
     seenHowToPlay = true;
   }
 
-  const canPickOnBoard = $derived(
-    Boolean(token && myTurn && snapshot?.state.phase === "choose_move" && landingChoices.length > 0),
-  );
 
   function openDeedCard(nodeId: string, fromMap = false) {
     deedCardNodeId = nodeId;
@@ -786,8 +780,6 @@
           players={snapshot.state.players}
           deeds={snapshot.state.deeds}
           landingChoices={landingChoices}
-          canPickLanding={canPickOnBoard}
-          onPickLanding={pickLanding}
           overlayInsets={mapOverlayInsets}
           {fitTick}
           mobileMap={isMobile}

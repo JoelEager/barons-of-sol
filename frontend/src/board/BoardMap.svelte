@@ -54,8 +54,6 @@
     deeds: Record<string, DeedRow>;
     data?: BoardData;
     landingChoices?: string[];
-    canPickLanding?: boolean;
-    onPickLanding?: (nodeId: string) => void;
     overlayInsets?: MapInsets;
     fitTick?: number;
     mobileMap?: boolean;
@@ -70,8 +68,6 @@
     deeds,
     data = board,
     landingChoices = [],
-    canPickLanding = false,
-    onPickLanding,
     overlayInsets = { left: 0, right: 0, top: 0, bottom: 0 },
     fitTick = 0,
     mobileMap = false,
@@ -241,12 +237,8 @@
     });
   });
 
-  type NodeClickAction = "landing" | "deed";
-
-  function nodeClickAction(node: BoardNode): NodeClickAction | null {
-    if (canPickLanding && choiceSet.has(node.id)) return "landing";
-    if (node.deed && onOpenDeed) return "deed";
-    return null;
+  function nodeClickAction(node: BoardNode): "deed" | null {
+    return node.deed && onOpenDeed ? "deed" : null;
   }
 
   function nodeFromTarget(target: EventTarget | null): BoardNode | null {
@@ -257,12 +249,7 @@
 
   function handleNodeActivate(node: BoardNode) {
     if (suppressClick) return;
-    const action = nodeClickAction(node);
-    if (action === "landing") {
-      onPickLanding?.(node.id);
-      return;
-    }
-    if (action === "deed") onOpenDeed?.(node.id);
+    if (nodeClickAction(node) === "deed") onOpenDeed?.(node.id);
   }
 
   export function nodeClientPoint(nodeId: string): { x: number; y: number } | null {
@@ -480,7 +467,7 @@
   >
     <defs>
       <filter id="glow-legal" x="-50%" y="-50%" width="200%" height="200%">
-        <feDropShadow dx="0" dy="0" stdDeviation="4" flood-color="#74c0fc" flood-opacity="0.9" />
+        <feDropShadow dx="0" dy="0" stdDeviation="4" flood-color="#3cf2ff" flood-opacity="0.9" />
       </filter>
       <filter id="glow-sun" x="-100%" y="-100%" width="300%" height="300%">
         <feGaussianBlur stdDeviation="14" />
@@ -589,6 +576,7 @@
       {@const pos = positions.get(node.id)}
       {#if pos}
         {@const landable = choiceSet.has(node.id)}
+        {@const dimmed = choiceSet.size > 0 && !landable}
         {@const clickAction = nodeClickAction(node)}
         {@const hasStation = mapDeeds[node.id]?.has_station}
         {@const ownerId = mapDeeds[node.id]?.owner_id}
@@ -616,11 +604,10 @@
             <circle
               r={r}
               fill={groupColor(node.deed?.group ?? "Earth")}
-              stroke={landable ? "#74c0fc" : "#1a1f36"}
-              stroke-width={landable ? 3 : 1.2}
+              stroke="#1a1f36"
+              stroke-width="1.2"
               opacity="1"
               filter={landable ? "url(#glow-legal)" : undefined}
-              class:pointer={clickAction === "landing"}
               class:deed-pointer={clickAction === "deed"}
             />
             {#if orreryLayoutMeta}
@@ -628,15 +615,14 @@
               <circle
                 r={r}
                 fill="none"
-                stroke={landable ? "#74c0fc" : "#1a1f36"}
-                stroke-width={landable ? 3 : 1.2}
+                stroke="#1a1f36"
+                stroke-width="1.2"
                 pointer-events="none"
               />
             {/if}
           {:else}
             {@const icon = locationIconPath(node.kind, node)}
             <g
-              class:pointer={clickAction === "landing"}
               class:deed-inspect={clickAction === "deed"}
               transform={`scale(${locationIconScale(node.kind)})`}
             >
@@ -679,6 +665,7 @@
           <g
             class="node clickable"
             class:landable
+            class:dimmed
             data-node-id={node.id}
             transform={`translate(${pos.x}, ${pos.y})`}
             role="button"
@@ -704,6 +691,7 @@
           <g
             class="node"
             class:landable
+            class:dimmed
             data-node-id={node.id}
             transform={`translate(${pos.x}, ${pos.y})`}
             role="group"
@@ -739,9 +727,6 @@
       {/each}
     </g>
   </svg>
-  {#if canPickLanding && landingChoices.length > 0}
-    <p class="hint">Highlighted spaces are legal landings — click one to land.</p>
-  {/if}
 </section>
 
 <style>
@@ -788,7 +773,12 @@
     stroke-opacity: 0.9;
     filter: drop-shadow(0 0 2px rgba(60, 242, 255, 0.35));
   }
-  .node.clickable .pointer,
+  .node {
+    transition: opacity 0.2s ease;
+  }
+  .node.dimmed {
+    opacity: 0.3;
+  }
   .node .deed-inspect,
   .node .deed-pointer {
     cursor: pointer;
@@ -826,20 +816,6 @@
   }
   .label.body-label.visible {
     filter: none;
-  }
-  .hint {
-    position: absolute;
-    left: 0.5rem;
-    right: 0.5rem;
-    bottom: 0.35rem;
-    margin: 0;
-    padding: 0.35rem 0.5rem;
-    font-size: 0.75rem;
-    color: #e8ecf4;
-    background: rgba(12, 18, 32, 0.78);
-    border-radius: 0.35rem;
-    pointer-events: none;
-    text-align: center;
   }
   .board.motion-paused :global(*) {
     animation-play-state: paused !important;

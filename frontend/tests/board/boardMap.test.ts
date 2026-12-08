@@ -30,21 +30,19 @@ function pointer(target: Element, type: string, x = 0, y = x) {
   target.dispatchEvent(event);
 }
 
-function renderMap(onPickLanding = vi.fn()) {
+function renderMap(onOpenDeed = vi.fn()) {
   rendered = mount(BoardMap, {
     target: document.body,
     props: {
       players: [],
       deeds: {},
       landingChoices: ["Mars"],
-      canPickLanding: true,
-      onPickLanding,
+      onOpenDeed,
     },
   });
   flushSync();
   const svg = document.querySelector("svg.board") as SVGSVGElement;
-  const marker = document.querySelector(".node.clickable circle") as SVGCircleElement;
-  return { svg, marker, onPickLanding };
+  return { svg, onOpenDeed };
 }
 
 function nodeByName(name: string): Element {
@@ -386,9 +384,18 @@ describe("deed inspection", () => {
   });
 });
 
-describe("board destination selection", () => {
-  it("keeps a stationary marker click intact instead of capturing it for panning", () => {
-    const { svg, marker, onPickLanding } = renderMap();
+describe("board destination inspection", () => {
+  it("dims non-destination nodes while a landing choice is pending", () => {
+    renderMap();
+    expect(nodeByName("Mars").classList.contains("dimmed")).toBe(false);
+    expect(nodeByName("Mars").classList.contains("landable")).toBe(true);
+    expect(nodeByName("Venus").classList.contains("dimmed")).toBe(true);
+    expect(nodeByName("Solar Space Dock").classList.contains("dimmed")).toBe(true);
+  });
+
+  it("opens a destination's deed card on click instead of landing there", () => {
+    const { svg, onOpenDeed } = renderMap();
+    const marker = nodeByName("Mars").querySelector("circle.deed-pointer")!;
     const capture = vi.fn();
     const release = vi.fn();
     Object.assign(svg, { setPointerCapture: capture, releasePointerCapture: release });
@@ -398,12 +405,13 @@ describe("board destination selection", () => {
     pointer(marker, "pointerup", 100);
     marker.dispatchEvent(new MouseEvent("click", { bubbles: true }));
 
-    expect(onPickLanding).toHaveBeenCalledWith("Mars");
+    expect(onOpenDeed).toHaveBeenCalledWith("Mars");
     expect(release).toHaveBeenCalledWith(1);
   });
 
-  it("captures a marker gesture once it becomes a drag and suppresses selection", async () => {
-    const { svg, marker, onPickLanding } = renderMap();
+  it("captures a marker gesture once it becomes a drag and suppresses inspection", async () => {
+    const { svg, onOpenDeed } = renderMap();
+    const marker = nodeByName("Mars").querySelector("circle.deed-pointer")!;
     const capture = vi.fn();
     Object.assign(svg, { setPointerCapture: capture, releasePointerCapture: vi.fn() });
 
@@ -412,11 +420,11 @@ describe("board destination selection", () => {
     expect(capture).toHaveBeenCalledWith(1);
     pointer(svg, "pointerup", 120);
     marker.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-    expect(onPickLanding).not.toHaveBeenCalled();
+    expect(onOpenDeed).not.toHaveBeenCalled();
 
     await new Promise((resolve) => queueMicrotask(resolve));
     marker.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-    expect(onPickLanding).toHaveBeenCalledWith("Mars");
+    expect(onOpenDeed).toHaveBeenCalledWith("Mars");
   });
 
   it("retains immediate capture for panning that starts on the background", () => {

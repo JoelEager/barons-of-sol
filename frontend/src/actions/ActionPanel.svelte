@@ -61,7 +61,6 @@
     onOpenHowTo,
   }: Props = $props();
 
-  let destination = $state("");
   let placeNode = $state("");
   let sellDeedNode = $state("");
   let deedPickNode = $state("");
@@ -279,23 +278,15 @@
     {/if}
   </details>
 {:else if gameState.phase === "choose_move"}
-  <p class="label">Click a highlighted space on the board to land.</p>
-  <details class="fallback">
-    <summary>Or pick from list</summary>
-    <div class="row">
-      <select bind:value={destination}>
-        <option value="">Pick landing</option>
-        {#each chooseDestinations as dest}
-          <option value={dest}>{nodeLabel(dest)}</option>
-        {/each}
-      </select>
+  <p class="label">Click a highlighted location on the board to inspect its deed card, then choose where to land.</p>
+  <div class="row">
+    {#each chooseDestinations as dest}
       <button
         type="button"
-        disabled={!destination}
-        onclick={() => act("choose_destination", { destination_id: destination })}
-      >Land</button>
-    </div>
-  </details>
+        onclick={() => act("choose_destination", { destination_id: dest })}
+      >Land at {nodeLabel(dest)}</button>
+    {/each}
+  </div>
 {:else if gameState.phase === "buy"}
   {@render actionHelpLine()}
   {#if pending?.kind === "buy" && typeof pending.node_id === "string"}
@@ -476,14 +467,6 @@
   .details-link:focus-visible {
     outline: 2px solid var(--bos-focus);
     outline-offset: 2px;
-  }
-  .fallback {
-    margin-top: 0.5rem;
-    font-size: 0.85rem;
-  }
-  .fallback summary {
-    cursor: pointer;
-    color: #475467;
   }
   label {
     display: flex;
