@@ -1,6 +1,7 @@
 import { board } from "../board/board";
 import {
   BANK_NAME,
+  CURRENCY_NAME,
   FLARE_DECK_NAME,
   FUEL_DEPOT_NAME,
   FUEL_DEPOT_NAME_PLURAL,
@@ -14,13 +15,31 @@ export type HowToSectionId =
   | "losing"
   | "advanced";
 
+export interface HowToTextSegment {
+  text: string;
+  em: boolean;
+}
+
 export interface HowToSection {
   id: HowToSectionId;
   /** `null` for the intro block (no heading). */
   title: string | null;
-  intro?: string;
+  /** Paragraphs; `body` and `bullets` may contain `*italic*` spans. */
+  body?: string[];
   bullets?: string[];
-  body?: string;
+}
+
+/** Splits `*italic*` spans out of how-to copy; unmatched `*` stays literal. */
+export function parseHowToText(text: string): HowToTextSegment[] {
+  const segments: HowToTextSegment[] = [];
+  let last = 0;
+  for (const match of text.matchAll(/\*([^*]+)\*/g)) {
+    if (match.index > last) segments.push({ text: text.slice(last, match.index), em: false });
+    segments.push({ text: match[1], em: true });
+    last = match.index + match[0].length;
+  }
+  if (last < text.length) segments.push({ text: text.slice(last), em: false });
+  return segments;
 }
 
 export function buildHowToSections(): HowToSection[] {
@@ -32,8 +51,10 @@ export function buildHowToSections(): HowToSection[] {
     {
       id: "intro",
       title: null,
-      intro:
-        "Buy deeds, collect rent, and outlast everyone. The last player still in the game wins.",
+      body: [
+        "Buy deeds, collect rent, and outlast everyone. *The last player still in the game wins.*",
+        `Each player starts with ${board.rules.startCredits} ${CURRENCY_NAME} for currency, ${board.rules.startFuel} ${FUEL_UNIT_NAME} for fuel, and ${board.rules.startStations} ${FUEL_DEPOT_NAME_PLURAL} you can place on moons or planets you buy.`,
+      ],
     },
     {
       id: "turn",
@@ -48,7 +69,9 @@ export function buildHowToSections(): HowToSection[] {
     {
       id: "solar-flare",
       title: "Solar Flares",
-      body: `Rolling doubles draws a ${FLARE_DECK_NAME} card instead of moving. Cards can move you, pay you, cost you fuel, or give or take a deed, so keep some fuel in reserve.`,
+      body: [
+        `Rolling doubles draws a ${FLARE_DECK_NAME} card instead of moving. Cards can move you, pay you, cost you fuel, or give or take a deed, so keep some fuel in reserve.`,
+      ],
     },
     {
       id: "losing",
@@ -61,7 +84,9 @@ export function buildHowToSections(): HowToSection[] {
     {
       id: "advanced",
       title: "Advanced: low-fuel takeover",
-      body: `If you land on another player's planet or moon that has no ${FUEL_DEPOT_NAME} while you have ${lowFuel} or fewer pellets, you can buy that deed instead of paying rent. Since the owner hasn't built a Fuel Depot there, this lets you take over the deed, place your own Fuel Depot, and fill your tank.`,
+      body: [
+        `If you land on another player's planet or moon that has no ${FUEL_DEPOT_NAME} while you have ${lowFuel} or fewer pellets, you can buy that deed instead of paying rent. Since the owner hasn't built a Fuel Depot there, this lets you take over the deed, place your own Fuel Depot, and fill your tank.`,
+      ],
     },
   ];
 }

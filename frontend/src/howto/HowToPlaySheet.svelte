@@ -1,7 +1,11 @@
 <script lang="ts">
   import { tick } from "svelte";
   import { trapTabKey } from "../deeds/deedCardA11y";
-  import { buildHowToSections, type HowToSectionId } from "./howToSections";
+  import {
+    buildHowToSections,
+    parseHowToText,
+    type HowToSectionId,
+  } from "./howToSections";
 
   interface Props {
     open: boolean;
@@ -51,6 +55,10 @@
 
 <svelte:window onkeydown={open ? onKeydown : undefined} />
 
+{#snippet richText(text: string)}
+  {#each parseHowToText(text) as seg}{#if seg.em}<em>{seg.text}</em>{:else}{seg.text}{/if}{/each}
+{/snippet}
+
 {#if open}
   <button
     type="button"
@@ -77,16 +85,13 @@
           {#if section.title}
             <h3 id="howto-h-{section.id}">{section.title}</h3>
           {/if}
-          {#if section.intro}
-            <p>{section.intro}</p>
-          {/if}
-          {#if section.body}
-            <p>{section.body}</p>
-          {/if}
+          {#each section.body ?? [] as paragraph}
+            <p>{@render richText(paragraph)}</p>
+          {/each}
           {#if section.bullets}
             <ul>
               {#each section.bullets as item}
-                <li>{item}</li>
+                <li>{@render richText(item)}</li>
               {/each}
             </ul>
           {/if}
@@ -157,6 +162,9 @@
   }
   .block p {
     margin: 0;
+  }
+  .block p + p {
+    margin-top: 0.35rem;
   }
   .block ul {
     margin: 0.35rem 0 0;
