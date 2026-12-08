@@ -64,15 +64,23 @@ async function parseJson(res: Response) {
   return body;
 }
 
+/** Local-stage-only game creation cheats, ignored by the deployed API. */
+export interface CreateGameExtras {
+  flareDeck?: string[];
+  firstPlayer?: string;
+  devState?: Record<string, unknown>;
+}
+
 export async function createGame(
   players: string[],
   names?: Record<string, string>,
   aiPlayers: string[] = [],
+  extras: CreateGameExtras = {},
 ): Promise<GameSnapshot> {
   const res = await fetch("/api/games", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ players, names, aiPlayers }),
+    body: JSON.stringify({ players, names, aiPlayers, ...extras }),
   });
   return parseJson(res);
 }
@@ -88,7 +96,7 @@ export async function joinGame(gameId: string, playerId: string): Promise<{ toke
 
 export interface ApiConfig {
   stage: string;
-  devDiceOverride: boolean;
+  devTools: boolean;
 }
 
 export async function fetchConfig(): Promise<ApiConfig> {
@@ -96,7 +104,7 @@ export async function fetchConfig(): Promise<ApiConfig> {
   const body = await parseJson(res);
   return {
     stage: body.stage,
-    devDiceOverride: Boolean(body.devDiceOverride),
+    devTools: Boolean(body.devTools),
   };
 }
 

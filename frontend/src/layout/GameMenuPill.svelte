@@ -1,29 +1,21 @@
 <script lang="ts">
   import { shieldMapGestures } from "./panelGesture";
-  import type { PlayerRow } from "../api";
   import { isSpectator } from "../players/spectator";
   import { GAME_TITLE } from "../config";
 
   interface Props {
     gameId: string;
-    version: number;
-    phase: string;
     joinUrl: string;
     copyHint: string;
     busy: boolean;
     token: string;
     playerId: string;
     playerName: string;
-    devDiceAvailable: boolean;
-    diceOverride: boolean;
-    dieA: number;
-    dieB: number;
-    humanSeats: PlayerRow[];
+    devToolsAvailable: boolean;
     onCopyLink: () => void;
     onQuit: () => void;
     onRename: (name: string) => void;
-    onSwitchSeat: (seat: string) => void;
-    onDiceOverride: (on: boolean) => void;
+    onOpenDevTools?: () => void;
     soundEnabled: boolean;
     soundVolume: number;
     onSoundEnabled: (enabled: boolean) => void;
@@ -33,24 +25,17 @@
 
   let {
     gameId,
-    version,
-    phase,
     joinUrl,
     copyHint,
     busy,
     token,
     playerId,
     playerName,
-    devDiceAvailable,
-    diceOverride,
-    dieA = $bindable(),
-    dieB = $bindable(),
-    humanSeats,
+    devToolsAvailable,
     onCopyLink,
     onQuit,
     onRename,
-    onSwitchSeat,
-    onDiceOverride,
+    onOpenDevTools,
     soundEnabled,
     soundVolume,
     onSoundEnabled,
@@ -110,12 +95,9 @@
     <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
     <div class="backdrop" onclick={close} role="presentation"></div>
     <div class="dropdown">
-      {#if devDiceAvailable}
-        <p class="meta">v{version} · <code>{phase}</code></p>
-      {/if}
       <div class="actions">
-        {#if onOpenHowTo}
-          <button type="button" class="small" onclick={() => { onOpenHowTo(); close(); }}>How to play</button>
+        {#if devToolsAvailable && onOpenDevTools}
+          <button type="button" class="small" onclick={() => { onOpenDevTools(); close(); }}>Dev tools</button>
         {/if}
         <button type="button" class="small" onclick={() => { onCopyLink(); }}>Copy join link</button>
         <button type="button" class="small" disabled={busy} onclick={() => { onQuit(); close(); }}
@@ -175,40 +157,6 @@
             Join as {playerId} to take actions for this seat.
           {/if}
         </p>
-      {/if}
-      {#if devDiceAvailable}
-        <div class="dev">
-          <label>
-            Local test seat
-            <select
-              value={playerId}
-              disabled={busy}
-              onchange={(event) => {
-                onSwitchSeat(event.currentTarget.value);
-              }}
-            >
-              {#each humanSeats as row (row.id)}
-                <option value={row.id}>{row.name} ({row.id})</option>
-              {/each}
-            </select>
-          </label>
-          <label class="inline">
-            <input
-              type="checkbox"
-              checked={diceOverride}
-              onchange={(event) =>
-                onDiceOverride((event.currentTarget as HTMLInputElement).checked)}
-            />
-            Dev dice override
-          </label>
-          {#if diceOverride}
-            <h4 class="dev-dice">Dice override</h4>
-            <div class="dice-row">
-              <label>Die <input type="number" min="1" max="6" bind:value={dieA} /></label>
-              <label>Die <input type="number" min="1" max="6" bind:value={dieB} /></label>
-            </div>
-          {/if}
-        </div>
       {/if}
     </div>
   {/if}
@@ -322,11 +270,6 @@
     box-shadow: var(--bos-shadow-panel);
     color: var(--bos-text);
   }
-  .meta {
-    margin: 0 0 0.35rem;
-    font-size: 0.78rem;
-    color: var(--bos-text-muted);
-  }
   .actions {
     display: flex;
     flex-wrap: wrap;
@@ -392,15 +335,6 @@
     width: 100%;
     accent-color: var(--bos-neon-cyan);
   }
-  .dev {
-    margin-top: 0.5rem;
-    padding-top: 0.5rem;
-    border-top: 1px solid var(--bos-border);
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    font-size: 0.78rem;
-  }
   label {
     display: flex;
     flex-direction: column;
@@ -412,8 +346,6 @@
     align-items: center;
     color: var(--bos-text);
   }
-  select,
-  input[type="number"],
   input[type="text"] {
     color-scheme: dark;
     color: var(--bos-text);
@@ -421,14 +353,5 @@
     border: 1px solid var(--bos-border);
     border-radius: var(--bos-radius-sm);
     min-height: 2.5rem;
-  }
-  .dev-dice {
-    margin: 0.25rem 0 0;
-    font-size: 0.78rem;
-    color: var(--bos-text-muted);
-  }
-  .dice-row {
-    display: flex;
-    gap: 0.5rem;
   }
 </style>

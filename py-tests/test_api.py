@@ -65,7 +65,7 @@ class TestApi(unittest.TestCase):
     def test_config_dev_flag(self):
         result = self._call(path="/api/config")
         body = json.loads(result["body"])
-        self.assertTrue(body.get("devDiceOverride"))
+        self.assertTrue(body.get("devTools"))
 
     def test_create_join_and_action(self):
         created = self._call(

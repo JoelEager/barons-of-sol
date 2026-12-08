@@ -16,7 +16,7 @@ def apply_player_action(
     action: str,
     args,
     *,
-    dev_dice_override: bool = False,
+    accept_client_dice: bool = False,
     roll_dice: RollDice | None = None,
 ):
     args = {} if args is None else dict(args)
@@ -27,6 +27,6 @@ def apply_player_action(
     assert_can_act(state, player_id)
     roll = default_roll_dice if roll_dice is None else roll_dice
     args = with_roll_dice(
-        action, args, roll_dice=roll, accept_client_dice=dev_dice_override
+        action, args, roll_dice=roll, accept_client_dice=accept_client_dice
     )
     return auto_advance(apply_action(state, action, args), roll_dice=roll_dice)

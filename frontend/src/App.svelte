@@ -6,6 +6,8 @@
   import Toast from "./eventLog/Toast.svelte";
   import { toastEntries } from "./eventLog/toastModel";
   import GameMenuPill from "./layout/GameMenuPill.svelte";
+  import DevToolsSheet from "./dev/DevToolsSheet.svelte";
+  import { createGameExtras } from "./dev/devTools";
   import MobileGameSheet from "./layout/MobileGameSheet.svelte";
   import HowToPlaySheet from "./howto/HowToPlaySheet.svelte";
   import type { HowToSectionId } from "./howto/howToSections";
@@ -31,7 +33,7 @@
   import { activateSeat, clearGameFromUrl, saveHostSeatTokens, syncGameInUrl } from "./players/seatSwitch";
   import { isSpectator, SPECTATOR_ID } from "./players/spectator";
   import {
-    DICE_OVERRIDE_KEY,
+    FLARE_CARDS,
     FLARE_DECK_NAME,
     FUEL_DEPOT_NAME_PLURAL,
     FUEL_UNIT_NAME,
@@ -77,7 +79,11 @@
   let dieB = $state(1);
   let hostCount = $state(2);
   let aiSeats = $state<string[]>([]);
-  let devDiceAvailable = $state(false);
+  let devToolsAvailable = $state(false);
+  let devToolsOpen = $state(false);
+  let devFirstPlayer = $state("");
+  let devFlareCard = $state("");
+  let devStateText = $state("");
   let diceOverride = $state(false);
   let copyHint = $state("");
   let refreshFailed = $state(false);
@@ -124,10 +130,6 @@
 
   const configuredSeats = $derived(lobbySeats(ALL_SEATS.slice(0, hostCount), aiSeats));
 
-  const humanSeats = $derived(
-    (snapshot?.state.players ?? []).filter((player) => !player.is_ai),
-  );
-
   const joinUrl = $derived.by(() => {
     if (!gameId || typeof window === "undefined") return "";
     const url = new URL(window.location.href);
@@ -161,10 +163,9 @@
         gameId = saved.gameId;
         playerId = saved.playerId;
       }
-      diceOverride = localStorage.getItem(DICE_OVERRIDE_KEY) === "1";
       recentGames = loadRecentGames(localStorage);
     } catch {
-      diceOverride = false;
+      // The lobby can still be reset when browser storage is blocked.
     }
     if (gameId && playerId && !isSpectator(playerId)) {
       token = loadSession(localStorage, gameId, playerId)?.token ?? "";
@@ -216,7 +217,7 @@
   }
 
   async function switchLocalSeat(seat: string) {
-    if (!devDiceAvailable || !gameId || seat === playerId) return;
+    if (!devToolsAvailable || !gameId || seat === playerId) return;
     busy = true;
     error = "";
     try {
@@ -234,12 +235,15 @@
 
   function setDiceOverride(on: boolean) {
     diceOverride = on;
-    localStorage.setItem(DICE_OVERRIDE_KEY, on ? "1" : "0");
   }
 
+  // The override is one-shot: picking dice disarms it so the next roll is
+  // honest again unless the dev re-arms it.
   function pickDice(): [number, number] | null {
-    if (devDiceAvailable && diceOverride) return [dieA, dieB];
-    return null;
+    if (!devToolsAvailable || !diceOverride) return null;
+    const dice: [number, number] = [dieA, dieB];
+    diceOverride = false;
+    return dice;
   }
 
   function trackRecentGame(expiresAtSeconds?: number | null) {
@@ -311,6 +315,7 @@
     gameId = "";
     error = "";
     copyHint = "";
+    devToolsOpen = false;
     refreshFailed = false;
     recentGames = loadRecentGames(localStorage);
     clearGameFromUrl();
@@ -338,11 +343,18 @@
         players,
         names,
         aiSeatIds(ALL_SEATS, aiSeats, hostCount),
+        devToolsAvailable
+          ? createGameExtras({
+              firstPlayer: devFirstPlayer,
+              flareCard: devFlareCard,
+              stateJson: devStateText,
+            })
+          : {},
       );
       gameId = created.gameId;
       const cfg = await fetchConfig();
-      devDiceAvailable = cfg.devDiceOverride;
-      saveHostSeatTokens(localStorage, cfg.devDiceOverride, gameId, created.seats);
+      devToolsAvailable = cfg.devTools;
+      saveHostSeatTokens(localStorage, cfg.devTools, gameId, created.seats);
       const first = players[0];
       playerId = first;
       token = created.seats?.find((seat) => seat.playerId === first)?.token ?? "";
@@ -498,7 +510,7 @@
     return boardMap?.nodeClientPoint(deedCardNodeId) ?? null;
   });
 
-  const showDiceInputs = $derived(devDiceAvailable && diceOverride);
+  const showDiceInputs = $derived(devToolsAvailable && diceOverride);
 
   const myPlayer = $derived(
     snapshot?.state.players.find((p) => p.id === playerId) ?? null,
@@ -608,7 +620,7 @@
     restoreSession();
     readQuery();
     void fetchConfig().then((cfg) => {
-      devDiceAvailable = cfg.devDiceOverride;
+      devToolsAvailable = cfg.devTools;
     });
     if (gameId && token) {
       void refresh().then(() => bumpMapFit());
@@ -749,6 +761,40 @@
         {/each}
         <p class="hint">The host remains human. Configure any or all other seats as AI.</p>
       </fieldset>
+      {#if devToolsAvailable}
+        <details class="dev-options">
+          <summary>Dev options</summary>
+          <div class="dev-options-fields">
+            <label>
+              First player
+              <select bind:value={devFirstPlayer}>
+                <option value="">Random</option>
+                {#each configuredSeats as seat (seat.id)}
+                  <option value={seat.id}>{seat.name}</option>
+                {/each}
+              </select>
+            </label>
+            <label>
+              Flare deck
+              <select bind:value={devFlareCard}>
+                <option value="">Shuffled</option>
+                {#each Object.values(FLARE_CARDS) as card (card.id)}
+                  <option value={card.id}>{card.id} · {card.title}</option>
+                {/each}
+              </select>
+            </label>
+            <label class="seed-state">
+              Seed state (JSON)
+              <textarea
+                bind:value={devStateText}
+                rows="3"
+                spellcheck="false"
+                placeholder="Serialized state document"
+              ></textarea>
+            </label>
+          </div>
+        </details>
+      {/if}
       <div class="row">
         <button type="button" disabled={busy} onclick={hostGame}>Create game</button>
       </div>
@@ -809,24 +855,19 @@
         <div class="hud top-left" use:shieldMapGestures>
           <GameMenuPill
             {gameId}
-            version={snapshot.version}
-            phase={snapshot.state.phase}
             {joinUrl}
             {copyHint}
             {busy}
             {token}
             {playerId}
             playerName={myPlayer?.name ?? playerId}
-            {devDiceAvailable}
-            {diceOverride}
-            bind:dieA
-            bind:dieB
-            {humanSeats}
+            {devToolsAvailable}
             onCopyLink={() => void copyJoinLink()}
             onQuit={quitGame}
             onRename={(name) => void act("rename", { name })}
-            onSwitchSeat={(seat) => void switchLocalSeat(seat)}
-            onDiceOverride={setDiceOverride}
+            onOpenDevTools={() => {
+              devToolsOpen = true;
+            }}
             {soundEnabled}
             {soundVolume}
             onSoundEnabled={(enabled) => {
@@ -903,7 +944,7 @@
           {myTurn}
           currentPlayerId={displayedCurrentPlayerId}
           hasToken={Boolean(token)}
-          showDiceInputs={devDiceAvailable && diceOverride}
+          showDiceInputs={devToolsAvailable && diceOverride}
           bind:dieA
           bind:dieB
           {pickDice}
@@ -927,6 +968,24 @@
   {/if}
 
   <HowToPlaySheet open={howToOpen} scrollTo={howToScrollTo} onClose={closeHowToPlay} />
+  {#if devToolsAvailable && snapshot}
+    <DevToolsSheet
+      open={devToolsOpen}
+      {busy}
+      gameState={snapshot.state}
+      version={snapshot.version}
+      {playerId}
+      {diceOverride}
+      bind:dieA
+      bind:dieB
+      onDiceOverride={setDiceOverride}
+      onSwitchSeat={(seat) => void switchLocalSeat(seat)}
+      act={(action, args) => void act(action, args)}
+      onClose={() => {
+        devToolsOpen = false;
+      }}
+    />
+  {/if}
 </main>
 
 <style>
@@ -1201,6 +1260,33 @@
   }
   .seat-config .hint {
     flex-basis: 100%;
+  }
+  .dev-options {
+    margin: 0.75rem 0;
+    font-size: 0.82rem;
+  }
+  .dev-options summary {
+    cursor: pointer;
+    color: var(--bos-text-muted);
+  }
+  .dev-options-fields {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    margin-top: 0.5rem;
+  }
+  .dev-options .seed-state {
+    flex-basis: 100%;
+  }
+  .dev-options textarea {
+    font: inherit;
+    padding: 0.35rem 0.5rem;
+    color-scheme: dark;
+    color: var(--bos-text);
+    background: rgba(12, 20, 36, 0.92);
+    border: 1px solid var(--bos-border);
+    border-radius: var(--bos-radius-sm);
+    resize: vertical;
   }
   .row {
     display: flex;

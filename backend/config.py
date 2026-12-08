@@ -34,7 +34,5 @@ def load():
     return cfg
 
 
-def dev_dice_override_enabled(cfg: dict) -> bool:
-    if "devDiceOverride" in cfg:
-        return bool(cfg["devDiceOverride"])
+def dev_tools_enabled(cfg: dict) -> bool:
     return cfg.get("stage") == "local"

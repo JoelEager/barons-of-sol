@@ -39,7 +39,7 @@ beforeEach(() => {
   localStorage.clear();
   history.replaceState({}, "", "/");
   api.createGame.mockReset();
-  api.fetchConfig.mockReset().mockResolvedValue({ stage: "local", devDiceOverride: false });
+  api.fetchConfig.mockReset().mockResolvedValue({ stage: "local", devTools: false });
   api.fetchGame.mockReset();
   api.joinGame.mockReset();
   api.sendAction.mockReset();

@@ -39,7 +39,7 @@ def route(event, cfg):
     if path == "/api/config" and method == "GET":
         return _response(200, {
             "stage": cfg["stage"],
-            "devDiceOverride": config.dev_dice_override_enabled(cfg),
+            "devTools": config.dev_tools_enabled(cfg),
         })
     if path == "/api/state" and method == "GET":
         return _response(410, {

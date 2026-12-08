@@ -14,7 +14,7 @@ class TestServerDice(unittest.TestCase):
             "ada",
             "roll",
             {"dice": [6, 6]},
-            dev_dice_override=False,
+            accept_client_dice=False,
             roll_dice=lambda: (2, 3),
         )
         self.assertEqual(state.last_roll, (2, 3))
@@ -25,7 +25,7 @@ class TestServerDice(unittest.TestCase):
             "ada",
             "roll",
             {"dice": [2, 3]},
-            dev_dice_override=True,
+            accept_client_dice=True,
             roll_dice=lambda: (1, 1),
         )
         self.assertEqual(state.last_roll, (2, 3))
@@ -37,5 +37,5 @@ class TestServerDice(unittest.TestCase):
                 "ada",
                 "roll",
                 {"dice": [0, 1]},
-                dev_dice_override=True,
+                accept_client_dice=True,
             )

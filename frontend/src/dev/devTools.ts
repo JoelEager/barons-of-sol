@@ -1,0 +1,74 @@
+// Local playtest cheats. The dev actions exist only on the local server
+// (dev/playtest_actions.py registers them); the deployed API rejects them.
+
+import type { CreateGameExtras } from "../api";
+import { board, isLandable, type BoardNode } from "../board/board";
+
+/** Nodes a ship may sit on (orbit/pull wells are transit-only). */
+export const LANDABLE_NODES: BoardNode[] = board.nodes.filter((node) =>
+  isLandable(node.kind),
+);
+
+/** Nodes that carry a purchasable deed. */
+export const DEED_NODES: BoardNode[] = board.nodes.filter((node) => node.deed);
+
+export interface TuneSeatFields {
+  credits: string | number | null;
+  fuel: string | number | null;
+  nodeId: string;
+}
+
+/** Only filled fields are sent; every arg is optional server-side. */
+export function tuneSeatArgs(fields: TuneSeatFields): Record<string, unknown> {
+  const args: Record<string, unknown> = {};
+  const credits = parseNonNegInt(fields.credits);
+  const fuel = parseNonNegInt(fields.fuel);
+  if (credits !== null) args.credits = credits;
+  if (fuel !== null) args.fuel = fuel;
+  if (fields.nodeId) args.node_id = fields.nodeId;
+  return args;
+}
+
+export function placeShipArgs(
+  nodeId: string,
+  fuel: string | number | null,
+): Record<string, unknown> | null {
+  const pellets = parseNonNegInt(fuel);
+  if (!nodeId || pellets === null) return null;
+  return { node_id: nodeId, fuel: pellets };
+}
+
+export function grantDeedArgs(
+  nodeId: string,
+  ownerId: string,
+  hasStation: boolean,
+): Record<string, unknown> | null {
+  if (!nodeId) return null;
+  const args: Record<string, unknown> = {
+    node_id: nodeId,
+    has_station: hasStation,
+  };
+  if (ownerId) args.owner_id = ownerId;
+  return args;
+}
+
+export interface LobbyDevFields {
+  firstPlayer: string;
+  flareCard: string;
+  stateJson: string;
+}
+
+export function createGameExtras(fields: LobbyDevFields): CreateGameExtras {
+  const extras: CreateGameExtras = {};
+  if (fields.firstPlayer) extras.firstPlayer = fields.firstPlayer;
+  if (fields.flareCard) extras.flareDeck = Array(36).fill(fields.flareCard);
+  const seeded = fields.stateJson.trim();
+  if (seeded) extras.devState = JSON.parse(seeded) as Record<string, unknown>;
+  return extras;
+}
+
+function parseNonNegInt(raw: string | number | null): number | null {
+  if (raw === null) return null;
+  const value = typeof raw === "number" ? raw : raw.trim() === "" ? NaN : Number(raw);
+  return Number.isInteger(value) && value >= 0 ? value : null;
+}

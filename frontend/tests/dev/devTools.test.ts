@@ -1,0 +1,93 @@
+import { describe, expect, it } from "vitest";
+import {
+  DEED_NODES,
+  LANDABLE_NODES,
+  createGameExtras,
+  grantDeedArgs,
+  placeShipArgs,
+  tuneSeatArgs,
+} from "../../src/dev/devTools";
+
+describe("tuneSeatArgs", () => {
+  it("omits fields the user left empty", () => {
+    expect(tuneSeatArgs({ credits: "", fuel: "", nodeId: "" })).toEqual({});
+    expect(tuneSeatArgs({ credits: "500", fuel: "", nodeId: "" })).toEqual({
+      credits: 500,
+    });
+    expect(tuneSeatArgs({ credits: "", fuel: "12", nodeId: "Mars" })).toEqual({
+      fuel: 12,
+      node_id: "Mars",
+    });
+  });
+
+  it("rejects non-integer and negative numbers", () => {
+    expect(tuneSeatArgs({ credits: "-5", fuel: "1.5", nodeId: "" })).toEqual({});
+  });
+});
+
+describe("placeShipArgs", () => {
+  it("requires both a node and fuel", () => {
+    expect(placeShipArgs("", "10")).toBeNull();
+    expect(placeShipArgs("Earth", "")).toBeNull();
+    expect(placeShipArgs("Earth", "10")).toEqual({ node_id: "Earth", fuel: 10 });
+  });
+});
+
+describe("grantDeedArgs", () => {
+  it("omits owner_id when unset so the server defaults to the current player", () => {
+    expect(grantDeedArgs("Mercury", "", false)).toEqual({
+      node_id: "Mercury",
+      has_station: false,
+    });
+  });
+
+  it("sends owner and station when set", () => {
+    expect(grantDeedArgs("Mercury", "bea", true)).toEqual({
+      node_id: "Mercury",
+      owner_id: "bea",
+      has_station: true,
+    });
+  });
+
+  it("requires a deed node", () => {
+    expect(grantDeedArgs("", "bea", false)).toBeNull();
+  });
+});
+
+describe("createGameExtras", () => {
+  it("returns an empty object when nothing is set", () => {
+    expect(createGameExtras({ firstPlayer: "", flareCard: "", stateJson: "" })).toEqual({});
+  });
+
+  it("repeats the fixed flare card to fill the 36-card deck", () => {
+    const extras = createGameExtras({ firstPlayer: "", flareCard: "SF_DISC_400", stateJson: "" });
+    expect(extras.flareDeck).toHaveLength(36);
+    expect(extras.flareDeck?.every((id) => id === "SF_DISC_400")).toBe(true);
+  });
+
+  it("passes firstPlayer and parses the seed state document", () => {
+    const extras = createGameExtras({
+      firstPlayer: "bea",
+      flareCard: "",
+      stateJson: ' {"phase": "pre_roll"} ',
+    });
+    expect(extras.firstPlayer).toBe("bea");
+    expect(extras.devState).toEqual({ phase: "pre_roll" });
+  });
+});
+
+describe("node lists", () => {
+  it("offers only deed-bearing nodes for grants", () => {
+    expect(DEED_NODES.length).toBeGreaterThan(0);
+    expect(DEED_NODES.every((node) => node.deed)).toBe(true);
+  });
+
+  it("excludes transit-only wells from ship placement", () => {
+    expect(LANDABLE_NODES.length).toBeGreaterThan(0);
+    expect(
+      LANDABLE_NODES.every(
+        (node) => node.kind !== "well_orbit" && node.kind !== "well_pull",
+      ),
+    ).toBe(true);
+  });
+});

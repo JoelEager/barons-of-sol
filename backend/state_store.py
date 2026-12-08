@@ -187,7 +187,7 @@ def perform_action(
             player_id,
             action,
             args,
-            dev_dice_override=config.dev_dice_override_enabled(cfg or {}),
+            accept_client_dice=config.dev_tools_enabled(cfg or {}),
         )
     except (TurnError, ActionError, ValueError) as exc:
         raise StoreError(str(exc)) from exc
