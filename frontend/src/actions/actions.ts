@@ -32,7 +32,7 @@ export function canBuyStationTokens(
     return {
       ok: false,
       reason: `Buy ${FUEL_DEPOT_NAME_PLURAL} at Trader Stations`,
-      rule: "turn",
+      rule: "locations",
       cause: "location",
     };
   }
@@ -87,14 +87,14 @@ export function canRefuel(
   pellets = 1,
 ): Affordance {
   if (pelletsToFillTank(player) === 0) {
-    return { ok: false, reason: "Fuel tank is full", rule: "turn", cause: "state" };
+    return { ok: false, reason: "Fuel tank is full", rule: "locations", cause: "state" };
   }
   const price = fusionPelletPrice(player, deeds);
   if (price === null) {
     return {
       ok: false,
       reason: `${FUEL_UNIT_NAME} are not sold here`,
-      rule: "turn",
+      rule: "locations",
       cause: "location",
     };
   }
@@ -140,7 +140,7 @@ export function canSellTokens(phase: string, player: PlayerRow): Affordance {
       return {
         ok: false,
         reason: `Sell ${FUEL_DEPOT_NAME_PLURAL} at Trader Stations`,
-        rule: "turn",
+        rule: "locations",
         cause: "location",
       };
     }
@@ -277,7 +277,7 @@ export function canRoll(
     player.fuel < board.rules.minFuelToDepart &&
     canRefuel(player, deeds).ok
   ) {
-    return { ok: false, reason: "Refuel before rolling", rule: "turn", cause: "blocking" };
+    return { ok: false, reason: "Refuel before rolling", rule: "locations", cause: "blocking" };
   }
   return { ok: true };
 }

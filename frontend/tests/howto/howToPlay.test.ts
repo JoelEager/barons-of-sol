@@ -120,6 +120,6 @@ describe("action panel Details link", () => {
     const details = document.querySelector<HTMLButtonElement>("button.details-link");
     expect(details).not.toBeNull();
     details?.click();
-    expect(onOpenHowTo).toHaveBeenCalledWith("turn");
+    expect(onOpenHowTo).toHaveBeenCalledWith("locations");
   });
 });

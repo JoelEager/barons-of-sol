@@ -31,6 +31,7 @@ const RULE_PRIORITY: HowToSectionId[] = [
   "losing",
   "advanced",
   "turn",
+  "locations",
   "solar-flare",
 ];
 
@@ -48,7 +49,7 @@ function summarize(candidates: HelpCandidate[]): ActionHelpLine | null {
   if (reasons.length === 0) return null;
   return {
     reason: reasons.join(" · "),
-    rule: pickMostRelevant(candidates)?.rule ?? (location.length >= 2 ? "turn" : undefined),
+    rule: pickMostRelevant(candidates)?.rule ?? (location.length >= 2 ? "locations" : undefined),
   };
 }
 

@@ -12,6 +12,7 @@ export type HowToSectionId =
   | "intro"
   | "turn"
   | "solar-flare"
+  | "locations"
   | "losing"
   | "advanced";
 
@@ -59,8 +60,6 @@ export function buildHowToSections(): HowToSection[] {
         `When you land on an unowned deed, you can buy it. You pay rent when landing on another player's deed, and landing on Earth or a Trader Station gives you income. Passing Earth gives you reduced income.`,
         `Leaving a planet or moon costs as many ${FUEL_UNIT_NAME} as your dice roll. If you don't have enough, you stay where you are, possibly causing you to pay rent again.`,
         `Optionally, place ${FUEL_DEPOT_NAME_PLURAL} on planets or moons you own or sell deeds back to ${BANK_NAME}.`,
-        `You can refuel at space docks, Earth, and other planets or moons with installed ${FUEL_DEPOT_NAME_PLURAL}. Fuel is free on deeds you own.`,
-        `At Trader Stations you can buy or sell ${FUEL_DEPOT_NAME_PLURAL} for ${board.rules.stationPrice} ${CURRENCY_NAME} each.`,
       ],
     },
     {
@@ -71,11 +70,19 @@ export function buildHowToSections(): HowToSection[] {
       ],
     },
     {
+      id: "locations",
+      title: "Location specifics",
+      bullets: [
+        `You can refuel at space docks, Earth, and other planets or moons with installed ${FUEL_DEPOT_NAME_PLURAL}. Fuel is free on deeds you own.`,
+        `At Trader Stations you can buy or sell ${FUEL_DEPOT_NAME_PLURAL} for ${board.rules.stationPrice} ${CURRENCY_NAME} each.`,
+      ],
+    },
+    {
       id: "losing",
       title: "How you lose",
       bullets: [
         `Out of money: if you can't pay rent, you have to sell ${FUEL_DEPOT_NAME_PLURAL} and then deeds back to ${BANK_NAME}. If that still doesn't cover the debt, you're bankrupt, and what's left goes to the player you owed.`,
-        `Out of fuel: you need at least ${board.rules.minFuelToDepart} ${FUEL_UNIT_NAME} to leave a planet or moon. If you're below that and can't buy fuel where you are, you're stranded and out. A ${FLARE_DECK_NAME} card that costs more fuel than you have strands you too.`,
+        `Out of fuel: you need at least ${board.rules.minFuelToDepart} ${FUEL_UNIT_NAME} to leave a planet or moon. If you try to leave one with less than that, you lose due to stranding. A ${FLARE_DECK_NAME} card that costs more fuel than you have also strands you.`,
       ],
     },
     {
