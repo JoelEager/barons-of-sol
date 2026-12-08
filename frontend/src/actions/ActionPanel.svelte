@@ -26,7 +26,6 @@
     CURRENCY_NAME,
     FLARE_CARDS,
     FUEL_DEPOT_NAME,
-    FUEL_DEPOT_NAME_PLURAL,
     FUEL_UNIT_NAME_SINGULAR,
   } from "../config";
   import DeedCard from "../deeds/DeedCard.svelte";
@@ -89,17 +88,9 @@
   const fillRule = $derived(
     me ? canRefuel(me, gameState.deeds, fillPellets) : ({ ok: false, reason: "—" } as Affordance),
   );
-  const buyDeedRule = $derived(
-    pending?.kind === "buy"
-      ? canBuyDeed(me?.credits ?? 0, pending.price)
-      : ({ ok: false, reason: "No deed is on offer" } as Affordance),
-  );
-  const takeoverRule = $derived(
-    pending?.kind === "takeover"
-      ? canTakeover(me?.credits ?? 0, pending.price)
-      : ({ ok: false, reason: "No takeover is on offer" } as Affordance),
-  );
-  const endTurnRule = $derived(canEndTurn(gameState.phase, myTurn, hasToken));
+  const buyDeedRule = $derived(canBuyDeed(me?.credits ?? 0, pending?.price));
+  const takeoverRule = $derived(canTakeover(me?.credits ?? 0, pending?.price));
+  const endTurnRule = $derived(canEndTurn(gameState.phase, hasToken));
   const sellTokensRule = $derived(
     me ? canSellTokens(gameState.phase, me) : ({ ok: false, reason: "—" } as Affordance),
   );
@@ -108,7 +99,7 @@
   );
   const rollRule = $derived(
     me
-      ? canRoll(gameState.phase, me, gameState.deeds, { myTurn, hasToken })
+      ? canRoll(gameState.phase, me, gameState.deeds, hasToken)
       : ({ ok: false, reason: "—" } as Affordance),
   );
 
@@ -412,8 +403,6 @@
       >{deedPick.button}</button>
     </div>
   {/if}
-{:else if gameState.phase === "game_over"}
-  <p>Game over.</p>
 {:else}
   <p>Phase <code>{gameState.phase}</code> — no actions mapped.</p>
 {/if}

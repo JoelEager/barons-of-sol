@@ -104,9 +104,8 @@ export function canTakeover(credits: number, price: unknown): Affordance {
   return priceAffordance(credits, price, "No takeover is on offer");
 }
 
-export function canEndTurn(phase: string, myTurn: boolean, hasToken: boolean): Affordance {
+export function canEndTurn(phase: string, hasToken: boolean): Affordance {
   if (!hasToken) return { ok: false, reason: "Join this seat to end the turn" };
-  if (!myTurn) return { ok: false, reason: "Not your turn" };
   if (phase !== "post_roll") return { ok: false, reason: "End turn after rolling" };
   return { ok: true };
 }
@@ -126,12 +125,12 @@ export function canSellTokens(phase: string, player: PlayerRow): Affordance {
     }
     return { ok: true };
   }
-  return { ok: false, reason: `${FUEL_DEPOT_NAME_PLURAL} cannot be sold in this phase` };
+  return { ok: false, reason: "—" };
 }
 
 export function canSellDeed(phase: string, player: PlayerRow): Affordance {
   if (phase !== "pre_roll" && phase !== "post_roll" && phase !== "debt") {
-    return { ok: false, reason: "Deeds cannot be sold in this phase" };
+    return { ok: false, reason: "—" };
   }
   if (phase === "debt" && player.unplaced_stations > 0) {
     return {
@@ -239,21 +238,14 @@ export function flareEffectText(card: FlareCardInfo): string {
   }
 }
 
-export interface RollContext {
-  myTurn: boolean;
-  hasToken: boolean;
-}
-
 export function canRoll(
   phase: string,
   player: PlayerRow,
   deeds: Record<string, DeedRow>,
-  context: RollContext,
+  hasToken: boolean,
 ): Affordance {
-  if (!context.hasToken) return { ok: false, reason: "Join this seat to roll" };
-  if (!context.myTurn) return { ok: false, reason: "Not your turn" };
+  if (!hasToken) return { ok: false, reason: "Join this seat to roll" };
   if (phase !== "pre_roll") return { ok: false, reason: "Roll only at the start of your turn" };
-  if (player.eliminated) return { ok: false, reason: "You are eliminated" };
   const node = nodesById().get(player.node_id);
   if (
     node &&

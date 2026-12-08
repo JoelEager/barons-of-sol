@@ -230,11 +230,10 @@ describe("game action affordances", () => {
   });
 
   it("allows ending a turn only after rolling on your joined turn", () => {
-    expect(canEndTurn("post_roll", true, true).ok).toBe(true);
-    expect(canEndTurn("pre_roll", true, true).ok).toBe(false);
-    expect(canEndTurn("choose_move", true, true).ok).toBe(false);
-    expect(canEndTurn("post_roll", false, true).ok).toBe(false);
-    expect(canEndTurn("post_roll", true, false).ok).toBe(false);
+    expect(canEndTurn("post_roll", true).ok).toBe(true);
+    expect(canEndTurn("pre_roll", true).ok).toBe(false);
+    expect(canEndTurn("choose_move", true).ok).toBe(false);
+    expect(canEndTurn("post_roll", false).ok).toBe(false);
   });
 
   it("sell tokens on Trader Station in free-action phases, anywhere in debt", () => {
@@ -277,18 +276,11 @@ describe("game action affordances", () => {
   });
 
   it("gates rolling to pre_roll on your turn with a token", () => {
-    expect(
-      canRoll("pre_roll", player(), deeds, { myTurn: true, hasToken: true }).ok,
-    ).toBe(true);
-    const postRoll = canRoll("post_roll", player(), deeds, { myTurn: true, hasToken: true });
+    expect(canRoll("pre_roll", player(), deeds, true).ok).toBe(true);
+    const postRoll = canRoll("post_roll", player(), deeds, true);
     expect(postRoll.ok).toBe(false);
     expect(postRoll.ok === false && postRoll.reason).toMatch(/start of your turn/i);
-    expect(
-      canRoll("pre_roll", player(), deeds, { myTurn: false, hasToken: true }).ok,
-    ).toBe(false);
-    expect(
-      canRoll("pre_roll", player(), deeds, { myTurn: true, hasToken: false }).ok,
-    ).toBe(false);
+    expect(canRoll("pre_roll", player(), deeds, false).ok).toBe(false);
   });
 
   it("shows the pellet price, removes remote wording, and gates end turn", () => {

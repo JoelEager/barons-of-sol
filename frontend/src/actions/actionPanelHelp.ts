@@ -4,7 +4,6 @@ import { FUEL_DEPOT_NAME } from "../config";
 import {
   canBuyDeed,
   canBuyStationTokens,
-  canRefuel,
   canRoll,
   canSellDeed,
   canSellTokens,
@@ -90,7 +89,7 @@ export function primaryActionHelp(ctx: ActionHelpContext): ActionHelpLine | null
 
   if (phase === "pre_roll" || phase === "post_roll") {
     if (myTurn) {
-      const roll = canRoll(phase, me, deeds, { myTurn, hasToken });
+      const roll = canRoll(phase, me, deeds, hasToken);
       const rollFail = failed(roll);
       if (rollFail) candidates.push(rollFail);
 
