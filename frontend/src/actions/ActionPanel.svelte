@@ -361,7 +361,7 @@
   </div>
 {:else if gameState.phase === "stranded"}
   {@render actionHelpLine()}
-  <p>Ship stranded — remove from play.</p>
+  <p>You lost.</p>
   <button type="button" onclick={() => act("resolve_stranded")}>Resolve stranding</button>
 {:else if gameState.phase === "solar_flare"}
   <FlareCard cardId={flareCardId} />

@@ -80,7 +80,7 @@ export function primaryActionHelp(ctx: ActionHelpContext): ActionHelpLine | null
 
   if (phase === "stranded") {
     return {
-      reason: "Ship stranded — you cannot depart without enough fuel.",
+      reason: "Ship stranded due to low fuel.",
       rule: "losing",
     };
   }
