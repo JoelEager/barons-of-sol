@@ -49,7 +49,7 @@ function renderMap(onPickLanding = vi.fn()) {
 
 function nodeByName(name: string): Element {
   const node = [...document.querySelectorAll(".node")].find(
-    (group) => group.querySelector("title")?.textContent === name,
+    (group) => group.getAttribute("aria-label") === name,
   );
   expect(node, `${name} node`).toBeDefined();
   return node!;
@@ -184,7 +184,7 @@ describe("movement playback", () => {
       document.querySelector(`.ships [data-player-id="${playerId}"] .lightspeed`) !== null;
     const node = (name: string) =>
       [...document.querySelectorAll(".node")].find(
-        (group) => group.querySelector("title")?.textContent === name,
+        (group) => group.getAttribute("aria-label") === name,
       );
     const hasDepot = (name: string) => node(name)?.querySelector(".depot") != null;
     const hasOwnerRing = (name: string) =>

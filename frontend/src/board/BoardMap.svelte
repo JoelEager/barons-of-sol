@@ -467,7 +467,7 @@
     class:motion-paused={motionPaused}
     viewBox={viewBox}
     role="img"
-    aria-labelledby="board-title"
+    aria-label="Barons of Sol flight map"
     onwheel={onWheel}
     onpointerdown={onPointerDown}
     onpointermove={onPointerMove}
@@ -477,7 +477,6 @@
     ontouchmove={onTouchMove}
     ontouchend={onTouchEnd}
   >
-    <title id="board-title">Barons of Sol flight map</title>
     <defs>
       <filter id="glow-legal" x="-50%" y="-50%" width="200%" height="200%">
         <feDropShadow dx="0" dy="0" stdDeviation="4" flood-color="#74c0fc" flood-opacity="0.9" />
@@ -603,7 +602,6 @@
           hovered: hoveredNodeId === node.id,
         })}
         {#snippet nodeMarker()}
-          <title>{NODE_NAMES[node.id] ?? node.id}</title>
           {#if ownerStroke}
             <circle
               r={ownerRingRadius(node)}
@@ -684,6 +682,7 @@
             transform={`translate(${pos.x}, ${pos.y})`}
             role="button"
             tabindex="0"
+            aria-label={NODE_NAMES[node.id] ?? node.id}
             onclick={() => handleNodeActivate(node)}
             onkeydown={(event) => {
               if (event.key === "Enter" || event.key === " ") {
@@ -707,6 +706,7 @@
             data-node-id={node.id}
             transform={`translate(${pos.x}, ${pos.y})`}
             role="group"
+            aria-label={NODE_NAMES[node.id] ?? node.id}
             onpointerenter={() => {
               hoveredNodeId = node.id;
             }}

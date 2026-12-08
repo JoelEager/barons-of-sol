@@ -647,7 +647,6 @@
       <div class="hero-title-row">
         <h1 class="bos-display">{GAME_TITLE}</h1>
         <div class="hero-actions">
-          <button type="button" class="help-pill" onclick={() => openHowToPlay()}>?</button>
           <a
           class="github-badge"
           href={GITHUB_REPO_URL}
@@ -962,21 +961,6 @@
     align-items: center;
     gap: 0.4rem;
     flex-shrink: 0;
-  }
-  .help-pill {
-    width: 2.25rem;
-    height: 2.25rem;
-    border-radius: 999px;
-    border: 1px solid var(--bos-border);
-    background: var(--bos-bg-panel);
-    color: var(--bos-neon-cyan);
-    font-weight: 700;
-    font-size: 0.95rem;
-    cursor: pointer;
-  }
-  .help-pill:focus-visible {
-    outline: 2px solid var(--bos-focus);
-    outline-offset: 2px;
   }
   .hero h1 {
     margin: 0;

@@ -41,7 +41,12 @@
   ];
 </script>
 
-<g data-player-id={playerId} transform={`translate(${x} ${y})`}>
+<g
+  data-player-id={playerId}
+  transform={`translate(${x} ${y})`}
+  role="img"
+  aria-label={playerName}
+>
   <g
     class="rocket-inner"
     class:bob={bobOn}
@@ -79,9 +84,7 @@
       stroke-linejoin="round"
       paint-order="stroke fill"
       shape-rendering="geometricPrecision"
-    >
-      <title>{playerName}</title>
-    </path>
+    />
     <circle class="porthole" cx="0" cy="-1.2" r="1.7" />
   </g>
 </g>
