@@ -10,9 +10,11 @@ import {
 import type { HowToSectionId } from "../howto/howToSections";
 import { NODE_NAMES } from "../board/nodeNames";
 
+export type AffordanceCause = "blocking" | "location" | "state" | "credits";
+
 export type Affordance =
   | { ok: true }
-  | { ok: false; reason: string; rule?: HowToSectionId };
+  | { ok: false; reason: string; rule?: HowToSectionId; cause?: AffordanceCause };
 
 export function nodeLabel(nodeId: string): string {
   return NODE_NAMES[nodeId] ?? nodeId;
@@ -31,13 +33,18 @@ export function canBuyStationTokens(
       ok: false,
       reason: `Buy ${FUEL_DEPOT_NAME_PLURAL} at Trader Stations`,
       rule: "turn",
+      cause: "location",
     };
   }
   if (stationSupply < 1) {
-    return { ok: false, reason: `No ${FUEL_DEPOT_NAME_PLURAL} left in supply` };
+    return {
+      ok: false,
+      reason: `No ${FUEL_DEPOT_NAME_PLURAL} left in supply`,
+      cause: "state",
+    };
   }
   if (player.credits < board.rules.stationPrice) {
-    return { ok: false, reason: `Not enough ${CURRENCY_NAME}` };
+    return { ok: false, reason: `Not enough ${CURRENCY_NAME}`, cause: "credits" };
   }
   return { ok: true };
 }
@@ -80,11 +87,20 @@ export function canRefuel(
   pellets = 1,
 ): Affordance {
   if (pelletsToFillTank(player) === 0) {
-    return { ok: false, reason: "Fuel tank is full" };
+    return { ok: false, reason: "Fuel tank is full", rule: "turn", cause: "state" };
   }
   const price = fusionPelletPrice(player, deeds);
-  if (price === null) return { ok: false, reason: `${FUEL_UNIT_NAME} are not sold here` };
-  if (player.credits < price * pellets) return { ok: false, reason: `Not enough ${CURRENCY_NAME}` };
+  if (price === null) {
+    return {
+      ok: false,
+      reason: `${FUEL_UNIT_NAME} are not sold here`,
+      rule: "turn",
+      cause: "location",
+    };
+  }
+  if (player.credits < price * pellets) {
+    return { ok: false, reason: `Not enough ${CURRENCY_NAME}`, cause: "credits" };
+  }
   return { ok: true };
 }
 
@@ -92,7 +108,9 @@ function priceAffordance(credits: number, price: unknown, invalidReason: string)
   if (typeof price !== "number" || !Number.isInteger(price) || price < 0) {
     return { ok: false, reason: invalidReason };
   }
-  if (credits < price) return { ok: false, reason: `Not enough ${CURRENCY_NAME}` };
+  if (credits < price) {
+    return { ok: false, reason: `Not enough ${CURRENCY_NAME}`, cause: "credits" };
+  }
   return { ok: true };
 }
 
@@ -105,14 +123,16 @@ export function canTakeover(credits: number, price: unknown): Affordance {
 }
 
 export function canEndTurn(phase: string, hasToken: boolean): Affordance {
-  if (!hasToken) return { ok: false, reason: "Join this seat to end the turn" };
-  if (phase !== "post_roll") return { ok: false, reason: "End turn after rolling" };
+  if (!hasToken) return { ok: false, reason: "Join this seat to end the turn", cause: "blocking" };
+  if (phase !== "post_roll") {
+    return { ok: false, reason: "End turn after rolling", cause: "blocking" };
+  }
   return { ok: true };
 }
 
 export function canSellTokens(phase: string, player: PlayerRow): Affordance {
   if (player.unplaced_stations < 1) {
-    return { ok: false, reason: `No unplaced ${FUEL_DEPOT_NAME_PLURAL}` };
+    return { ok: false, reason: `No unplaced ${FUEL_DEPOT_NAME_PLURAL}`, cause: "state" };
   }
   if (phase === "debt") return { ok: true };
   if (phase === "pre_roll" || phase === "post_roll") {
@@ -121,6 +141,7 @@ export function canSellTokens(phase: string, player: PlayerRow): Affordance {
         ok: false,
         reason: `Sell ${FUEL_DEPOT_NAME_PLURAL} at Trader Stations`,
         rule: "turn",
+        cause: "location",
       };
     }
     return { ok: true };
@@ -137,6 +158,7 @@ export function canSellDeed(phase: string, player: PlayerRow): Affordance {
       ok: false,
       reason: `Sell unplaced ${FUEL_DEPOT_NAME_PLURAL} before deeds`,
       rule: "losing",
+      cause: "blocking",
     };
   }
   return { ok: true };
@@ -244,8 +266,10 @@ export function canRoll(
   deeds: Record<string, DeedRow>,
   hasToken: boolean,
 ): Affordance {
-  if (!hasToken) return { ok: false, reason: "Join this seat to roll" };
-  if (phase !== "pre_roll") return { ok: false, reason: "Roll only at the start of your turn" };
+  if (!hasToken) return { ok: false, reason: "Join this seat to roll", cause: "blocking" };
+  if (phase !== "pre_roll") {
+    return { ok: false, reason: "Roll only at the start of your turn", cause: "blocking" };
+  }
   const node = nodesById().get(player.node_id);
   if (
     node &&
@@ -253,7 +277,7 @@ export function canRoll(
     player.fuel < board.rules.minFuelToDepart &&
     canRefuel(player, deeds).ok
   ) {
-    return { ok: false, reason: "Refuel before rolling", rule: "turn" };
+    return { ok: false, reason: "Refuel before rolling", rule: "turn", cause: "blocking" };
   }
   return { ok: true };
 }

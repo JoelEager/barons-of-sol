@@ -1,15 +1,16 @@
 import type { Pending, PlayerRow, PublicState } from "../api";
 import type { HowToSectionId } from "../howto/howToSections";
-import { FUEL_DEPOT_NAME } from "../config";
 import {
   canBuyDeed,
   canBuyStationTokens,
+  canEndTurn,
+  canRefuel,
   canRoll,
   canSellDeed,
   canSellTokens,
   canTakeover,
-  placeStationTargets,
   type Affordance,
+  type AffordanceCause,
 } from "./actions";
 
 export interface ActionHelpLine {
@@ -17,9 +18,13 @@ export interface ActionHelpLine {
   rule?: HowToSectionId;
 }
 
-function failed(rule: Affordance): ActionHelpLine | null {
+interface HelpCandidate extends ActionHelpLine {
+  cause?: AffordanceCause;
+}
+
+function failed(rule: Affordance): HelpCandidate | null {
   if (rule.ok) return null;
-  return { reason: rule.reason, rule: rule.rule };
+  return { reason: rule.reason, rule: rule.rule, cause: rule.cause };
 }
 
 const RULE_PRIORITY: HowToSectionId[] = [
@@ -28,6 +33,24 @@ const RULE_PRIORITY: HowToSectionId[] = [
   "turn",
   "solar-flare",
 ];
+
+/** Blocking causes stand alone; two or more location-locked actions collapse to a generic hint. */
+function summarize(candidates: HelpCandidate[]): ActionHelpLine | null {
+  const blocking = candidates.find((row) => row.cause === "blocking");
+  if (blocking) return blocking;
+  const location = candidates.filter((row) => row.cause === "location");
+  const parts = candidates
+    .filter((row) => row.cause !== "location")
+    .map((row) => row.reason);
+  if (location.length >= 2) parts.push("Some actions are location specific.");
+  else parts.push(...location.map((row) => row.reason));
+  const reasons = [...new Set(parts)];
+  if (reasons.length === 0) return null;
+  return {
+    reason: reasons.join(" · "),
+    rule: pickMostRelevant(candidates)?.rule ?? (location.length >= 2 ? "turn" : undefined),
+  };
+}
 
 function pickMostRelevant(candidates: ActionHelpLine[]): ActionHelpLine | null {
   if (candidates.length === 0) return null;
@@ -52,7 +75,7 @@ export function primaryActionHelp(ctx: ActionHelpContext): ActionHelpLine | null
   const { phase, pending, me, myTurn, hasToken, deeds, stationSupply } = ctx;
   if (!me) return null;
 
-  const candidates: ActionHelpLine[] = [];
+  const candidates: HelpCandidate[] = [];
 
   if (phase === "stranded") {
     return {
@@ -89,28 +112,20 @@ export function primaryActionHelp(ctx: ActionHelpContext): ActionHelpLine | null
 
   if (phase === "pre_roll" || phase === "post_roll") {
     if (myTurn) {
-      const roll = canRoll(phase, me, deeds, hasToken);
-      const rollFail = failed(roll);
-      if (rollFail) candidates.push(rollFail);
+      const primary =
+        phase === "pre_roll"
+          ? canRoll(phase, me, deeds, hasToken)
+          : canEndTurn(phase, hasToken);
+      const primaryFail = failed(primary);
+      if (primaryFail) candidates.push(primaryFail);
 
-      const buyTokens = canBuyStationTokens(me, stationSupply);
-      const buyTokensFail = failed(buyTokens);
+      const refuelFail = failed(canRefuel(me, deeds));
+      if (refuelFail) candidates.push(refuelFail);
+
+      const buyTokensFail = failed(canBuyStationTokens(me, stationSupply));
       if (buyTokensFail) candidates.push(buyTokensFail);
-
-      if (me.unplaced_stations > 0) {
-        const sellTokens = canSellTokens(phase, me);
-        const sellTokensFail = failed(sellTokens);
-        if (sellTokensFail) candidates.push(sellTokensFail);
-
-        if (placeStationTargets(me.id, deeds).length === 0) {
-          candidates.push({
-            reason: `No owned bodies without a ${FUEL_DEPOT_NAME}.`,
-            rule: "turn",
-          });
-        }
-      }
     }
-    return pickMostRelevant(candidates);
+    return summarize(candidates);
   }
 
   return pickMostRelevant(candidates);

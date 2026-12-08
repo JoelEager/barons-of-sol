@@ -170,7 +170,7 @@
   {#if actionHelp}
     <p class="action-help" role="status">
       <span>{actionHelp.reason}</span>
-      {#if actionHelp.rule && onOpenHowTo}
+      {#if onOpenHowTo}
         <button
           type="button"
           class="details-link"
