@@ -106,6 +106,12 @@
   const placeTargets = $derived(
     me && myTurn ? placeStationTargets(playerId, gameState.deeds) : [],
   );
+  $effect(() => {
+    const here = me?.node_id ?? "";
+    if (!placeTargets.includes(placeNode)) {
+      placeNode = placeTargets.includes(here) ? here : "";
+    }
+  });
   const myDeeds = $derived(ownedDeedIds(playerId, gameState.deeds));
   const stealList = $derived(stealTargets(playerId, gameState.deeds));
   const claimable = $derived(unownedDeedIds(gameState.deeds));
