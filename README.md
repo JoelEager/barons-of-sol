@@ -24,7 +24,7 @@ Join a table with a game code, no accounts needed.
 - `backend/` - Python 3.14 Lambda: `api.py` (routing), `config.py` (deployment-time 
   config)
 - `frontend/` - Svelte 5 + TypeScript front end, built by Vite
-- `dev/` - Development tooling: local API server, dev config, asset generators
+- `dev/` - Development tooling: local API server, asset generators
 - `py-tests/` - Python tests; JS tests live in `frontend/tests/`
 - `aws-template.yaml` - SAM template: HTTP API, Lambda, DynamoDB game-state table, 
   S3 bucket + CloudFront distribution

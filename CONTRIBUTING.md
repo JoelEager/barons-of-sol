@@ -28,10 +28,9 @@ tools and frontend dependencies respectively. One command then starts the
 in-memory API (`TABLE_NAME=:memory:`) and the Vite dev server (API proxied on
 port 5173).
 
-`dev:api` copies `dev/config.example.json` to `dev/config.json` when needed. Stop
-both processes with Ctrl+C (`concurrently` shuts down the API and Vite together).
-Works on Windows Git Bash, macOS, and Linux. The default dev config uses an
-in-memory store (no AWS).
+Stop both processes with Ctrl+C (`concurrently` shuts down the API and Vite
+together). Works on Windows Git Bash, macOS, and Linux. The default dev
+environment uses an in-memory store (no AWS).
 
 To test a production build instead, run `npm run build` in `frontend/`. The
 entry point is `frontend/dist/index.html`. Serve `frontend/dist` with a static
@@ -45,8 +44,8 @@ python -m dev.serve          # API on 127.0.0.1:8000
 cd frontend && npm run dev   # front end on Vite's port, /api proxied
 ```
 
-`dev/config.json` (gitignored, copy `dev/config.example.json`) holds local
-deployment-time values; `GET /api/config` exposes the non-secret shape.
+`TABLE_NAME` and `STAGE` environment variables carry deployment-time values;
+`GET /api/config` exposes the non-secret shape.
 
 ## Solar system layout editor
 

@@ -1,60 +1,48 @@
 import os
-import tempfile
 import unittest
 
 import _paths  # noqa: F401
 
+_ENV_KEYS = ("TABLE_NAME", "STAGE")
+
+
 class TestConfig(unittest.TestCase):
-    def test_defaults(self):
+    def setUp(self):
+        self._old = {key: os.environ.get(key) for key in _ENV_KEYS}
+        for key in _ENV_KEYS:
+            os.environ.pop(key, None)
+
+    def tearDown(self):
+        for key, value in self._old.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+
+    def test_defaults_fail_closed(self):
         import config
 
-        os.environ["BOS_CONFIG_FILE"] = os.path.join(os.path.dirname(__file__), "no-such-config.json")
-        try:
-            cfg = config.load()
-        finally:
-            os.environ.pop("BOS_CONFIG_FILE", None)
-        self.assertEqual(cfg["stage"], "local")
+        cfg = config.load()
+        self.assertEqual(cfg["stage"], "prod")
         self.assertEqual(cfg["table_name"], "barons-of-sol-state")
 
     def test_env_overrides(self):
         import config
 
         os.environ["TABLE_NAME"] = "test-table"
-        try:
-            cfg = config.load()
-            self.assertEqual(cfg["table_name"], "test-table")
-        finally:
-            del os.environ["TABLE_NAME"]
+        os.environ["STAGE"] = "local"
+        cfg = config.load()
+        self.assertEqual(cfg["table_name"], "test-table")
+        self.assertEqual(cfg["stage"], "local")
 
-    def test_file_over_defaults(self):
+    def test_dev_tools_only_on_local_stage(self):
         import config
 
-        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
-            json_path = f.name
-            f.write('{"stage": "staging"}')
-        os.environ["BOS_CONFIG_FILE"] = json_path
-        try:
-            cfg = config.load()
-            self.assertEqual(cfg["stage"], "staging")
-        finally:
-            os.environ.pop("BOS_CONFIG_FILE", None)
-            os.unlink(json_path)
-
-    def test_env_beats_file(self):
-        import config
-
-        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
-            json_path = f.name
-            f.write('{"stage": "staging"}')
-        os.environ["BOS_CONFIG_FILE"] = json_path
-        os.environ["STAGE"] = "prod"
-        try:
-            cfg = config.load()
-            self.assertEqual(cfg["stage"], "prod")
-        finally:
-            os.environ.pop("BOS_CONFIG_FILE", None)
-            os.environ.pop("STAGE", None)
-            os.unlink(json_path)
+        self.assertFalse(config.dev_tools_enabled(config.load()))
+        self.assertFalse(config.dev_tools_enabled({}))
+        self.assertTrue(config.dev_tools_enabled({"stage": "local"}))
+        os.environ["STAGE"] = "local"
+        self.assertTrue(config.dev_tools_enabled(config.load()))
 
 
 if __name__ == "__main__":
