@@ -57,6 +57,3 @@ export const LAST_SEAT_KEY = "barons-of-sol-last-seat";
 export const RECENT_GAMES_KEY = "barons-of-sol-recent-games";
 export const SEEN_HOW_TO_PLAY_KEY = "barons-of-sol-seen-how-to-play";
 export const EVENT_LOG_OPEN_KEY = "barons-event-log-open";
-
-export type { DeedFlavorEntry } from "./deeds/deedFlavor";
-export { DEED_FLAVOR } from "./deeds/deedFlavor";

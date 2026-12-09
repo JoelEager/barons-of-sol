@@ -20,7 +20,7 @@ export function viewBoxString(viewport: Viewport): string {
   return `${viewport.x} ${viewport.y} ${viewport.width} ${viewport.height}`;
 }
 
-export function clampViewport(viewport: Viewport): Viewport {
+function clampViewport(viewport: Viewport): Viewport {
   const width = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, viewport.width));
   const height = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, viewport.height));
   return { ...viewport, width, height };
@@ -62,7 +62,7 @@ export function panViewport(
   };
 }
 
-export const DRAG_CLICK_THRESHOLD_PX = 6;
+const DRAG_CLICK_THRESHOLD_PX = 6;
 
 export function exceededDragThreshold(dx: number, dy: number): boolean {
   return Math.hypot(dx, dy) >= DRAG_CLICK_THRESHOLD_PX;

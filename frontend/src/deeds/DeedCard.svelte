@@ -6,10 +6,10 @@
   import {
     BANK_NAME,
     CURRENCY_NAME,
-    DEED_FLAVOR,
     FUEL_DEPOT_NAME,
     FUEL_UNIT_NAME_SINGULAR,
   } from "../config";
+  import { DEED_FLAVOR } from "./deedFlavor";
   import {
     currentTierIndex,
     groupMemberNodeIds,

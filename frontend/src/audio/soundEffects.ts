@@ -1,7 +1,7 @@
 import type { GameEvent } from "../api";
 import { hopDurationMs } from "../board/shipMotion";
 
-export const SOUND_EFFECT_KEYS = [
+const SOUND_EFFECT_KEYS = [
   "deed-card",
   "ui-click",
   "turn-notification",
@@ -70,7 +70,7 @@ export interface SoundPreferences {
 }
 
 export const SOUND_PREFERENCES_KEY = "barons-of-sol.sound-preferences.v1";
-export const DEFAULT_SOUND_PREFERENCES: SoundPreferences = { enabled: true, volume: 0.8 };
+const DEFAULT_SOUND_PREFERENCES: SoundPreferences = { enabled: true, volume: 0.8 };
 
 type StorageReader = Pick<Storage, "getItem">;
 type StorageWriter = Pick<Storage, "setItem">;
@@ -83,7 +83,7 @@ export const MAX_QUEUED_SOUNDS = 16;
 
 const queuedSoundTimers: Array<ReturnType<typeof setTimeout>> = [];
 
-export function clampSoundVolume(value: unknown): number {
+function clampSoundVolume(value: unknown): number {
   const numeric = typeof value === "number" ? value : Number(value);
   if (!Number.isFinite(numeric)) return DEFAULT_SOUND_PREFERENCES.volume;
   return Math.min(1, Math.max(0, numeric));

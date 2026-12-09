@@ -31,7 +31,7 @@ export interface IndexedEvent {
 }
 
 /** Completed or in-progress turn; `turn_ended` and `ai_action` are not stored here. */
-export interface TurnGroup {
+interface TurnGroup {
   playerId: string;
   events: IndexedEvent[];
   complete: boolean;
@@ -45,12 +45,12 @@ export interface GroupedEventLog {
   postscript: IndexedEvent[];
 }
 
-export const VISIBLE_EVENT_SKIP = new Set(["ai_action"]);
+const VISIBLE_EVENT_SKIP = new Set(["ai_action"]);
 
 /** How many trailing turns stay expanded when older turns are collapsed. */
-export const EXPANDED_TURN_TAIL = 3;
+const EXPANDED_TURN_TAIL = 3;
 
-export function isVisibleLogEvent(
+function isVisibleLogEvent(
   event: GameEvent,
   events?: GameEvent[],
   index?: number,

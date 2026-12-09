@@ -27,7 +27,7 @@ export type GroupId =
   | "Labs"
   | "Docks";
 
-export type BonusType = "credits" | "free_station";
+type BonusType = "credits" | "free_station";
 
 export interface Deed {
   price: number;
@@ -41,7 +41,7 @@ export interface Deed {
   fuel: number[];
 }
 
-export interface Bonus {
+interface Bonus {
   type: BonusType;
   amount: number;
 }
@@ -56,7 +56,7 @@ export interface BoardNode {
   bonus?: Bonus;
 }
 
-export interface BoardRules {
+interface BoardRules {
   startCredits: number;
   startFuel: number;
   maxFuel: number;

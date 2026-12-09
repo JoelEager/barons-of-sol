@@ -85,8 +85,3 @@ export function visitorFuelPrice(
   const count = countGroupDeeds(deeds, held.owner_id, deed.group);
   return deed.fuel[count - 1] ?? null;
 }
-
-export function tierValue(table: number[], tierIndex: number | null): number | null {
-  if (tierIndex === null || tierIndex < 0 || tierIndex >= table.length) return null;
-  return table[tierIndex];
-}

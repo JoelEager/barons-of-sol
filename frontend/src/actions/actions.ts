@@ -26,7 +26,7 @@ function byNodeLabel(a: string, b: string): number {
   return nodeLabel(a).localeCompare(nodeLabel(b));
 }
 
-export function isOnTraderStation(player: PlayerRow): boolean {
+function isOnTraderStation(player: PlayerRow): boolean {
   return nodesById().get(player.node_id)?.kind === "station";
 }
 
@@ -298,7 +298,7 @@ export interface LandingOption {
 }
 
 /** What landing on a choose_move destination does, in one short line. */
-export function landingHint(
+function landingHint(
   nodeId: string,
   deeds: Record<string, DeedRow>,
   playerId: string,

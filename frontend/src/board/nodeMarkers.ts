@@ -29,7 +29,7 @@ export function nodeImportanceRadius(node: BoardNode): number {
 }
 
 /** Icon scale factor on the map (paths are authored at ~14px). */
-export const LOCATION_ICON_SCALE = 1.35;
+const LOCATION_ICON_SCALE = 1.35;
 
 /** Deed moons render smaller than their parent planets. */
 export const MOON_BODY_DISK_RADIUS = 8 * LOCATION_ICON_SCALE;
@@ -55,7 +55,7 @@ export function bodyDiskRadius(node: BoardNode): number {
 }
 
 /** Space lanes and gravity wells are smaller so route markers do not dominate the map. */
-export const LANE_WELL_ICON_SCALE = 1;
+const LANE_WELL_ICON_SCALE = 1;
 
 export function locationIconScale(kind: NodeKind): number {
   if (kind === "space" || kind === "space_bar" || kind === "well_orbit" || kind === "well_pull") {

@@ -9,7 +9,7 @@ import {
 } from "../config";
 import { turnEventFragment, type GameEvent } from "./eventLogModel";
 
-export type ToastTone = "positive" | "negative" | "neutral";
+type ToastTone = "positive" | "negative" | "neutral";
 
 export interface ToastEntry {
   id: string;

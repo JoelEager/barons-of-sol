@@ -1,6 +1,6 @@
-export const HOP_MS = 250;
-export const LONG_MOVE_MS = 1800;
-export const FASTEST_HOP_MS = 70;
+const HOP_MS = 250;
+const LONG_MOVE_MS = 1800;
+const FASTEST_HOP_MS = 70;
 
 export function hopDurationMs(hopCount: number): number {
   if (hopCount <= 0) return HOP_MS;
@@ -72,18 +72,6 @@ export function reserveShipOrigins(
 
 export function shouldSnapMoves(changeCount: number, animating: boolean, queued: number): boolean {
   return changeCount > 1 || (animating && queued > 0);
-}
-
-export async function animateHopPath(
-  path: string[],
-  onStep: (nodeId: string) => void,
-  hopMs: number,
-): Promise<void> {
-  if (path.length <= 1) return;
-  for (let i = 1; i < path.length; i++) {
-    onStep(path[i]);
-    await sleep(hopMs);
-  }
 }
 
 /**

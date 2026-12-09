@@ -4,7 +4,7 @@ export interface GameSession {
   token: string;
 }
 
-export function sessionKey(gameId: string, playerId: string): string {
+function sessionKey(gameId: string, playerId: string): string {
   return `barons-of-sol-session:${gameId}:${playerId}`;
 }
 

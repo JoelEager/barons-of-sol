@@ -17,7 +17,7 @@ export interface OrreryRing {
   ry: number;
 }
 
-export interface OrreryLayoutMeta {
+interface OrreryLayoutMeta {
   orbit_squash: number;
   orbit_rx: Record<string, number>;
 }
@@ -48,7 +48,7 @@ const NAMED_COLORS: Record<string, string> = {
   white: "#dee2e6",
 };
 
-export const PLAYER_SHIP_COLORS: Record<string, string> = markerArt.playerShipColors;
+const PLAYER_SHIP_COLORS: Record<string, string> = markerArt.playerShipColors;
 
 const DEFAULT_SHIP_COLOR = "#e9ecef";
 
@@ -97,10 +97,6 @@ export function parseLayoutDocument(data: unknown): LayoutDocument {
     meta,
     clusters: parseRingMap((doc as LayoutDocument).clusters),
   };
-}
-
-export function parseLayout(data: unknown): LayoutNode[] {
-  return parseLayoutDocument(data).nodes;
 }
 
 const layoutDocument = parseLayoutDocument(layoutDoc);
@@ -240,7 +236,7 @@ export function nodeDisplayLabel(node: BoardNode): string {
   return name.replace(/\s+/g, "\u2009");
 }
 
-export function assertLayoutCoversBoard(): void {
+function assertLayoutCoversBoard(): void {
   const coords = layoutById();
   const ids = nodesById();
   for (const id of ids.keys()) {
