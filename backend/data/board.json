@@ -649,7 +649,7 @@
       "id": "Lab_Uranus",
       "kind": "lab",
       "next": [
-        "Space_Uranus_1"
+        "Station_4"
       ],
       "start": false,
       "deed": {
@@ -667,19 +667,23 @@
       }
     },
     {
-      "id": "Space_Uranus_1",
-      "kind": "space",
+      "id": "Station_4",
+      "kind": "station",
       "next": [
         "Uranus_Ariel"
       ],
-      "start": false
+      "start": false,
+      "bonus": {
+        "type": "free_station",
+        "amount": 1
+      }
     },
     {
       "id": "Uranus_Ariel",
       "kind": "body",
       "next": [
         "SpaceBar_Uranus",
-        "Station_4"
+        "Space_Uranus_1"
       ],
       "start": false,
       "deed": {
@@ -1719,16 +1723,12 @@
       }
     },
     {
-      "id": "Station_4",
-      "kind": "station",
+      "id": "Space_Uranus_1",
+      "kind": "space",
       "next": [
         "Uranus_Titania"
       ],
-      "start": false,
-      "bonus": {
-        "type": "free_station",
-        "amount": 1
-      }
+      "start": false
     },
     {
       "id": "Uranus_Titania",

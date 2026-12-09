@@ -274,12 +274,12 @@ class TestSpaceBar(unittest.TestCase):
         state = _seat(state, "ada", node_id="Lab_Uranus", fuel=25)
         state = roll(state, (1, 2))
         self.assertEqual(state.phase, CHOOSE_MOVE)
-        self.assertEqual(state.pending.destinations, ("SpaceBar_Uranus", "Station_4"))
+        self.assertEqual(state.pending.destinations, ("SpaceBar_Uranus", "Space_Uranus_1"))
         chosen = choose_destination(state, "SpaceBar_Uranus")
         self.assertEqual(current_player(chosen).node_id, "SpaceBar_Uranus")
         self.assertEqual(chosen.phase, "post_roll")
-        orbit = choose_destination(state, "Station_4")
-        self.assertEqual(current_player(orbit).node_id, "Station_4")
+        orbit = choose_destination(state, "Space_Uranus_1")
+        self.assertEqual(current_player(orbit).node_id, "Space_Uranus_1")
 
 
 class TestLegacyPending(unittest.TestCase):

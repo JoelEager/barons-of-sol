@@ -41,7 +41,7 @@ VECTORS = (
     ("Uranus_Ariel", 2, ("Uranus_Titania",)),
     ("Uranus_Ariel", 3, ("Uranus_Miranda",)),
     ("Uranus_Ariel", 4, ("Pluto",)),
-    ("Lab_Uranus", 3, ("SpaceBar_Uranus", "Station_4")),
+    ("Lab_Uranus", 3, ("SpaceBar_Uranus", "Space_Uranus_1")),
     ("SpaceBar_Uranus", 1, ()),
     ("SpaceBar_Uranus", 3, ("Pluto",)),
     ("Saturn_Hyperion", 4, ("Dock_Saturn",)),
@@ -86,9 +86,9 @@ class TestSpecVectors(unittest.TestCase):
                 "Jupiter_Ganymede", "Jupiter_Sinope", "Well_Jupiter_1",
                 "Well_Jupiter_2", "Well_Jupiter_3", "Well_Jupiter_4", "Station_3",
             ),
-            ("Uranus_Ariel", 2): ("Uranus_Ariel", "Station_4", "Uranus_Titania"),
+            ("Uranus_Ariel", 2): ("Uranus_Ariel", "Space_Uranus_1", "Uranus_Titania"),
             ("Uranus_Ariel", 3): (
-                "Uranus_Ariel", "Station_4", "Uranus_Titania", "Uranus_Miranda",
+                "Uranus_Ariel", "Space_Uranus_1", "Uranus_Titania", "Uranus_Miranda",
             ),
             ("Saturn_Hyperion", 4): (
                 "Saturn_Hyperion", "Saturn_Titan", "Station_7", "Saturn_Mimas", "Dock_Saturn",

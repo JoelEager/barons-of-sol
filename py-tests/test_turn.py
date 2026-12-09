@@ -208,10 +208,8 @@ class TestBonuses(unittest.TestCase):
         self.assertIn("station_bonus", _kinds(state))
 
     def test_station_iv_grants_one_token_from_the_supply(self):
-        state = _seat(self.state, "ada", node_id="Lab_Uranus")
+        state = _seat(self.state, "ada", node_id="Uranus_Oberon")
         state = roll(state, (1, 2))
-        self.assertEqual(state.phase, CHOOSE_MOVE)
-        state = choose_destination(state, "Station_4")
         ada = current_player(state)
         self.assertEqual(ada.node_id, "Station_4")
         self.assertEqual(ada.unplaced_stations, RULES.start_stations + 1)
@@ -219,10 +217,9 @@ class TestBonuses(unittest.TestCase):
         self.assertEqual(state.phase, POST_ROLL)
 
     def test_station_iv_skips_the_grant_when_the_supply_is_empty(self):
-        state = _seat(self.state, "ada", node_id="Lab_Uranus")
+        state = _seat(self.state, "ada", node_id="Uranus_Oberon")
         state = replace(state, station_supply=0)
         state = roll(state, (1, 2))
-        state = choose_destination(state, "Station_4")
         self.assertEqual(current_player(state).node_id, "Station_4")
         self.assertEqual(current_player(state).unplaced_stations, RULES.start_stations)
         self.assertEqual(state.station_supply, 0)

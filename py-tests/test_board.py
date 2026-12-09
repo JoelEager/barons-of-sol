@@ -22,7 +22,7 @@ from board import (  # noqa: E402
 
 BRANCHES = {
     "Jupiter_Ganymede": ("Jupiter_Sinope", "Lab_Jupiter"),
-    "Uranus_Ariel": ("SpaceBar_Uranus", "Station_4"),
+    "Uranus_Ariel": ("SpaceBar_Uranus", "Space_Uranus_1"),
     "Saturn_Hyperion": ("Well_Saturn_1", "Saturn_Titan"),
     "Space_Neptune_4": ("SpaceBar_Neptune", "Space_Neptune_5"),
 }
