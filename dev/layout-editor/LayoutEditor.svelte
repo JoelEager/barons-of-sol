@@ -80,7 +80,7 @@
   });
 
   const clusters = $derived.by(() => computeClusters(positions));
-  const giants = $derived.by(() => gasGiantMarkers(coordsMap, clusters));
+  const giants = $derived.by(() => gasGiantMarkers(clusters));
   const crossings = $derived.by(() => findLayoutEdgeCrossings(coordsMap, edges));
   const tooClose = $derived.by(() => findLayoutNodesTooClose(LAYOUT_MIN_NODE_DISTANCE, coordsMap));
   const edgeLengthStats = $derived.by(() => computeEdgeLengthStats(positions));

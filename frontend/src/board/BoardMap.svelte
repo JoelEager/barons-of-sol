@@ -70,7 +70,7 @@
   }: Props = $props();
 
   const positions = layoutById();
-  const giants = gasGiantMarkers(positions);
+  const giants = gasGiantMarkers();
   const baseViewport = parseViewBox(layoutViewBox(48));
   const orbitSquash = orreryLayoutMeta?.orbit_squash ?? 0.5;
   const planetOrbits = orreryLayoutMeta

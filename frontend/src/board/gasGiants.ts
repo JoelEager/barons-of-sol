@@ -1,9 +1,5 @@
 import type { GroupId } from "./board";
-import {
-  layoutById,
-  orreryMoonClusters,
-  type LayoutNode,
-} from "./boardLayout";
+import { orreryMoonClusters, type OrreryRing } from "./boardLayout";
 
 interface GasGiantOrbit {
   id: GroupId;
@@ -19,12 +15,6 @@ const GIANT_DISC_R: Record<"Jupiter" | "Saturn" | "Uranus" | "Neptune", number> 
   Uranus: 25,
   Neptune: 25,
 };
-
-/** Room left between the disk edge and the nearest orbit icon (legacy fallback). */
-const ORBIT_CLEARANCE = 34;
-
-/** Applied after the orbit fit so every giant sits a little smaller in its ring. */
-const GIANT_SCALE = 0.86;
 
 export const GAS_GIANT_ORBITS: GasGiantOrbit[] = [
   {
@@ -112,32 +102,9 @@ export interface GasGiantMarker {
   r: number;
 }
 
-function legacyGasGiantMarkers(positions: Map<string, LayoutNode>): GasGiantMarker[] {
-  return GAS_GIANT_ORBITS.map((giant) => {
-    const points = giant.nodes.map((id) => {
-      const point = positions.get(id);
-      if (!point) throw new Error(`orbit node missing from layout: ${id}`);
-      return point;
-    });
-    const cx = points.reduce((sum, point) => sum + point.x, 0) / points.length;
-    const cy = points.reduce((sum, point) => sum + point.y, 0) / points.length;
-    const nearest = Math.min(...points.map((point) => Math.hypot(point.x - cx, point.y - cy)));
-    const r = giant.id === "Jupiter" ? 118 * 0.78 : (nearest - ORBIT_CLEARANCE) * GIANT_SCALE;
-    return { id: giant.id, name: giant.name, cx, cy, r };
-  }).map((marker, _index, markers) => {
-    const uranus = markers.find((item) => item.id === "Uranus");
-    return marker.id === "Neptune" && uranus ? { ...marker, r: uranus.r } : marker;
-  });
-}
-
 export function gasGiantMarkers(
-  positions: Map<string, LayoutNode> = layoutById(),
-  clusterOverrides = orreryMoonClusters,
+  clusters: Record<string, OrreryRing> = orreryMoonClusters,
 ): GasGiantMarker[] {
-  const clusters = clusterOverrides;
-  if (!clusters) {
-    return legacyGasGiantMarkers(positions);
-  }
   return GAS_GIANT_ORBITS.map((giant) => {
     const cluster = clusters[giant.id];
     if (!cluster) throw new Error(`orrery cluster missing for ${giant.id}`);

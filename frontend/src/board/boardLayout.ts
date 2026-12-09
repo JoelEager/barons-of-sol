@@ -107,7 +107,7 @@ const layoutDocument = parseLayoutDocument(layoutDoc);
 
 export const boardLayout: LayoutNode[] = layoutDocument.nodes;
 export const orreryLayoutMeta = layoutDocument.meta;
-export const orreryMoonClusters = layoutDocument.clusters;
+export const orreryMoonClusters: Record<string, OrreryRing> = layoutDocument.clusters ?? {};
 
 /** Minimum center-to-center gap enforced by the layout checks and shown in the layout editor. */
 export const LAYOUT_MIN_NODE_DISTANCE = 28;

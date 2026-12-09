@@ -4,7 +4,7 @@ import { gasGiantMarkers } from "../../src/board/gasGiants";
 
 describe("gas giant markers", () => {
   const positions = layoutById();
-  const markers = gasGiantMarkers(positions);
+  const markers = gasGiantMarkers();
 
   it("uses cluster centers with consistent relative disk sizes", () => {
     const uranus = markers.find((marker) => marker.id === "Uranus")!;
@@ -12,15 +12,15 @@ describe("gas giant markers", () => {
     expect(neptune.r).toBe(uranus.r);
     const jupiter = markers.find((marker) => marker.id === "Jupiter")!;
     expect(jupiter.r).toBeGreaterThan(markers.find((marker) => marker.id === "Saturn")!.r);
-    expect(jupiter.cx).toBeCloseTo(orreryMoonClusters!.Jupiter.cx, 0);
+    expect(jupiter.cx).toBeCloseTo(orreryMoonClusters.Jupiter.cx, 0);
   });
 
   it("accepts cluster overrides for the layout editor", () => {
     const overrides = {
-      ...orreryMoonClusters!,
-      Jupiter: { ...orreryMoonClusters!.Jupiter, cx: 12, cy: -34 },
+      ...orreryMoonClusters,
+      Jupiter: { ...orreryMoonClusters.Jupiter, cx: 12, cy: -34 },
     };
-    const jupiter = gasGiantMarkers(positions, overrides).find((marker) => marker.id === "Jupiter")!;
+    const jupiter = gasGiantMarkers(overrides).find((marker) => marker.id === "Jupiter")!;
     expect(jupiter.cx).toBe(12);
     expect(jupiter.cy).toBe(-34);
   });
