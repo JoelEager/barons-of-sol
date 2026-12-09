@@ -22,6 +22,10 @@ export function nodeLabel(nodeId: string): string {
   return NODE_NAMES[nodeId] ?? nodeId;
 }
 
+function byNodeLabel(a: string, b: string): number {
+  return nodeLabel(a).localeCompare(nodeLabel(b));
+}
+
 export function isOnTraderStation(player: PlayerRow): boolean {
   return nodesById().get(player.node_id)?.kind === "station";
 }
@@ -181,21 +185,21 @@ export function placeStationTargets(
       const held = deeds[nodeId];
       return held?.owner_id === playerId && !held.has_station;
     })
-    .sort((a, b) => nodeLabel(a).localeCompare(nodeLabel(b)));
+    .sort(byNodeLabel);
 }
 
 export function ownedDeedIds(playerId: string, deeds: Record<string, DeedRow>): string[] {
   return Object.entries(deeds)
     .filter(([, held]) => held.owner_id === playerId)
     .map(([nodeId]) => nodeId)
-    .sort((a, b) => nodeLabel(a).localeCompare(nodeLabel(b)));
+    .sort(byNodeLabel);
 }
 
 export function unownedDeedIds(deeds: Record<string, DeedRow>): string[] {
   return board.nodes
     .filter((node) => node.deed && !deeds[node.id]?.owner_id)
     .map((node) => node.id)
-    .sort((a, b) => nodeLabel(a).localeCompare(nodeLabel(b)));
+    .sort(byNodeLabel);
 }
 
 export interface StealTarget {

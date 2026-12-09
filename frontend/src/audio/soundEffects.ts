@@ -275,8 +275,6 @@ export function soundCuesForEvents(
         break;
       case "flare_discover":
       case "flare_won_deed":
-        if (event.player_id === viewerId) emit("positive-outcome");
-        break;
       case "flare_stole_deed":
         if (event.player_id === viewerId) emit("positive-outcome");
         break;
@@ -284,8 +282,6 @@ export function soundCuesForEvents(
       case "flare_fuel_short":
       case "flare_lost_deed":
       case "flare_no_effect":
-        if (event.player_id === viewerId) emit("negative-outcome");
-        break;
       case "stranded":
       case "debt":
       case "bankrupt":
@@ -298,15 +294,13 @@ export function soundCuesForEvents(
           emit(rentSound(event, viewerId));
         }
         break;
-      case "passed_earth":
-      case "landed_earth":
-        if (event.player_id === viewerId) emit("credits-in");
-        break;
       case "station_bonus":
         if (event.player_id === viewerId) {
           emit(event.detail === "free_station" ? "positive-outcome" : "credits-in");
         }
         break;
+      case "passed_earth":
+      case "landed_earth":
       case "sold_tokens":
       case "sold_deed":
         if (event.player_id === viewerId) emit("credits-in");

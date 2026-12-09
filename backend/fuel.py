@@ -31,10 +31,7 @@ class FuelSale:
 def for_sale(deeds, node_id, buyer_id, board=None):
     """The pellet on offer at `node_id`, or None when this space sells none."""
     board = get_board() if board is None else board
-    try:
-        node = board.node(node_id)
-    except KeyError as exc:
-        raise FuelError(str(exc)) from exc
+    node = _node(board, node_id)
     if node.start:
         return FuelSale(price=board.rules.earth_fuel_price, payee_id=None)
     if node.deed is None or node.kind not in ("dock", "body"):
@@ -79,10 +76,7 @@ def takeover_eligible(deeds, node_id, visitor_id, fuel, board=None):
     is the deed price, paid to that owner.
     """
     board = get_board() if board is None else board
-    try:
-        node = board.node(node_id)
-    except KeyError as exc:
-        raise FuelError(str(exc)) from exc
+    node = _node(board, node_id)
     if node.kind != "body" or node.deed is None:
         return False
     held = deeds.get(node_id)
@@ -101,6 +95,13 @@ def owners_in_group(deeds, board, owner_id, group):
         if node.deed is not None and node.deed.group == group:
             count += 1
     return count
+
+
+def _node(board, node_id):
+    try:
+        return board.node(node_id)
+    except KeyError as exc:
+        raise FuelError(str(exc)) from exc
 
 
 def _tier_price(node, deeds, board, owner_id):

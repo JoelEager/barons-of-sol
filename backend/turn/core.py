@@ -115,13 +115,7 @@ def _advance(state):
             replace(state, phase=GAME_OVER, pending=None),
             Event(kind="game_over", player_id=winner),
         )
-    nxt = (state.turn_index + 1) % len(state.players)
-    while state.players[nxt].eliminated:
-        nxt = (nxt + 1) % len(state.players)
-    return _with_log(
-        replace(state, turn_index=nxt, phase=PRE_ROLL, pending=None, last_roll=None),
-        Event(kind="turn_ended", player_id=previous, other_id=state.players[nxt].id),
-    )
+    return _pass_turn(state, previous)
 
 def _enter_post(state, events):
     return _with_log(replace(state, phase=POST_ROLL, pending=None), *events)
@@ -155,12 +149,16 @@ def _finish_elimination(state, player_id):
             replace(state, phase=GAME_OVER, pending=None, turn_index=winner),
             Event(kind="game_over", player_id=state.players[winner].id),
         )
+    return _pass_turn(state, player_id)
+
+def _pass_turn(state, previous_id):
+    """Hand the turn to the next seat still in the game."""
     nxt = (state.turn_index + 1) % len(state.players)
     while state.players[nxt].eliminated:
         nxt = (nxt + 1) % len(state.players)
     return _with_log(
         replace(state, turn_index=nxt, phase=PRE_ROLL, pending=None, last_roll=None),
-        Event(kind="turn_ended", player_id=player_id, other_id=state.players[nxt].id),
+        Event(kind="turn_ended", player_id=previous_id, other_id=state.players[nxt].id),
     )
 
 def _with_log(state, *events):

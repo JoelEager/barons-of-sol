@@ -21,18 +21,22 @@ ROW_TTL_SECONDS = 90 * 24 * 60 * 60
 
 class StoreError(Exception):
     status = 400
+    code = "bad_request"
 
 
 class ConflictError(StoreError):
     status = 409
+    code = "conflict"
 
 
 class NotFoundError(StoreError):
     status = 404
+    code = "not_found"
 
 
 class ForbiddenError(StoreError):
     status = 403
+    code = "forbidden"
 
 
 @dataclass(frozen=True)
@@ -109,9 +113,7 @@ def resume_ai(table_name, client, game_id: str) -> GameRecord:
 
 def join_game(table_name, client, game_id: str, player_id: str) -> dict:
     record = load_game(table_name, client, game_id)
-    if any(
-        player.id == player_id and player.is_ai for player in record.state.players
-    ):
+    if _is_ai(record.state, player_id):
         raise ForbiddenError("AI players cannot be joined")
     for token, pid in record.tokens.items():
         if pid == player_id:
@@ -177,7 +179,7 @@ def perform_action(
     player_id = record.tokens.get(token)
     if player_id is None:
         raise ForbiddenError("invalid player token")
-    if any(player.id == player_id and player.is_ai for player in record.state.players):
+    if _is_ai(record.state, player_id):
         raise ForbiddenError("AI players are controlled by the server")
     if record.version != expected_version:
         raise ConflictError("version mismatch")
@@ -211,6 +213,12 @@ def public_view(record: GameRecord) -> dict:
     }
 
 
+def _is_ai(state, player_id):
+    return any(
+        player.id == player_id and player.is_ai for player in state.players
+    )
+
+
 def _get_item(table_name, client, game_id):
     response = client.get_item(TableName=table_name, Key=_marshal_key(game_id))
     item = response.get("Item")
@@ -229,7 +237,7 @@ def _expires_at():
 
 def _marshal_item(item):
     return {
-        "pk": {"S": item["pk"]},
+        **_marshal_key(item["pk"]),
         "version": {"N": str(item["version"])},
         "state": {"S": item["state"]},
         "tokens": {"M": {key: {"S": value} for key, value in item["tokens"].items()}},

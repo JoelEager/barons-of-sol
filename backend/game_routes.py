@@ -3,7 +3,7 @@
 import json
 
 import state_store
-from state_store import ConflictError, ForbiddenError, NotFoundError, StoreError
+from state_store import ForbiddenError, StoreError
 
 _PLAYER_HEADER = "x-player-token"
 
@@ -112,14 +112,8 @@ def handle_games(method, path, event, cfg, client, *, store=None, create_extras=
 
 
 def map_error(exc):
-    if isinstance(exc, ConflictError):
-        return exc.status, {"error": str(exc), "code": "conflict"}
-    if isinstance(exc, NotFoundError):
-        return exc.status, {"error": str(exc), "code": "not_found"}
-    if isinstance(exc, ForbiddenError):
-        return exc.status, {"error": str(exc), "code": "forbidden"}
     if isinstance(exc, StoreError):
-        return exc.status, {"error": str(exc), "code": "bad_request"}
+        return exc.status, {"error": str(exc), "code": exc.code}
     if isinstance(exc, json.JSONDecodeError):
         return 400, {"error": "invalid json", "code": "bad_request"}
     return 500, {"error": "internal error", "code": "server_error"}

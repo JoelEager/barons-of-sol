@@ -264,10 +264,7 @@ def buyback_price(state, node_id, board=None):
         raise TurnError(f"{node_id} is not a deed")
     if held.owner_id is None:
         raise TurnError(f"{node_id} is already held by The Syndicate")
-    price = node.deed.price
-    if held.has_station:
-        price += board.rules.station_price
-    return price
+    return _sticker_price(node, held, board)
 
 def purchase_price(state, node_id, board=None):
     """What The Syndicate charges for an unowned deed.
@@ -281,16 +278,17 @@ def purchase_price(state, node_id, board=None):
     deed = state.deeds[node_id]
     if deed.owner_id is not None:
         raise TurnError(f"{node_id} is already owned")
+    return _sticker_price(node, deed, board)
+
+def _sticker_price(node, held, board):
+    """Deed price plus `station_price` when a Fuel Depot is still on it."""
     price = node.deed.price
-    if deed.has_station:
+    if held.has_station:
         price += board.rules.station_price
     return price
 
 def _can_escape_stranding(state, player, board):
-    try:
-        sale = for_sale(state.deeds, player.node_id, player.id, board)
-    except FuelError as exc:
-        raise TurnError(str(exc)) from exc
+    sale = _sale(state, player, board)
     rules = board.rules
     return can_reach(
         sale,
