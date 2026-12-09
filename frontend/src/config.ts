@@ -16,6 +16,7 @@ export const FUEL_UNIT_NAME_SINGULAR = "Fusion Pellet";
 export const FUEL_DEPOT_NAME = "Fuel Depot";
 export const FUEL_DEPOT_NAME_PLURAL = "Fuel Depots";
 export const FLARE_DECK_NAME: string = flareDeck.deck;
+export const FLARE_DECK_SIZE: number = flareDeck.cards.length;
 
 /** Card id → card data, from backend/data/solar_flare.json at build time. */
 export const FLARE_CARDS: Record<string, (typeof flareDeck.cards)[number]> =

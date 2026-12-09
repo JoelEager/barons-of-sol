@@ -73,9 +73,11 @@ def new_game(
 
         flare_deck = default_deck_order()
     else:
+        from flare import DECK_SIZE
+
         flare_deck = tuple(flare_deck)
-        if len(flare_deck) != 36:
-            raise TurnError("flare_deck must list exactly 36 card ids")
+        if len(flare_deck) != DECK_SIZE:
+            raise TurnError(f"flare_deck must list exactly {DECK_SIZE} card ids")
     return GameState(
         players=players,
         turn_index=start_index,

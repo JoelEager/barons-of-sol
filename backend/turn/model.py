@@ -61,7 +61,14 @@ class DeedState:
 
 @dataclass(frozen=True)
 class ChooseMove:
+    """A destination pick: dice choices carry no `card_id`.
+
+    `card_id` is set when a `choiceOf` Solar Flare advance offers the
+    pick; `choose_destination` then teleports instead of flying the roll.
+    """
+
     destinations: tuple
+    card_id: str | None = None
     kind: str = "choose_move"
 
 @dataclass(frozen=True)

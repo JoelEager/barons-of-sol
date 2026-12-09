@@ -234,9 +234,11 @@ export interface FlareCardInfo {
   title: string;
   flavor: string;
   target?: string;
+  choiceOf?: string;
   fuelCost?: number;
   multiplier?: number;
   credits?: number;
+  stations?: number;
 }
 
 function pelletCountLabel(count: number | undefined): string {
@@ -244,15 +246,34 @@ function pelletCountLabel(count: number | undefined): string {
   return `${count ?? "?"} ${FUEL_UNIT_NAME}`;
 }
 
+function choiceKindLabel(kind: string): string {
+  if (kind === "dock") return "space dock";
+  if (kind === "lab") return "research lab";
+  return kind;
+}
+
 /** One-line rules summary shown on a drawn Solar Flare card. */
 export function flareEffectText(card: FlareCardInfo): string {
   switch (card.kind) {
-    case "advance":
-      return `Advance to ${card.target ? nodeLabel(card.target) : "?"} · costs ${pelletCountLabel(card.fuelCost)}`;
+    case "advance": {
+      const where = card.choiceOf
+        ? `a ${choiceKindLabel(card.choiceOf)} of your choice`
+        : card.target
+          ? nodeLabel(card.target)
+          : "?";
+      return `Advance to ${where} · costs ${pelletCountLabel(card.fuelCost)}`;
+    }
     case "multiplier":
       return `Roll again and move ×${card.multiplier ?? "?"} · costs ${pelletCountLabel(card.fuelCost)}`;
-    case "discover":
-      return `Collect ${card.credits ?? "?"} ${CURRENCY_NAME}`;
+    case "discover": {
+      const parts: string[] = [];
+      if (card.credits) parts.push(`Collect ${card.credits} ${CURRENCY_NAME}`);
+      if (card.stations) {
+        const depot = card.stations === 1 ? FUEL_DEPOT_NAME : FUEL_DEPOT_NAME_PLURAL;
+        parts.push(`Collect ${card.stations} free ${depot}`);
+      }
+      return parts.join(" · ") || `Collect ? ${CURRENCY_NAME}`;
+    }
     case "meteor":
       return `Emergency burn costs ${pelletCountLabel(card.fuelCost)}`;
     case "lose_syndicate":

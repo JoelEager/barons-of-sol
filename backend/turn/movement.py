@@ -13,7 +13,7 @@ from .core import (
     current_player,
 )
 from .economy import _can_escape_stranding
-from .flares import _draw_flare
+from .flares import _draw_flare, choose_flare_destination
 from .model import (
     CHOOSE_MOVE,
     POST_ROLL,
@@ -67,12 +67,14 @@ def roll(state, dice, *, board=None):
     return _apply_plan(state, plan, board, player)
 
 def choose_destination(state, destination_id, *, board=None):
-    """Take one of the destinations `roll` offered."""
+    """Take one of the offered destinations — the roll's, or a flare card's."""
     board = get_board() if board is None else board
     _require_phase(state, CHOOSE_MOVE)
     pending = state.pending
     if not isinstance(pending, ChooseMove) or destination_id not in pending.destinations:
         raise TurnError(f"{destination_id!r} is not one of the offered destinations")
+    if pending.card_id is not None:
+        return choose_flare_destination(state, destination_id, board=board)
     player = current_player(state)
     distance = state.last_roll[0] + state.last_roll[1]
     try:

@@ -485,11 +485,20 @@ describe("game action affordances", () => {
       flareEffectText({ kind: "advance", title: "", flavor: "", target: "Mercury", fuelCost: 2 }),
     ).toBe("Advance to Mercury · costs 2 Fusion Pellets");
     expect(
+      flareEffectText({ kind: "advance", title: "", flavor: "", choiceOf: "dock", fuelCost: 4 }),
+    ).toBe("Advance to a space dock of your choice · costs 4 Fusion Pellets");
+    expect(
+      flareEffectText({ kind: "advance", title: "", flavor: "", choiceOf: "lab", fuelCost: 4 }),
+    ).toBe("Advance to a research lab of your choice · costs 4 Fusion Pellets");
+    expect(
       flareEffectText({ kind: "multiplier", title: "", flavor: "", multiplier: 3, fuelCost: 3 }),
     ).toBe("Roll again and move ×3 · costs 3 Fusion Pellets");
     expect(
       flareEffectText({ kind: "discover", title: "", flavor: "", credits: 900 }),
     ).toBe("Collect 900 Credits");
+    expect(
+      flareEffectText({ kind: "discover", title: "", flavor: "", stations: 1 }),
+    ).toBe("Collect 1 free Fuel Depot");
     expect(flareEffectText({ kind: "meteor", title: "", flavor: "", fuelCost: 1 })).toBe(
       "Emergency burn costs 1 Fusion Pellet",
     );

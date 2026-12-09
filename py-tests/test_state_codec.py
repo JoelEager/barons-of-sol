@@ -15,7 +15,7 @@ class TestStateCodec(unittest.TestCase):
         state = new_game(("ada", "bea"))
         document = state_to_public(state)
         self.assertNotIn("deck", document)
-        self.assertEqual(document["deck_count"], 36)
+        self.assertEqual(document["deck_count"], 39)
 
     def test_round_trip(self):
         state = new_game(("ada", "bea"))

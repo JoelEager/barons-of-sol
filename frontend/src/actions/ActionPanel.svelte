@@ -283,6 +283,7 @@
     {/if}
   </details>
 {:else if gameState.phase === "choose_move"}
+  {#if flareCardId}<FlareCard cardId={flareCardId} />{/if}
   <p class="label">Choose where to land.</p>
   <div class="row">
     {#each landings as dest}

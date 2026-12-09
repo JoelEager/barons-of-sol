@@ -189,6 +189,8 @@ export function turnEventFragment(event: GameEvent, subjectId: string): string |
       return `Stayed at ${spaceLabel(event.node_id)}`;
     case "choose_move":
       return "Choosing where to land";
+    case "flare_advance_choice":
+      return "Choosing where to advance";
     case "solar_flare":
       return "Rolled doubles";
     case "space_bar":
@@ -248,6 +250,10 @@ export function describeEvent(
     }
     case "choose_move":
       return `${who} rolled ${formatDice(event.dice)}; choose a landing`;
+    case "flare_advance_choice": {
+      const cardTitle = event.detail ? FLARE_CARDS[event.detail]?.title : undefined;
+      return `${who} is choosing where to advance${cardTitle ? ` (${cardTitle})` : ""}`;
+    }
     case "stayed": {
       const reason = event.detail ? ` (${event.detail.replaceAll("_", " ")})` : "";
       return `${who} rolled ${formatDice(event.dice)}; stayed at ${spaceLabel(event.node_id)}${reason}`;

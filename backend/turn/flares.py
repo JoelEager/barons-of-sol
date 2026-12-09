@@ -168,11 +168,15 @@ def _flare_needs_choice(state, card):
     """Cards with their own prompt skip the confirm entirely."""
     if card.kind == "multiplier":
         return True
+    if card.kind == "advance" and card.choice_of:
+        return True
     return bool(flare_deed_targets(state, card))
 
 def _resolve_flare_card(state, card, board):
     player = current_player(state)
     if card.kind == "advance":
+        if card.choice_of:
+            return _flare_advance_choice(state, player, card, board)
         return _flare_advance(state, player, card, board)
     if card.kind == "multiplier":
         return replace(
@@ -181,12 +185,36 @@ def _resolve_flare_card(state, card, board):
             pending=FlareMultiplierPending(card.id, card.multiplier, card.fuel_cost),
         )
     if card.kind == "discover":
-        player = replace(player, credits=player.credits + card.credits)
+        events = []
+        if card.credits:
+            player = replace(player, credits=player.credits + card.credits)
+            events.append(Event(
+                kind="flare_discover", player_id=player.id, amount=card.credits,
+            ))
+        if card.stations:
+            if state.station_supply < card.stations:
+                events.append(Event(
+                    kind="station_unavailable",
+                    player_id=player.id,
+                    node_id=player.node_id,
+                    amount=card.stations,
+                ))
+            else:
+                player = replace(
+                    player, unplaced_stations=player.unplaced_stations + card.stations
+                )
+                state = replace(
+                    state, station_supply=state.station_supply - card.stations
+                )
+                events.append(Event(
+                    kind="station_bonus",
+                    player_id=player.id,
+                    node_id=player.node_id,
+                    amount=card.stations,
+                    detail="free_station",
+                ))
         state = _put_player(state, player)
-        return _with_log(
-            replace(state, phase=PRE_ROLL, pending=None),
-            Event(kind="flare_discover", player_id=player.id, amount=card.credits),
-        )
+        return _with_log(replace(state, phase=PRE_ROLL, pending=None), *events)
     if card.kind == "meteor":
         return _flare_meteor(state, player, card, board)
     if card.kind in ("lose_syndicate", "win_syndicate", "win_player"):
@@ -199,12 +227,49 @@ def _resolve_flare_card(state, card, board):
         )
     raise TurnError(f"unknown Solar Flare card kind {card.kind!r}")
 
+def choose_flare_destination(state, node_id, *, board=None):
+    """Land on the node a `choiceOf` advance card offered."""
+    board = get_board() if board is None else board
+    _require_phase(state, CHOOSE_MOVE)
+    pending = state.pending
+    if not isinstance(pending, ChooseMove) or pending.card_id is None:
+        raise TurnError("no Solar Flare advance is waiting for a destination")
+    if node_id not in pending.destinations:
+        raise TurnError(f"{node_id!r} is not one of the offered destinations")
+    return _advance_to(
+        state, current_player(state), get_card(pending.card_id), node_id, board
+    )
+
 def _flare_advance(state, player, card, board):
     state, player, ok = _pay_flare_fuel(state, player, card.fuel_cost, board)
     if not ok:
         return state
+    return _advance_to(state, player, card, card.target, board)
+
+def _flare_advance_choice(state, player, card, board):
+    """A `choiceOf` advance pays its fuel, then waits on the destination."""
+    state, player, ok = _pay_flare_fuel(state, player, card.fuel_cost, board)
+    if not ok:
+        return state
+    destinations = tuple(
+        node.id
+        for node in board.nodes.values()
+        if node.kind == card.choice_of and node.id != player.node_id
+    )
+    if not destinations:
+        return _enter_post(state, [Event(kind="flare_no_effect", player_id=player.id)])
+    return _with_log(
+        replace(
+            state,
+            phase=CHOOSE_MOVE,
+            pending=ChooseMove(destinations, card_id=card.id),
+        ),
+        Event(kind="flare_advance_choice", player_id=player.id, detail=card.id),
+    )
+
+def _advance_to(state, player, card, target, board):
+    """Teleport to `target` and resolve the landing. Fuel is already paid."""
     origin = player.node_id
-    target = card.target
     path = shortest_path(origin, target, board=board)
     player = replace(player, node_id=target)
     state = _put_player(state, player)

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { FLARE_DECK_SIZE } from "../../src/config";
 import {
   DEED_NODES,
   LANDABLE_NODES,
@@ -59,9 +60,9 @@ describe("createGameExtras", () => {
     expect(createGameExtras({ firstPlayer: "", flareCard: "", stateJson: "" })).toEqual({});
   });
 
-  it("repeats the fixed flare card to fill the 36-card deck", () => {
+  it("repeats the fixed flare card to fill the deck", () => {
     const extras = createGameExtras({ firstPlayer: "", flareCard: "SF_DISC_400", stateJson: "" });
-    expect(extras.flareDeck).toHaveLength(36);
+    expect(extras.flareDeck).toHaveLength(FLARE_DECK_SIZE);
     expect(extras.flareDeck?.every((id) => id === "SF_DISC_400")).toBe(true);
   });
 

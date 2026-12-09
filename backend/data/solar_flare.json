@@ -203,6 +203,22 @@
       "fuelCost": 3
     },
     {
+      "id": "SF_ADV_ANY_DOCK",
+      "kind": "advance",
+      "title": "Open berths",
+      "flavor": "Every dockmaster honors your charter.",
+      "choiceOf": "dock",
+      "fuelCost": 4
+    },
+    {
+      "id": "SF_ADV_ANY_LAB",
+      "kind": "advance",
+      "title": "Grant circuit",
+      "flavor": "Every lab wants a look at your flight data.",
+      "choiceOf": "lab",
+      "fuelCost": 4
+    },
+    {
       "id": "SF_MULT_2",
       "kind": "multiplier",
       "title": "Flare surge \u00d72",
@@ -239,6 +255,13 @@
       "title": "Mother lode",
       "flavor": "Prospectors wire a rich strike.",
       "credits": 900
+    },
+    {
+      "id": "SF_DISC_DEPOT",
+      "kind": "discover",
+      "title": "Depot scrip",
+      "flavor": "A voucher for Syndicate hardware.",
+      "stations": 1
     },
     {
       "id": "SF_METEOR",

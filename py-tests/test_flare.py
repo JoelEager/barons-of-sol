@@ -34,10 +34,10 @@ def _deck(*first):
 
 
 class TestDeck(unittest.TestCase):
-    def test_thirty_six_cards_load(self):
+    def test_thirty_nine_cards_load(self):
         order, cards = load_deck()
-        self.assertEqual(len(order), 36)
-        self.assertEqual(len(cards), 36)
+        self.assertEqual(len(order), 39)
+        self.assertEqual(len(cards), 39)
         self.assertEqual(get_card(order[0]).title, get_card(order[0]).title)
 
 
@@ -88,6 +88,76 @@ class TestAdvance(unittest.TestCase):
         state = roll(state, (1, 1))
         done = play_solar_flare(state)
         self.assertEqual(done.phase, "stranded")
+
+
+class TestChoiceAdvance(unittest.TestCase):
+    def test_dock_choice_offers_every_dock_and_teleports(self):
+        state = new_game(("ada", "bea"), flare_deck=_deck("SF_ADV_ANY_DOCK"))
+        state = roll(state, (3, 3))
+        self.assertEqual(state.phase, CHOOSE_MOVE)
+        self.assertEqual(state.pending.card_id, "SF_ADV_ANY_DOCK")
+        self.assertEqual(
+            set(state.pending.destinations),
+            {
+                "Dock_Solar",
+                "Dock_Jupiter",
+                "Dock_Uranus",
+                "Dock_Saturn",
+                "Dock_Neptune",
+            },
+        )
+        self.assertEqual(current_player(state).fuel, RULES.start_fuel - 4)
+        with self.assertRaises(TurnError):
+            choose_destination(state, "Lab_Earth")
+        moved = choose_destination(state, "Dock_Neptune")
+        self.assertEqual(current_player(moved).node_id, "Dock_Neptune")
+        self.assertIn("flare_advance", [e.kind for e in moved.log])
+
+    def test_lab_choice_from_the_bar_works_without_dice(self):
+        state = new_game(("ada", "bea"), flare_deck=_deck("SF_ADV_ANY_LAB"))
+        state = _seat(state, "ada", node_id="SpaceBar_Uranus", fuel=25)
+        state = roll(state, (2, 3))
+        self.assertEqual(state.phase, CHOOSE_MOVE)
+        self.assertIsNone(state.last_roll)
+        self.assertEqual(len(state.pending.destinations), 6)
+        moved = choose_destination(state, "Lab_Saturn")
+        self.assertEqual(current_player(moved).node_id, "Lab_Saturn")
+        self.assertEqual(current_player(moved).fuel, 21)
+
+    def test_the_current_node_is_not_offered(self):
+        state = new_game(("ada", "bea"), flare_deck=_deck("SF_ADV_ANY_LAB"))
+        state = _seat(state, "ada", node_id="Lab_Earth")
+        state = roll(state, (3, 3))
+        self.assertNotIn("Lab_Earth", state.pending.destinations)
+
+    def test_choice_advance_insufficient_fuel_strands(self):
+        state = new_game(("ada", "bea"), flare_deck=_deck("SF_ADV_ANY_DOCK"))
+        state = _seat(state, "ada", node_id="Lab_Earth", fuel=3)
+        state = roll(state, (1, 1))
+        self.assertEqual(state.phase, "stranded")
+
+
+class TestDepotDiscover(unittest.TestCase):
+    def test_depot_grant_comes_from_the_supply(self):
+        state = new_game(("ada", "bea"), flare_deck=_deck("SF_DISC_DEPOT"))
+        state = roll(state, (2, 2))
+        state = play_solar_flare(state)
+        self.assertEqual(state.phase, PRE_ROLL)
+        ada = current_player(state)
+        self.assertEqual(ada.unplaced_stations, RULES.start_stations + 1)
+        bonus = next(e for e in state.log if e.kind == "station_bonus")
+        self.assertEqual(bonus.detail, "free_station")
+        self.assertEqual(bonus.amount, 1)
+
+    def test_depot_grant_fails_on_an_empty_supply(self):
+        state = new_game(("ada", "bea"), flare_deck=_deck("SF_DISC_DEPOT"))
+        state = replace(state, station_supply=0)
+        state = roll(state, (2, 2))
+        state = play_solar_flare(state)
+        self.assertEqual(state.phase, PRE_ROLL)
+        ada = current_player(state)
+        self.assertEqual(ada.unplaced_stations, RULES.start_stations)
+        self.assertIn("station_unavailable", [e.kind for e in state.log])
 
 
 class TestMultiplier(unittest.TestCase):

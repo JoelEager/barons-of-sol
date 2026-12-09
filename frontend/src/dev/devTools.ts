@@ -3,6 +3,7 @@
 
 import type { CreateGameExtras } from "../api";
 import { board, isLandable, type BoardNode } from "../board/board";
+import { FLARE_DECK_SIZE } from "../config";
 
 /** Nodes a ship may sit on (orbit/pull wells are transit-only). */
 export const LANDABLE_NODES: BoardNode[] = board.nodes.filter((node) =>
@@ -61,7 +62,8 @@ export interface LobbyDevFields {
 export function createGameExtras(fields: LobbyDevFields): CreateGameExtras {
   const extras: CreateGameExtras = {};
   if (fields.firstPlayer) extras.firstPlayer = fields.firstPlayer;
-  if (fields.flareCard) extras.flareDeck = Array(36).fill(fields.flareCard);
+  if (fields.flareCard)
+    extras.flareDeck = Array(FLARE_DECK_SIZE).fill(fields.flareCard);
   const seeded = fields.stateJson.trim();
   if (seeded) extras.devState = JSON.parse(seeded) as Record<string, unknown>;
   return extras;

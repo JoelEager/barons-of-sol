@@ -80,7 +80,7 @@ class TestApi(unittest.TestCase):
         self.assertEqual(game["version"], 1)
         self.assertEqual(game["state"]["phase"], "pre_roll")
         self.assertNotIn("deck", game["state"])
-        self.assertEqual(game["state"]["deck_count"], 36)
+        self.assertEqual(game["state"]["deck_count"], 39)
 
         joined = self._call(
             "POST",
@@ -117,7 +117,7 @@ class TestApi(unittest.TestCase):
             {
                 "players": ["ada", "bea", "cy"],
                 "aiPlayers": ["bea", "cy"],
-                "flareDeck": ["SF_DISC_400"] * 36,
+                "flareDeck": ["SF_DISC_400"] * 39,
             },
         )
         self.assertEqual(created["statusCode"], 201)
