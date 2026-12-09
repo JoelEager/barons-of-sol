@@ -12,11 +12,13 @@ It chooses randomly among offered destinations and deed claims, always
 accepts affordable purchase and takeover offers, and resolves other
 required choices without further planning. When in debt, it sells all
 unplaced Fuel Depots, then owned deeds one at a time, before declaring
-bankruptcy. It never waits for a browser decision.
+bankruptcy. It never opens a trade. When a trade is waiting on it, it
+answers from `ai_trade` and does not wait for a browser decision.
 """
 
 import secrets
 
+from ai_trade import plan_ai_trade
 from board import get_board
 from flare import get_card
 from fuel import for_sale
@@ -32,9 +34,10 @@ from turn import (
     SOLAR_FLARE,
     STRANDED,
     TAKEOVER,
+    TRADE_OFFER,
     GameState,
     TurnError,
-    current_player,
+    acting_player,
     flare_deed_targets,
 )
 
@@ -43,10 +46,12 @@ FUEL_DEPOT_PLACEMENT_THRESHOLD = 16
 
 
 def plan_ai_step(state: GameState) -> tuple[str, dict] | None:
-    """Choose one legal action for the current AI seat, or None for a human."""
-    player = current_player(state)
+    """Choose one legal action for the acting AI seat, or None for a human."""
+    player = acting_player(state)
     if not player.is_ai or player.eliminated or state.phase == GAME_OVER:
         return None
+    if state.phase == TRADE_OFFER:
+        return plan_ai_trade(state)
     if state.phase == PRE_ROLL:
         return _free_action_step(state, player, pre_roll=True)
     if state.phase == POST_ROLL:

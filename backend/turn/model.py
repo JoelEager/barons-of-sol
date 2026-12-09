@@ -1,6 +1,6 @@
 """State, pending-choice, and event data for one turn."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 PRE_ROLL = "pre_roll"
 
@@ -19,6 +19,8 @@ FLARE_MULTIPLIER = "flare_multiplier"
 CHOOSE_FLARE_DEED = "choose_flare_deed"
 
 DEBT = "debt"
+
+TRADE_OFFER = "trade_offer"
 
 STRANDED = "stranded"
 
@@ -128,6 +130,27 @@ class StrandedPending:
     kind: str = "stranded"
 
 @dataclass(frozen=True)
+class TradeOffer:
+    """One negotiation. Give and get are from the opener's perspective.
+
+    `acting_id` is the seat that must accept, decline, or counter.
+    `prior_phase` and `prior_pending` are restored when the negotiation ends.
+    """
+
+    opener_id: str
+    partner_id: str
+    acting_id: str
+    give_deeds: tuple
+    give_credits: int
+    get_deeds: tuple
+    get_credits: int
+    counters_used: int = 0
+    ai_countered: bool = False
+    prior_phase: str = PRE_ROLL
+    prior_pending: object | None = None
+    kind: str = "trade_offer"
+
+@dataclass(frozen=True)
 class Event:
     kind: str
     player_id: str
@@ -140,6 +163,9 @@ class Event:
     # can leave the directed lane or be pulled back by a well, so the map
     # animates this path instead of guessing from the two endpoints.
     path: tuple | None = None
+    # Trade events carry the opener's terms: opener_id, partner_id, the two
+    # deed tuples, and the two credit amounts.
+    terms: dict | None = None
 
 @dataclass(frozen=True)
 class GameState:
@@ -152,3 +178,5 @@ class GameState:
     pending: object | None = None
     last_roll: tuple | None = None
     log: tuple = ()
+    # Recipient id → declined negotiations the turn owner opened with them.
+    trade_declines: dict = field(default_factory=dict)

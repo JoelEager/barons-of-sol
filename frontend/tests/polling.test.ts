@@ -38,6 +38,16 @@ describe("game polling", () => {
     expect(shouldPollGame(game("ada", "pre_roll", true), "ada")).toBe(true);
   });
 
+  it("follows the acting seat when a trade is open", () => {
+    const snapshot = game("ada");
+    snapshot.state.actingPlayerId = "bea";
+    expect(shouldPollGame(snapshot, "ada")).toBe(true);
+    snapshot.state.actingPlayerId = "ada";
+    expect(shouldPollGame(snapshot, "ada")).toBe(false);
+    snapshot.state.players[0].is_ai = true;
+    expect(shouldPollGame(snapshot, "ada")).toBe(true);
+  });
+
   it("keeps retrying for unjoined spectators and failed refreshes", () => {
     expect(shouldPollGame(game("ada"), "ada", false)).toBe(true);
     expect(shouldPollGame(game("ada"), "ada", true, true)).toBe(true);

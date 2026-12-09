@@ -3,18 +3,22 @@
 from turn import (
     TurnError,
     accept_takeover,
+    accept_trade,
+    acting_player,
     buy_deed,
     buy_stations,
     choose_destination,
     choose_flare_deed,
     complete_flare_multiplier,
-    current_player,
+    counter_trade,
     declare_bankruptcy,
     decline_buy,
     decline_takeover,
+    decline_trade,
     end_turn,
     place_station,
     play_solar_flare,
+    propose_trade,
     refuel,
     rename_player,
     resolve_stranded,
@@ -141,8 +145,30 @@ def _end(state):
     return end_turn(state)
 
 
+@_register("propose_trade")
+def _propose_trade(state, recipient_id, give_deeds=(), give_credits=0, get_deeds=(), get_credits=0):
+    return propose_trade(
+        state, recipient_id, give_deeds, give_credits, get_deeds, get_credits,
+    )
+
+
+@_register("accept_trade")
+def _accept_trade(state):
+    return accept_trade(state)
+
+
+@_register("decline_trade")
+def _decline_trade(state):
+    return decline_trade(state)
+
+
+@_register("counter_trade")
+def _counter_trade(state, give_deeds=(), give_credits=0, get_deeds=(), get_credits=0):
+    return counter_trade(state, give_deeds, give_credits, get_deeds, get_credits)
+
+
 def assert_can_act(state, player_id: str):
-    if current_player(state).id != player_id:
+    if acting_player(state).id != player_id:
         raise TurnError("not this player's turn")
     if _player(state, player_id).eliminated:
         raise TurnError("player is eliminated")

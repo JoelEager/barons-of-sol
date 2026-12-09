@@ -39,6 +39,13 @@ describe("tab title attention", () => {
     expect(document.title).toBe(BASE_TITLE);
   });
 
+  it("titles a trade the viewer has to answer", () => {
+    const controller = createTabAttentionController(document);
+    controller.update(playing({ myTurn: true, tradeOffer: true, currentPlayerName: "Ada" }));
+    expect(document.title).toBe(`Trade offer · ${BASE_TITLE}`);
+    controller.destroy();
+  });
+
   it("alternates the title every second while hidden on your turn", () => {
     vi.useFakeTimers();
     Object.defineProperty(document, "hidden", { configurable: true, value: true });

@@ -17,7 +17,7 @@ export function shouldPollGame(
 ): boolean {
   if (!snapshot || snapshot.state.phase === "game_over") return false;
   if (!hasToken || refreshFailed) return true;
-  const { currentPlayerId, players } = snapshot.state;
-  if (currentPlayerId !== playerId) return true;
-  return Boolean(players.find((player) => player.id === currentPlayerId)?.is_ai);
+  const actingId = snapshot.state.actingPlayerId ?? snapshot.state.currentPlayerId;
+  if (actingId !== playerId) return true;
+  return Boolean(snapshot.state.players.find((player) => player.id === actingId)?.is_ai);
 }

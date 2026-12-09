@@ -400,9 +400,21 @@
     }
   }
 
+  const actingPlayerId = $derived(
+    snapshot?.state.actingPlayerId || snapshot?.state.currentPlayerId || "",
+  );
+
   const myTurn = $derived(
     !isSpectator(playerId) &&
       snapshot?.state.currentPlayerId === playerId &&
+      !busy &&
+      !animatingPlayerId &&
+      snapshot?.state.phase !== "game_over",
+  );
+
+  const myMove = $derived(
+    !isSpectator(playerId) &&
+      actingPlayerId === playerId &&
       !busy &&
       !animatingPlayerId &&
       snapshot?.state.phase !== "game_over",
@@ -462,11 +474,12 @@
     tabAttention?.update({
       inGame: Boolean(snapshot),
       spectating: Boolean(snapshot) && (isSpectator(playerId) || !token),
-      myTurn,
+      myTurn: myMove,
       hasToken: Boolean(token),
       gameOver: snapshot?.state.phase === "game_over",
+      tradeOffer: snapshot?.state.phase === "trade_offer",
       currentPlayerName: snapshot
-        ? playerDisplayName(displayedCurrentPlayerId, snapshot.state.players, nameMap)
+        ? playerDisplayName(actingPlayerId, snapshot.state.players, nameMap)
         : "",
     });
   });
@@ -506,7 +519,7 @@
       snapshot &&
         token &&
         !isSpectator(playerId) &&
-        snapshot.state.currentPlayerId === playerId &&
+        (snapshot.state.actingPlayerId || snapshot.state.currentPlayerId) === playerId &&
         snapshot.state.phase !== "game_over",
     );
     if (!turnSoundInitialized) {
@@ -583,6 +596,7 @@
       {fitTick}
       {displayedCurrentPlayerId}
       {myTurn}
+      {myMove}
       {pickDice}
       {act}
       {soundEnabled}

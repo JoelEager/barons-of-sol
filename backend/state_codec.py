@@ -15,6 +15,8 @@ from turn import (
     Player,
     StrandedPending,
     TakeoverOffer,
+    TradeOffer,
+    acting_player,
 )
 
 _PENDING_BY_KIND = {
@@ -26,6 +28,7 @@ _PENDING_BY_KIND = {
     "choose_flare_deed": FlareChooseDeed,
     "debt": DebtDue,
     "stranded": StrandedPending,
+    "trade_offer": TradeOffer,
 }
 
 
@@ -43,6 +46,7 @@ def state_to_document(state: GameState) -> dict:
         "pending": pending,
         "last_roll": list(state.last_roll) if state.last_roll is not None else None,
         "log": [_event_to_dict(event) for event in state.log],
+        "trade_declines": dict(state.trade_declines),
     }
 
 
@@ -54,17 +58,7 @@ def state_from_document(doc: dict) -> GameState:
         for player in doc["players"]
     )
     deeds = {node_id: DeedState(**deed) for node_id, deed in doc["deeds"].items()}
-    pending = doc.get("pending")
-    if pending is not None:
-        kind = pending.get("kind")
-        cls = _PENDING_BY_KIND.get(kind)
-        if cls is None:
-            raise ValueError(f"unknown pending kind: {kind}")
-        allowed = {field.name for field in fields(cls)} - {"kind"}
-        kwargs = {key: value for key, value in pending.items() if key in allowed}
-        if kind == "choose_move" and "destinations" in kwargs:
-            kwargs["destinations"] = tuple(kwargs["destinations"])
-        pending = cls(**kwargs)
+    pending = _pending_from_dict(doc.get("pending"))
     last_roll = doc.get("last_roll")
     if last_roll is not None:
         last_roll = tuple(last_roll)
@@ -80,6 +74,7 @@ def state_from_document(doc: dict) -> GameState:
         pending=pending,
         last_roll=last_roll,
         log=log,
+        trade_declines=dict(doc.get("trade_declines") or {}),
     )
 
 
@@ -89,7 +84,26 @@ def state_to_public(state: GameState) -> dict:
     doc.pop("deck", None)
     doc["deck_count"] = len(state.deck)
     doc["currentPlayerId"] = state.players[state.turn_index].id
+    doc["actingPlayerId"] = acting_player(state).id
     return doc
+
+
+def _pending_from_dict(pending):
+    if pending is None:
+        return None
+    kind = pending.get("kind")
+    cls = _PENDING_BY_KIND.get(kind)
+    if cls is None:
+        raise ValueError(f"unknown pending kind: {kind}")
+    allowed = {field.name for field in fields(cls)} - {"kind"}
+    kwargs = {key: value for key, value in pending.items() if key in allowed}
+    if kind == "choose_move" and "destinations" in kwargs:
+        kwargs["destinations"] = tuple(kwargs["destinations"])
+    if kind == "trade_offer":
+        kwargs["give_deeds"] = tuple(kwargs.get("give_deeds") or ())
+        kwargs["get_deeds"] = tuple(kwargs.get("get_deeds") or ())
+        kwargs["prior_pending"] = _pending_from_dict(kwargs.get("prior_pending"))
+    return cls(**kwargs)
 
 
 def _event_to_dict(event: Event) -> dict:
@@ -97,11 +111,23 @@ def _event_to_dict(event: Event) -> dict:
     for key in ("dice", "path"):
         if data.get(key) is not None:
             data[key] = list(data[key])
+    terms = data.get("terms")
+    if terms is not None:
+        terms = dict(terms)
+        for key in ("give_deeds", "get_deeds"):
+            if terms.get(key) is not None:
+                terms[key] = list(terms[key])
+        data["terms"] = terms
     return {key: value for key, value in data.items() if value is not None or key == "kind"}
 
 
 def _event_from_dict(data: dict) -> Event:
     path = data.get("path")
+    terms = data.get("terms")
+    if terms is not None:
+        terms = dict(terms)
+        terms["give_deeds"] = tuple(terms.get("give_deeds") or ())
+        terms["get_deeds"] = tuple(terms.get("get_deeds") or ())
     return Event(
         kind=data["kind"],
         player_id=data["player_id"],
@@ -111,4 +137,5 @@ def _event_from_dict(data: dict) -> Event:
         dice=tuple(data["dice"]) if data.get("dice") is not None else None,
         detail=data.get("detail"),
         path=tuple(path) if path is not None else None,
+        terms=terms,
     )

@@ -8,6 +8,7 @@ from .model import (
     GAME_OVER,
     POST_ROLL,
     PRE_ROLL,
+    TRADE_OFFER,
     _FREE_ACTIONS,
     _MAX_NAME_LENGTH,
     _MAX_PLAYERS,
@@ -17,6 +18,7 @@ from .model import (
     Event,
     GameState,
     Player,
+    TradeOffer,
     TurnError,
 )
 
@@ -91,6 +93,17 @@ def new_game(
 def current_player(state):
     return state.players[state.turn_index]
 
+def acting_player(state):
+    """The seat that may take the next action.
+
+    During a trade the partner can answer on the opener's turn. Every other
+    phase still belongs to the turn owner.
+    """
+    pending = state.pending
+    if state.phase == TRADE_OFFER and isinstance(pending, TradeOffer):
+        return _player(state, pending.acting_id)
+    return current_player(state)
+
 def rename_player(state, player_id, name):
     """Change a seat's display name. Not a turn action: allowed any time."""
     if not isinstance(name, str):
@@ -157,7 +170,14 @@ def _pass_turn(state, previous_id):
     while state.players[nxt].eliminated:
         nxt = (nxt + 1) % len(state.players)
     return _with_log(
-        replace(state, turn_index=nxt, phase=PRE_ROLL, pending=None, last_roll=None),
+        replace(
+            state,
+            turn_index=nxt,
+            phase=PRE_ROLL,
+            pending=None,
+            last_roll=None,
+            trade_declines={},
+        ),
         Event(kind="turn_ended", player_id=previous_id, other_id=state.players[nxt].id),
     )
 

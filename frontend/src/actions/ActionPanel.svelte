@@ -23,6 +23,12 @@
   } from "./actions";
   import { primaryActionHelp } from "./actionPanelHelp";
   import type { HowToSectionId } from "../howto/howToSections";
+  import TradeSheet from "../trade/TradeSheet.svelte";
+  import {
+    MAX_TRADE_COUNTERS,
+    parseTradeOffer,
+    viewerTerms,
+  } from "../trade/tradeModel";
   import { playerDisplayName } from "../players/playerNames";
   import {
     BANK_NAME,
@@ -38,7 +44,8 @@
     gameState: PublicState;
     playerId: string;
     myTurn: boolean;
-    currentPlayerId?: string;
+    /** Acting seat, which during a trade may not be the turn owner. */
+    myMove?: boolean;
     hasToken: boolean;
     pickDice: () => [number, number] | null;
     act: (action: string, args?: Record<string, unknown>) => void | Promise<void>;
@@ -50,7 +57,7 @@
     gameState,
     playerId,
     myTurn,
-    currentPlayerId = "",
+    myMove,
     hasToken,
     pickDice,
     act,
@@ -62,6 +69,9 @@
   let sellDeedNode = $state("");
   let deedPickNode = $state("");
   let moreActionsOpen = $state(false);
+  let tradeOpen = $state(false);
+  let tradeIntent = $state<"compose" | "respond" | "counter">("compose");
+  let dismissedTradeKey = $state("");
 
   const pending = $derived((gameState.pending ?? null) as Pending | null);
   const me = $derived(gameState.players.find((p) => p.id === playerId) ?? null);
@@ -124,22 +134,77 @@
   const stealList = $derived(stealTargets(playerId, gameState.deeds));
   const claimable = $derived(unownedDeedIds(gameState.deeds));
 
+  const iCanAct = $derived(myMove ?? myTurn);
+  const tradeOffer = $derived(parseTradeOffer(pending));
+  const tradeKey = $derived.by(() => {
+    if (!tradeOffer || tradeOffer.acting_id !== playerId) return "";
+    return [
+      tradeOffer.counters_used,
+      tradeOffer.give_deeds.join(","),
+      tradeOffer.give_credits,
+      tradeOffer.get_deeds.join(","),
+      tradeOffer.get_credits,
+    ].join("|");
+  });
+  const viewerTrade = $derived(tradeOffer ? viewerTerms(tradeOffer, playerId) : null);
+
   const actionHelp = $derived(
     primaryActionHelp({
       phase: gameState.phase,
       pending,
       me,
-      myTurn,
+      myTurn: iCanAct,
       hasToken,
       deeds: gameState.deeds,
       stationSupply: supply,
     }),
   );
 
-  const activePlayerId = $derived(currentPlayerId || gameState.currentPlayerId);
-  const currentSeatName = $derived(
-    playerDisplayName(activePlayerId, gameState.players),
+  const actingId = $derived(gameState.actingPlayerId || gameState.currentPlayerId);
+  const actingName = $derived(playerDisplayName(actingId, gameState.players));
+  const actingIsAi = $derived(
+    Boolean(gameState.players.find((player) => player.id === actingId)?.is_ai),
   );
+
+  function showTrade(next: "compose" | "counter") {
+    tradeIntent = next;
+    tradeOpen = true;
+  }
+
+  function hideTrade() {
+    tradeOpen = false;
+    if (tradeKey) dismissedTradeKey = tradeKey;
+  }
+
+  function finishTrade() {
+    tradeOpen = false;
+    tradeIntent = "compose";
+    if (tradeKey) dismissedTradeKey = tradeKey;
+  }
+
+  $effect(() => {
+    const offer = tradeOffer;
+    const inOffer = gameState.phase === "trade_offer" && offer;
+    const isActingPartner = Boolean(inOffer && offer.acting_id === playerId);
+
+    if (!inOffer) {
+      dismissedTradeKey = "";
+      tradeIntent = "compose";
+      tradeOpen = false;
+      return;
+    }
+
+    if (!isActingPartner) {
+      tradeIntent = "compose";
+      tradeOpen = false;
+    }
+  });
+
+  $effect(() => {
+    if (!iCanAct || !tradeKey || dismissedTradeKey === tradeKey) return;
+    tradeIntent = "respond";
+    tradeOpen = true;
+  });
   const flareCardId = $derived(
     typeof pending?.card_id === "string" ? pending.card_id : undefined,
   );
@@ -195,10 +260,28 @@
   {/if}
 {/snippet}
 
-{#if gameState.players.find((player) => player.id === activePlayerId)?.is_ai}
+{#if gameState.phase === "trade_offer" && !iCanAct}
+  <p>Waiting for {actingName} to respond to the trade.</p>
+{:else if !iCanAct && actingIsAi}
   <p>AI is taking this turn.</p>
-{:else if !myTurn}
-  <p>Waiting for {currentSeatName}.</p>
+{:else if !iCanAct}
+  <p>Waiting for {actingName}.</p>
+{:else if gameState.phase === "trade_offer" && tradeOffer && viewerTrade}
+  <p>Counter {tradeOffer.counters_used} of {MAX_TRADE_COUNTERS}</p>
+  <p>
+    You give {viewerTrade.giveDeeds.map((id) => nodeLabel(id)).join(", ") || "no deeds"}
+    and {viewerTrade.giveCredits} {CURRENCY_NAME}.
+    You get {viewerTrade.getDeeds.map((id) => nodeLabel(id)).join(", ") || "no deeds"}
+    and {viewerTrade.getCredits} {CURRENCY_NAME}.
+  </p>
+  <div class="row">
+    <button type="button" onclick={() => act("accept_trade")}>Accept</button>
+    {#if tradeOffer.counters_used < MAX_TRADE_COUNTERS}
+      <button type="button" onclick={() => showTrade("counter")}>Counter</button>
+    {/if}
+    <button type="button" onclick={() => act("decline_trade")}>Decline</button>
+  </div>
+  {@render actionHelpLine()}
 {:else if gameState.phase === "pre_roll" || gameState.phase === "post_roll"}
   <div class="row">
     <button
@@ -214,6 +297,9 @@
       disabled={!endTurnRule.ok}
       onclick={() => act("end_turn")}
     >End turn</button>
+    {#if myTurn}
+      <button type="button" onclick={() => showTrade("compose")}>Trade</button>
+    {/if}
   </div>
   <div class="sub"></div>
   <div class="row tight">
@@ -367,6 +453,9 @@
   {/if}
   <div class="row">
     <button type="button" onclick={() => act("declare_bankruptcy")}>Declare bankruptcy</button>
+    {#if myTurn}
+      <button type="button" onclick={() => showTrade("compose")}>Trade</button>
+    {/if}
   </div>
 {:else if gameState.phase === "stranded"}
   {@render actionHelpLine()}
@@ -408,6 +497,16 @@
 {:else}
   <p>Phase <code>{gameState.phase}</code> — no actions mapped.</p>
 {/if}
+
+<TradeSheet
+  open={tradeOpen}
+  intent={tradeIntent}
+  {gameState}
+  viewerId={playerId}
+  onClose={hideTrade}
+  onDone={finishTrade}
+  {act}
+/>
 
 <style>
   .row {

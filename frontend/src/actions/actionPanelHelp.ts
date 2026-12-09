@@ -78,6 +78,13 @@ export function primaryActionHelp(ctx: ActionHelpContext): ActionHelpLine | null
 
   const candidates: HelpCandidate[] = [];
 
+  if (phase === "trade_offer") {
+    return {
+      reason: "Respond to the trade, or counter with new terms.",
+      rule: "trading",
+    };
+  }
+
   if (phase === "stranded") {
     return {
       reason: "Ship stranded due to low fuel.",

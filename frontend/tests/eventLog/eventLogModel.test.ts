@@ -108,6 +108,25 @@ describe("describeEvent", () => {
     expect(describeEvent(log[4], labels, log, 4)).toContain("may buy Jupiter");
   });
 
+  it("describes a trade with deed names and credits", () => {
+    const event = ev({
+      kind: "trade_offered",
+      other_id: "bea",
+      terms: {
+        opener_id: "ada",
+        partner_id: "bea",
+        give_deeds: ["Mercury"],
+        give_credits: 0,
+        get_deeds: [],
+        get_credits: 100,
+      },
+    });
+    const line = describeEvent(event, labels, [event], 0);
+    expect(line).toContain("offered Bea a trade");
+    expect(line).toContain("Mercury");
+    expect(line).toContain("100 Credits");
+  });
+
   it("does not duplicate Trader Station in station bonus copy", () => {
     const log: GameEvent[] = [
       ev({

@@ -69,6 +69,37 @@ describe("deedPlayback", () => {
     expect(replayed?.Mars).toEqual({ owner_id: "ada", has_station: true });
   });
 
+  it("rewinds a completed trade using the event terms", () => {
+    const replayed = deedStateBeforeArrival(
+      {
+        Mars: { owner_id: "bea", has_station: true },
+        Venus: { owner_id: "ada", has_station: false },
+      },
+      [
+        moveEvent,
+        {
+          kind: "trade_completed",
+          player_id: "ada",
+          other_id: "bea",
+          terms: {
+            opener_id: "ada",
+            partner_id: "bea",
+            give_deeds: ["Mars"],
+            give_credits: 0,
+            get_deeds: ["Venus"],
+            get_credits: 10,
+          },
+        },
+      ],
+      move,
+    );
+
+    expect(replayed).toEqual({
+      Mars: { owner_id: "ada", has_station: true },
+      Venus: { owner_id: "bea", has_station: false },
+    });
+  });
+
   it("leaves pre-movement deed changes visible", () => {
     const replayed = deedStateBeforeArrival(
       { Mars: { owner_id: "bea", has_station: true } },

@@ -53,6 +53,19 @@ export function deedStateBeforeArrival(
   const replayed = cloneDeeds(finalDeeds);
   for (let i = events.length - 1; i > moveIndex; i--) {
     const event = events[i];
+    if (event.kind === "trade_completed" && event.terms) {
+      for (const nodeId of event.terms.give_deeds ?? []) {
+        const deed = replayed[nodeId];
+        if (!deed) continue;
+        replayed[nodeId] = { ...deed, owner_id: event.terms.opener_id };
+      }
+      for (const nodeId of event.terms.get_deeds ?? []) {
+        const deed = replayed[nodeId];
+        if (!deed) continue;
+        replayed[nodeId] = { ...deed, owner_id: event.terms.partner_id };
+      }
+      continue;
+    }
     const nodeId = event.node_id;
     if (!nodeId || !replayed[nodeId]) continue;
     const deed = replayed[nodeId];

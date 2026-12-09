@@ -20,6 +20,7 @@
     aiPlayers: Record<string, boolean>;
     playerId: string;
     myTurn: boolean;
+    myMove?: boolean;
     currentPlayerId?: string;
     hasToken: boolean;
     pickDice: () => [number, number] | null;
@@ -37,6 +38,7 @@
     aiPlayers,
     playerId,
     myTurn,
+    myMove,
     currentPlayerId = "",
     hasToken,
     pickDice,
@@ -138,13 +140,13 @@
         <Toast entries={toastEntries} />
         <p class="turn-line">
           Turn: <strong>{playerDisplayName(activePlayerId, publicState.players, names)}</strong>
-          {#if myTurn}(your move){/if}
+          {#if myTurn && (myMove ?? true)}(your move){/if}
         </p>
         <ActionPanel
           gameState={publicState}
           {playerId}
           {myTurn}
-          currentPlayerId={activePlayerId}
+          {myMove}
           {hasToken}
           {pickDice}
           {act}

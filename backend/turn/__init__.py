@@ -12,7 +12,10 @@ for a destination, or stops on a hook this slice does not resolve:
   and open their own phase.
 - `debt` — rent the Credits in hand cannot cover. Sell unplaced Fuel Depots
   and deeds back to The Syndicate in any order. Whatever is still owed
-  after that is bankruptcy: the creditor takes what remains.
+  after that is bankruptcy: the creditor takes what remains. The debtor
+  may also trade with another player; settling the debt is the same either way.
+- `trade_offer` — a negotiation opened by the turn owner. The turn stays
+  put until the acting seat accepts or declines.
 - `stranded` — on a body, under `min_fuel_to_depart`, and this space cannot
   sell enough pellets to close the gap. Resolving it removes the ship.
   If the space can sell them, `roll` refuses and stays in `pre_roll`.
@@ -40,7 +43,7 @@ second time. A pull-well that leaves the ship on the node it already
 occupied spends the pellets and is not a new landing.
 """
 
-from .core import current_player, new_game, rename_player
+from .core import acting_player, current_player, new_game, rename_player
 from .economy import (
     buy_stations,
     buyback_price,
@@ -74,6 +77,7 @@ from .model import (
     SOLAR_FLARE,
     STRANDED,
     TAKEOVER,
+    TRADE_OFFER,
     BuyOffer,
     ChooseMove,
     DebtDue,
@@ -86,6 +90,15 @@ from .model import (
     Player,
     StrandedPending,
     TakeoverOffer,
+    TradeOffer,
     TurnError,
+)
+from .trade import (
+    MAX_DECLINED_TRADE_NEGOTIATIONS_PER_RECIPIENT_PER_TURN,
+    MAX_TRADE_COUNTERS,
+    accept_trade,
+    counter_trade,
+    decline_trade,
+    propose_trade,
 )
 from .movement import choose_destination, end_turn, roll
