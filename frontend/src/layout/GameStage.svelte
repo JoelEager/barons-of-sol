@@ -146,6 +146,11 @@
     localFitTick += 1;
   }
 
+  export function previewCurrentPlayerShipBreakup() {
+    const id = snapshot.state.currentPlayerId;
+    boardMap?.previewShipBreakup(id);
+  }
+
   function openHowToPlay(section?: HowToSectionId) {
     onOpenHowTo(section);
   }

@@ -4,10 +4,53 @@ import {
   DEED_NODES,
   LANDABLE_NODES,
   createGameExtras,
+  currentTurnPlayerHasShip,
   grantDeedArgs,
   placeShipArgs,
   tuneSeatArgs,
 } from "../../src/dev/devTools";
+import type { PublicState } from "../../src/api";
+
+const baseState = (overrides: Partial<PublicState> = {}): PublicState =>
+  ({
+    phase: "pre_roll",
+    currentPlayerId: "ada",
+    players: [
+      {
+        id: "ada",
+        name: "Ada",
+        credits: 0,
+        fuel: 10,
+        node_id: "Earth",
+        eliminated: false,
+        is_ai: false,
+      },
+    ],
+    deeds: {},
+    log: [],
+    pending: null,
+    ...overrides,
+  }) as PublicState;
+
+describe("currentTurnPlayerHasShip", () => {
+  it("is false when the current player has no node or is eliminated", () => {
+    expect(currentTurnPlayerHasShip(baseState())).toBe(true);
+    expect(
+      currentTurnPlayerHasShip(
+        baseState({
+          players: [{ ...baseState().players[0], node_id: null }],
+        }),
+      ),
+    ).toBe(false);
+    expect(
+      currentTurnPlayerHasShip(
+        baseState({
+          players: [{ ...baseState().players[0], eliminated: true }],
+        }),
+      ),
+    ).toBe(false);
+  });
+});
 
 describe("tuneSeatArgs", () => {
   it("omits fields the user left empty", () => {

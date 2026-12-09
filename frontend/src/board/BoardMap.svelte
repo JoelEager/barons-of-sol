@@ -34,7 +34,9 @@
     shouldAnimateEliminationBreakup,
     shipIdsAtEliminationNode,
   } from "./eliminationBreakupModel";
+  import { playSoundEffect } from "../audio/soundEffects";
   import { shipRingOffset } from "./shipPlacement";
+  import { runShipBreakupPreview } from "./shipBreakupPreview";
   import type { ShipPose } from "./shipMotion";
   import {
     viewportFitInArea,
@@ -125,6 +127,9 @@
   let breakupLogGameId = "";
   let breakupLogCursor = -1;
   const breakupTimers: ReturnType<typeof setTimeout>[] = [];
+  let previewHiddenPlayerId = $state("");
+  let previewCancel: (() => void) | null = null;
+  let previewSequence = 0;
 
   const mapDeeds = $derived(playbackDeeds ?? deeds);
   const presentedCurrentPlayerId = $derived(animatingPlayerId || currentPlayerId);
@@ -144,6 +149,7 @@
     const byNode = new Map<string, DrawnShip[]>();
     for (const player of players) {
       if (player.eliminated || !player.node_id) continue;
+      if (previewHiddenPlayerId && player.id === previewHiddenPlayerId) continue;
       const pose = shipPoses[player.id] ?? { nodeId: player.node_id, hopping: false };
       const list = byNode.get(pose.nodeId) ?? [];
       list.push({ id: player.id, name: player.name, pose, index: 0, total: 0 });
@@ -289,8 +295,65 @@
     return () => document.removeEventListener("visibilitychange", onVis);
   });
 
+  function clearShipBreakupPreview() {
+    previewCancel?.();
+    previewCancel = null;
+    previewHiddenPlayerId = "";
+  }
+
+  function queueBreakupWreck(
+    playerId: string,
+    nodeId: string,
+    key: string,
+    seed: number,
+  ) {
+    const pos = positions.get(nodeId);
+    if (!pos) return;
+    const node = boardNodesById.get(nodeId);
+    const deed = node ? usesDeedMarker(node) : false;
+    const shipIds = shipIdsAtEliminationNode(players, nodeId, playerId);
+    const index = Math.max(0, shipIds.indexOf(playerId));
+    const total = Math.max(1, shipIds.length);
+    const off = shipRingOffset(index, total, Boolean(deed));
+    activeWrecks = [
+      ...activeWrecks,
+      {
+        key,
+        playerId,
+        x: pos.x + off.dx,
+        y: pos.y + off.dy,
+        seed,
+      },
+    ];
+  }
+
+  export function previewShipBreakup(playerId: string) {
+    const player = players.find((row) => row.id === playerId);
+    if (!player || player.eliminated || !player.node_id) return;
+
+    const sequence = ++previewSequence;
+    clearShipBreakupPreview();
+    previewSequence = sequence;
+    const wreckKey = `preview-breakup-${sequence}-${playerId}`;
+
+    previewCancel = runShipBreakupPreview({
+      onHideShipAndBreakup: () => {
+        if (previewSequence !== sequence) return;
+        previewHiddenPlayerId = playerId;
+        queueBreakupWreck(playerId, player.node_id!, wreckKey, sequence);
+        playSoundEffect("elimination");
+      },
+      onRestoreShip: () => {
+        if (previewSequence !== sequence) return;
+        previewHiddenPlayerId = "";
+        previewCancel = null;
+      },
+    });
+  }
+
   onDestroy(() => {
     shipAnimator.destroy();
+    clearShipBreakupPreview();
     for (const timer of breakupTimers) clearTimeout(timer);
     breakupTimers.length = 0;
   });
@@ -327,25 +390,8 @@
     }
     const trigger = triggers[0];
     const timer = setTimeout(() => {
-      const pos = positions.get(trigger.nodeId);
-      if (!pos) return;
-      const node = boardNodesById.get(trigger.nodeId);
-      const deed = node ? usesDeedMarker(node) : false;
-      const shipIds = shipIdsAtEliminationNode(players, trigger.nodeId, trigger.playerId);
-      const index = Math.max(0, shipIds.indexOf(trigger.playerId));
-      const total = Math.max(1, shipIds.length);
-      const off = shipRingOffset(index, total, Boolean(deed));
       const key = `breakup-${trigger.logIndex}-${trigger.playerId}`;
-      activeWrecks = [
-        ...activeWrecks,
-        {
-          key,
-          playerId: trigger.playerId,
-          x: pos.x + off.dx,
-          y: pos.y + off.dy,
-          seed: trigger.logIndex,
-        },
-      ];
+      queueBreakupWreck(trigger.playerId, trigger.nodeId, key, trigger.logIndex);
     }, trigger.delayMs);
     breakupTimers.push(timer);
   });

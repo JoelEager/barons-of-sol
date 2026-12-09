@@ -67,6 +67,7 @@
   let recentGames = $state<RecentGame[]>([]);
   let howToOpen = $state(false);
   let howToScrollTo = $state<HowToSectionId | undefined>(undefined);
+  let gameStage: GameStage | undefined = $state();
   let seenHowToPlay = $state(
     typeof localStorage !== "undefined" ? hasSeenHowToPlay(localStorage) : true,
   );
@@ -570,6 +571,7 @@
     />
   {:else}
     <GameStage
+      bind:this={gameStage}
       {snapshot}
       {playerId}
       {token}
@@ -619,6 +621,9 @@
       act={(action, args) => void act(action, args)}
       onClose={() => {
         devToolsOpen = false;
+      }}
+      onPreviewShipBreakup={() => {
+        gameStage?.previewCurrentPlayerShipBreakup();
       }}
     />
   {/if}
