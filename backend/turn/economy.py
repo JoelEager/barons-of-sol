@@ -229,12 +229,18 @@ def _eliminate(state, player, detail):
         if held.owner_id == player.id:
             deeds[node_id] = DeedState(owner_id=None, has_station=held.has_station)
     returned = player.unplaced_stations
+    last_node_id = player.node_id
     player = replace(player, credits=0, unplaced_stations=0, eliminated=True, node_id="")
     state = _put_player(
         replace(state, deeds=deeds, station_supply=state.station_supply + returned),
         player,
     )
-    state = _with_log(state, Event(kind="eliminated", player_id=player.id, detail=detail))
+    state = _with_log(state, Event(
+        kind="eliminated",
+        player_id=player.id,
+        detail=detail,
+        node_id=last_node_id,
+    ))
     return _finish_elimination(state, player.id)
 
 def group_count(state, owner_id, group, board=None):

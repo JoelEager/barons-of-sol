@@ -220,6 +220,8 @@
         fitTick={effectiveFitTick}
         mobileMap={isMobile}
         currentPlayerId={displayedCurrentPlayerId}
+        viewerId={playerId}
+        gameId={gameId}
         events={snapshot.state.log ?? []}
         onAnimationPlayerChange={(id) => onAnimationPlayerChange?.(id)}
         onOpenDeed={(nodeId) => openDeedCard(nodeId, true)}

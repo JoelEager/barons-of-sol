@@ -559,6 +559,7 @@ class TestCamping(unittest.TestCase):
         self.assertEqual(ada.node_id, "")
         self.assertEqual(state.log[-2].kind, "eliminated")
         self.assertEqual(state.log[-2].detail, "camping")
+        self.assertEqual(state.log[-2].node_id, "Mars")
         self.assertEqual(state.log[-1].kind, "turn_ended")
         self.assertEqual(current_player(state).id, "bea")
 
