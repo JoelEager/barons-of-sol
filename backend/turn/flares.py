@@ -147,9 +147,9 @@ def flare_deed_targets(state, card):
         return [nid for nid, held in state.deeds.items() if held.owner_id in others]
     return []
 
-def _draw_flare(state, board, player, dice):
-    """Doubles: draw the top card, then pause on the reveal or go straight
-    to the card's interactive phase."""
+def _draw_flare(state, board, player, dice, *, event_kind="solar_flare"):
+    """Doubles or a space bar turn: draw the top card, then pause on the
+    reveal or go straight to the card's interactive phase."""
     if not state.deck:
         raise TurnError("Solar Flare deck is empty")
     card_id = state.deck[0]
@@ -157,7 +157,7 @@ def _draw_flare(state, board, player, dice):
     state = replace(state, deck=state.deck[1:] + (card_id,))
     state = _with_log(
         state,
-        Event(kind="solar_flare", player_id=player.id, node_id=player.node_id, dice=dice),
+        Event(kind=event_kind, player_id=player.id, node_id=player.node_id, dice=dice),
         Event(kind="flare_drawn", player_id=player.id, detail=card_id),
     )
     if _flare_needs_choice(state, card):

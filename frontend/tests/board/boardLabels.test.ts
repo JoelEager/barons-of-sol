@@ -36,6 +36,7 @@ describe("boardLabels", () => {
     expect(showsMapLabel("space")).toBe(false);
     expect(showsMapLabel("well_orbit")).toBe(false);
     expect(showsMapLabel("well_pull")).toBe(false);
+    expect(showsMapLabel("space_bar")).toBe(true);
     expect(showsMapLabel("body")).toBe(true);
     expect(showsMapLabel("station")).toBe(true);
   });

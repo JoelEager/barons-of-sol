@@ -45,6 +45,8 @@ def roll(state, dice, *, board=None):
             replace(state, phase=STRANDED, pending=StrandedPending(player.id), last_roll=None),
             Event(kind="stranded", player_id=player.id, node_id=player.node_id, amount=player.fuel),
         )
+    if node.kind == "space_bar":
+        return _draw_flare(state, board, player, None, event_kind="space_bar")
     state = replace(state, last_roll=dice)
     if dice[0] == dice[1]:
         return _draw_flare(state, board, player, dice)

@@ -8,6 +8,7 @@ export type NodeKind =
   | "body"
   | "dock"
   | "lab"
+  | "space_bar"
   | "station"
   | "space"
   | "well_orbit"
@@ -81,6 +82,7 @@ const NODE_KINDS: readonly NodeKind[] = [
   "body",
   "dock",
   "lab",
+  "space_bar",
   "station",
   "space",
   "well_orbit",

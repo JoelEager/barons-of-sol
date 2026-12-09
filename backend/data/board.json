@@ -677,7 +677,7 @@
       "id": "Uranus_Ariel",
       "kind": "body",
       "next": [
-        "Well_Uranus_1",
+        "SpaceBar_Uranus",
         "Station_4"
       ],
       "start": false,
@@ -703,8 +703,8 @@
       }
     },
     {
-      "id": "Well_Uranus_1",
-      "kind": "well_orbit",
+      "id": "SpaceBar_Uranus",
+      "kind": "space_bar",
       "next": [
         "Well_Uranus_2"
       ],
@@ -1494,14 +1494,14 @@
       "id": "Space_Neptune_4",
       "kind": "space",
       "next": [
-        "Well_Neptune_1",
+        "SpaceBar_Neptune",
         "Space_Neptune_5"
       ],
       "start": false
     },
     {
-      "id": "Well_Neptune_1",
-      "kind": "well_orbit",
+      "id": "SpaceBar_Neptune",
+      "kind": "space_bar",
       "next": [
         "Well_Neptune_2"
       ],

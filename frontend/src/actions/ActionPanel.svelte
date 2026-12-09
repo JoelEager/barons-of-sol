@@ -10,6 +10,8 @@
     canSellTokens,
     canTakeover,
     fusionPelletPrice,
+    isOnSpaceBar,
+    landingOptions,
     nodeLabel,
     ownedDeedIds,
     pelletsToFillTank,
@@ -74,6 +76,9 @@
     pending?.kind === "choose_move" && Array.isArray(pending.destinations)
       ? (pending.destinations as string[])
       : [],
+  );
+  const landings = $derived(
+    landingOptions(chooseDestinations, gameState.deeds, playerId),
   );
 
   const buyTokens = $derived(
@@ -203,7 +208,7 @@
       onclick={() => {
         const dice = pickDice();
         void act("roll", dice ? { dice } : {});
-      }}>Roll</button>
+      }}>{me && isOnSpaceBar(me) ? "Draw Solar Flare" : "Roll"}</button>
     <button
       type="button"
       disabled={!endTurnRule.ok}
@@ -278,13 +283,16 @@
     {/if}
   </details>
 {:else if gameState.phase === "choose_move"}
-  <p class="label">Click a highlighted location on the board to inspect its deed card, then choose where to land.</p>
+  <p class="label">Choose where to land.</p>
   <div class="row">
-    {#each chooseDestinations as dest}
+    {#each landings as dest}
       <button
         type="button"
-        onclick={() => act("choose_destination", { destination_id: dest })}
-      >Land at {nodeLabel(dest)}</button>
+        onclick={() => act("choose_destination", { destination_id: dest.nodeId })}
+      >
+        Land at {dest.label}
+        {#if dest.hint}<span class="dest-hint">{dest.hint}</span>{/if}
+      </button>
     {/each}
   </div>
 {:else if gameState.phase === "buy"}
@@ -497,6 +505,12 @@
   select:focus-visible {
     outline: 2px solid var(--bos-focus);
     outline-offset: 2px;
+  }
+  .dest-hint {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 400;
+    opacity: 0.75;
   }
   .roll-btn {
     background: linear-gradient(180deg, #ff8a4a 0%, var(--bos-accent) 100%);

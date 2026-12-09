@@ -395,6 +395,42 @@ describe("game action affordances", () => {
     expect(actionButton("Decline (pay rent)")?.disabled).toBe(false);
   });
 
+  it("offers landing choices with a hint per destination", () => {
+    const actions: { action: string; args?: Record<string, unknown> }[] = [];
+    renderActionPanel({
+      phase: "choose_move",
+      pending: {
+        kind: "choose_move",
+        destinations: ["SpaceBar_Uranus", "Station_4"],
+      },
+      act: (action, args) => actions.push({ action, args }),
+    });
+    expect(document.body.textContent).toContain("Choose where to land");
+    expect(document.body.textContent).toContain("Land at Uranus Space Bar");
+    expect(document.body.textContent).toContain(
+      "Draws Solar Flare cards until a card moves you",
+    );
+    expect(document.body.textContent).toContain("+1 Fuel Depot");
+    actionButton("Land at Uranus Space Bar")?.click();
+    expect(actions).toEqual([
+      { action: "choose_destination", args: { destination_id: "SpaceBar_Uranus" } },
+    ]);
+  });
+
+  it("hints deed state and plain space on landing choices", () => {
+    renderActionPanel({
+      phase: "choose_move",
+      pending: {
+        kind: "choose_move",
+        destinations: ["Jupiter_Sinope", "Jupiter_Io", "Mars", "Space_Neptune_5"],
+      },
+    });
+    expect(document.body.textContent).toContain("Deed for sale · 45 Credits");
+    expect(document.body.textContent).toContain("Rent due");
+    expect(document.body.textContent).toContain("Your deed");
+    expect(document.body.textContent).toContain("Open space");
+  });
+
   it("shows the drawn Solar Flare card and confirms with Continue", () => {
     const actions: { action: string; args?: Record<string, unknown> }[] = [];
     renderActionPanel({

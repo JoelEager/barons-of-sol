@@ -9,12 +9,14 @@ from board import get_board  # noqa: E402
 from flare import default_deck_order, get_card, load_deck  # noqa: E402
 from turn import (  # noqa: E402
     CHOOSE_FLARE_DEED,
+    CHOOSE_MOVE,
     FLARE_MULTIPLIER,
     PRE_ROLL,
     SOLAR_FLARE,
     DeedState,
     FlareReveal,
     TurnError,
+    choose_destination,
     choose_flare_deed,
     complete_flare_multiplier,
     current_player,
@@ -148,6 +150,66 @@ class TestDisputes(unittest.TestCase):
         done = play_solar_flare(state)
         self.assertEqual(done.phase, "post_roll")
         self.assertIn("flare_no_effect", [e.kind for e in done.log])
+
+
+class TestSpaceBar(unittest.TestCase):
+    def test_roll_on_the_bar_draws_instead_of_moving(self):
+        state = new_game(("ada", "bea"), flare_deck=_deck("SF_ADV_MERCURY"))
+        state = _seat(state, "ada", node_id="SpaceBar_Uranus")
+        state = roll(state, (2, 3))
+        self.assertEqual(state.phase, SOLAR_FLARE)
+        self.assertIsInstance(state.pending, FlareReveal)
+        self.assertEqual(state.pending.card_id, "SF_ADV_MERCURY")
+        self.assertIsNone(state.last_roll)
+        self.assertEqual(current_player(state).node_id, "SpaceBar_Uranus")
+        kinds = [event.kind for event in state.log]
+        self.assertIn("space_bar", kinds)
+        self.assertIn("flare_drawn", kinds)
+        self.assertNotIn("solar_flare", kinds)
+        moved = play_solar_flare(state)
+        self.assertEqual(current_player(moved).node_id, "Mercury")
+
+    def test_doubles_on_the_bar_is_still_just_a_draw(self):
+        state = new_game(("ada", "bea"), flare_deck=_deck("SF_DISC_400"))
+        state = _seat(state, "ada", node_id="SpaceBar_Neptune")
+        state = roll(state, (3, 3))
+        self.assertEqual(state.phase, SOLAR_FLARE)
+        self.assertEqual(state.pending.card_id, "SF_DISC_400")
+        self.assertIn("space_bar", [event.kind for event in state.log])
+
+    def test_staying_on_the_bar_draws_again(self):
+        state = new_game(("ada", "bea"), flare_deck=_deck("SF_DISC_400", "SF_DISC_900"))
+        state = _seat(state, "ada", node_id="SpaceBar_Neptune")
+        state = roll(state, (2, 3))
+        state = play_solar_flare(state)
+        self.assertEqual(state.phase, PRE_ROLL)
+        self.assertEqual(current_player(state).credits, RULES.start_credits + 400)
+        state = roll(state, (2, 3))
+        self.assertIn("space_bar", [event.kind for event in state.log])
+        state = play_solar_flare(state)
+        self.assertEqual(current_player(state).credits, RULES.start_credits + 400 + 900)
+        self.assertEqual(current_player(state).node_id, "SpaceBar_Neptune")
+
+    def test_a_multiplier_roll_can_leave_the_bar(self):
+        state = new_game(("ada", "bea"), flare_deck=_deck("SF_MULT_2"))
+        state = _seat(state, "ada", node_id="SpaceBar_Uranus", fuel=25)
+        state = roll(state, (2, 3))
+        self.assertEqual(state.phase, FLARE_MULTIPLIER)
+        # Three pips times two: the two wells, Pluto, Charon, the lane, Station V.
+        moved = complete_flare_multiplier(state, (1, 2))
+        self.assertEqual(current_player(moved).node_id, "Station_5")
+
+    def test_the_bar_is_reached_by_choosing_it_at_the_branch(self):
+        state = new_game(("ada", "bea"))
+        state = _seat(state, "ada", node_id="Lab_Uranus", fuel=25)
+        state = roll(state, (1, 2))
+        self.assertEqual(state.phase, CHOOSE_MOVE)
+        self.assertEqual(state.pending.destinations, ("SpaceBar_Uranus", "Station_4"))
+        chosen = choose_destination(state, "SpaceBar_Uranus")
+        self.assertEqual(current_player(chosen).node_id, "SpaceBar_Uranus")
+        self.assertEqual(chosen.phase, "post_roll")
+        orbit = choose_destination(state, "Station_4")
+        self.assertEqual(current_player(orbit).node_id, "Station_4")
 
 
 class TestLegacyPending(unittest.TestCase):

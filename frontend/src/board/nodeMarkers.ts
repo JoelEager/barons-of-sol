@@ -8,6 +8,7 @@ export const LOCATION_KINDS: NodeKind[] = [
   "dock",
   "lab",
   "space",
+  "space_bar",
   "well_orbit",
   "well_pull",
 ];
@@ -22,7 +23,7 @@ export function nodeImportanceRadius(node: BoardNode): number {
   if (node.deed) return 14;
   if (node.kind === "body") return 12;
   if (node.kind === "dock" || node.kind === "lab") return 11;
-  if (node.kind === "well_orbit" || node.kind === "well_pull") return 8;
+  if (node.kind === "well_orbit" || node.kind === "well_pull" || node.kind === "space_bar") return 8;
   if (node.kind === "space") return 7;
   return 9;
 }
@@ -57,7 +58,7 @@ export function bodyDiskRadius(node: BoardNode): number {
 export const LANE_WELL_ICON_SCALE = 1;
 
 export function locationIconScale(kind: NodeKind): number {
-  if (kind === "space" || kind === "well_orbit" || kind === "well_pull") {
+  if (kind === "space" || kind === "space_bar" || kind === "well_orbit" || kind === "well_pull") {
     return LANE_WELL_ICON_SCALE;
   }
   return LOCATION_ICON_SCALE;
@@ -98,6 +99,7 @@ export function markerTop(node: BoardNode): number {
     case "body":
       return -8 * scale;
     case "space":
+    case "space_bar":
     case "well_orbit":
     case "well_pull":
       return -7.4 * locationIconScale(node.kind);
@@ -111,6 +113,9 @@ const DONUT = markerArt.donutPath;
 
 /** Diagonal bar inscribed in the ring, so its corners do not poke past the rim. */
 const WELL_BAR = markerArt.wellBarPath;
+
+/** Long, slender horizontal bar, like the space bar of a keyboard. */
+const SPACE_BAR = markerArt.spaceBarPath;
 
 /** SVG path data for legible location icons (centered at 0,0). */
 export function locationIconPath(kind: NodeKind, node: BoardNode): string | null {
@@ -129,6 +134,8 @@ export function locationIconPath(kind: NodeKind, node: BoardNode): string | null
       return markerArt.locationIcons.lab;
     case "space":
       return DONUT;
+    case "space_bar":
+      return SPACE_BAR;
     case "well_orbit":
     case "well_pull":
       return `${DONUT} ${WELL_BAR}`;
@@ -149,6 +156,8 @@ export function locationIconFill(kind: NodeKind): string {
       return markerArt.locationIconFills.lab;
     case "space":
       return markerArt.locationIconFills.space;
+    case "space_bar":
+      return markerArt.locationIconFills.spaceBar;
     case "well_orbit":
     case "well_pull":
       return markerArt.locationIconFills.well;

@@ -210,6 +210,8 @@ class TestBonuses(unittest.TestCase):
     def test_station_iv_grants_one_token_from_the_supply(self):
         state = _seat(self.state, "ada", node_id="Lab_Uranus")
         state = roll(state, (1, 2))
+        self.assertEqual(state.phase, CHOOSE_MOVE)
+        state = choose_destination(state, "Station_4")
         ada = current_player(state)
         self.assertEqual(ada.node_id, "Station_4")
         self.assertEqual(ada.unplaced_stations, RULES.start_stations + 1)
@@ -220,6 +222,7 @@ class TestBonuses(unittest.TestCase):
         state = _seat(self.state, "ada", node_id="Lab_Uranus")
         state = replace(state, station_supply=0)
         state = roll(state, (1, 2))
+        state = choose_destination(state, "Station_4")
         self.assertEqual(current_player(state).node_id, "Station_4")
         self.assertEqual(current_player(state).unplaced_stations, RULES.start_stations)
         self.assertEqual(state.station_supply, 0)

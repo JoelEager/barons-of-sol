@@ -41,9 +41,15 @@ VECTORS = (
     ("Uranus_Ariel", 2, ("Uranus_Titania",)),
     ("Uranus_Ariel", 3, ("Uranus_Miranda",)),
     ("Uranus_Ariel", 4, ("Pluto",)),
+    ("Lab_Uranus", 3, ("SpaceBar_Uranus", "Station_4")),
+    ("SpaceBar_Uranus", 1, ()),
+    ("SpaceBar_Uranus", 3, ("Pluto",)),
     ("Saturn_Hyperion", 4, ("Dock_Saturn",)),
     ("Saturn_Hyperion", 5, ("Station_8",)),
     ("Saturn_Hyperion", 6, ("Space_Saturn_Neptune_1",)),
+    ("Neptune_Triton", 3, ("SpaceBar_Neptune", "Space_Neptune_5")),
+    ("SpaceBar_Neptune", 1, ()),
+    ("SpaceBar_Neptune", 3, ("Lab_Earth",)),
     ("Space_Neptune_4", 2, ("Neptune_Nereid",)),
     ("Space_Neptune_4", 3, ("Space_Neptune_1",)),
     ("Space_Neptune_4", 4, ("Lab_Earth",)),
@@ -55,7 +61,7 @@ VECTORS = (
 
 class TestSpecVectors(unittest.TestCase):
     def test_published_destinations(self):
-        self.assertEqual(len(VECTORS), 29)
+        self.assertEqual(len(VECTORS), 35)
         for origin, distance, expected in VECTORS:
             with self.subTest(origin=origin, distance=distance):
                 plan = legal_moves(origin, distance)

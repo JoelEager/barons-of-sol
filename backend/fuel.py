@@ -2,7 +2,8 @@
 
 Docks sell pellets on their own. A planet or moon sells them only with a
 Fuel Depot on it. Earth sells them at the flat price in the rules.
-Research labs, Trader Stations, open space, and gravity wells do not.
+Research labs, Trader Stations, open space, space bars, and gravity
+wells do not.
 
 The owner draws for free. Another player's price is that deed's fuel
 column, indexed by how many deeds in the group they hold, and the Credits

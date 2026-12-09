@@ -41,6 +41,17 @@ describe("nodeMarkers", () => {
     }
   });
 
+  it("draws the space bar as a lone horizontal bar", () => {
+    const bars = board.nodes.filter((n) => n.kind === "space_bar");
+    expect(bars).toHaveLength(2);
+    for (const bar of bars) {
+      const icon = locationIconPath("space_bar", bar)!;
+      expect(icon).toBe(
+        "M-8.2,-2.2 H8.2 A0.8,0.8 0 0 1 9,-1.4 V1.4 A0.8,0.8 0 0 1 8.2,2.2 H-8.2 A0.8,0.8 0 0 1 -9,1.4 V-1.4 A0.8,0.8 0 0 1 -8.2,-2.2 Z",
+      );
+    }
+  });
+
   it("emphasizes Earth, Venus, and Mars and shrinks their moons equally", () => {
     const earth = board.nodes.find((node) => node.id === "Earth");
     const venus = board.nodes.find((node) => node.id === "Venus");

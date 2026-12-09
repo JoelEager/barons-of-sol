@@ -6,8 +6,10 @@ Fusion Pellets, and Fuel Depots. `roll` then either moves, asks
 for a destination, or stops on a hook this slice does not resolve:
 
 - `solar_flare` — doubles. The roll draws the card, and the player
-  confirms before its effect lands. Cards that need input (multiplier
-  rolls and deed picks) skip the confirm and open their own phase.
+  confirms before its effect lands. A turn that starts on a space bar
+  draws the same way instead of rolling. Cards that need input
+  (multiplier rolls and deed picks) skip the confirm and open their own
+  phase.
 - `debt` — rent the Credits in hand cannot cover. Sell unplaced Fuel Depots,
   then deeds, back to The Syndicate. Whatever is still owed after that is
   bankruptcy: the creditor takes what remains.

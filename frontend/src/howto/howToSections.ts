@@ -56,7 +56,7 @@ export function buildHowToSections(): HowToSection[] {
       id: "turn",
       title: "Your turn",
       bullets: [
-        "Roll two dice to move. When a roll gives you a choice of where to land, you pick.",
+        "Roll two dice to move. Small rolls keep you in orbit and large ones cause you to leave. Some rolls give you a choice of where to land.",
         `When you land on an unowned deed, you can buy it. You pay rent when landing on another player's deed, and landing on Earth or a Trader Station gives you income. Passing Earth gives you reduced income.`,
         `Leaving a planet or moon costs as many ${FUEL_UNIT_NAME} as your dice roll. If you don't have enough, you stay where you are, possibly causing you to pay rent again.`,
         `Optionally, place ${FUEL_DEPOT_NAME_PLURAL} on planets or moons you own or sell deeds back to ${BANK_NAME}.`,
@@ -75,6 +75,7 @@ export function buildHowToSections(): HowToSection[] {
       bullets: [
         `You can refuel at space docks, Earth, and other planets or moons with installed ${FUEL_DEPOT_NAME_PLURAL}. Fuel is free on deeds you own.`,
         `At Trader Stations you can buy or sell ${FUEL_DEPOT_NAME_PLURAL} for ${board.rules.stationPrice} ${CURRENCY_NAME} each.`,
+        `At Space Bars you draw a ${FLARE_DECK_NAME} card instead of rolling.`,
       ],
     },
     {

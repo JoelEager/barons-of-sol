@@ -266,7 +266,7 @@
                   fill={locationIconFill(node.kind)}
                   fill-rule="nonzero"
                   stroke="#05070f"
-                  stroke-width={node.kind === "space" || node.kind === "well_orbit" || node.kind === "well_pull" ? 0.35 : 0.8}
+                  stroke-width={node.kind === "space" || node.kind === "space_bar" || node.kind === "well_orbit" || node.kind === "well_pull" ? 0.35 : 0.8}
                   stroke-linejoin="round"
                   stroke-linecap="round"
                   paint-order="stroke fill"

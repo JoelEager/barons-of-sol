@@ -22,9 +22,9 @@ from board import (  # noqa: E402
 
 BRANCHES = {
     "Jupiter_Ganymede": ("Jupiter_Sinope", "Lab_Jupiter"),
-    "Uranus_Ariel": ("Well_Uranus_1", "Station_4"),
+    "Uranus_Ariel": ("SpaceBar_Uranus", "Station_4"),
     "Saturn_Hyperion": ("Well_Saturn_1", "Saturn_Titan"),
-    "Space_Neptune_4": ("Well_Neptune_1", "Space_Neptune_5"),
+    "Space_Neptune_4": ("SpaceBar_Neptune", "Space_Neptune_5"),
 }
 
 # Where an orbit lane rejoins the entry lane. Everyone else has in-degree 1.
@@ -36,7 +36,8 @@ KIND_COUNTS = {
     "lab": 6,
     "station": 9,
     "space": 17,
-    "well_orbit": 14,
+    "space_bar": 2,
+    "well_orbit": 12,
     "well_pull": 2,
 }
 
@@ -142,6 +143,9 @@ class TestCanonicalBoard(unittest.TestCase):
             if node_id == "Jupiter_Ganymede":
                 # Sinope is landable, which is why a roll of 1 is a choice.
                 self.assertEqual(exit_kind, "body")
+            elif node_id in ("Uranus_Ariel", "Space_Neptune_4"):
+                # Space Bars are landable too; a roll of 1 is a choice.
+                self.assertEqual(exit_kind, "space_bar")
             else:
                 self.assertEqual(exit_kind, "well_orbit")
             self.assertTrue(self.board.node(nxt[1]).landable)

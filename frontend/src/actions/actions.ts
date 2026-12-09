@@ -3,6 +3,8 @@ import { board, consumesFuel, nodesById } from "../board/board";
 import {
   BANK_NAME,
   CURRENCY_NAME,
+  FLARE_DECK_NAME,
+  FUEL_DEPOT_NAME,
   FUEL_DEPOT_NAME_PLURAL,
   FUEL_UNIT_NAME,
   FUEL_UNIT_NAME_SINGULAR,
@@ -22,6 +24,10 @@ export function nodeLabel(nodeId: string): string {
 
 export function isOnTraderStation(player: PlayerRow): boolean {
   return nodesById().get(player.node_id)?.kind === "station";
+}
+
+export function isOnSpaceBar(player: PlayerRow): boolean {
+  return nodesById().get(player.node_id)?.kind === "space_bar";
 }
 
 export function canBuyStationTokens(
@@ -258,6 +264,49 @@ export function flareEffectText(card: FlareCardInfo): string {
     default:
       return "";
   }
+}
+
+export interface LandingOption {
+  nodeId: string;
+  label: string;
+  hint: string;
+}
+
+/** What landing on a choose_move destination does, in one short line. */
+export function landingHint(
+  nodeId: string,
+  deeds: Record<string, DeedRow>,
+  playerId: string,
+): string {
+  const node = nodesById().get(nodeId);
+  if (!node) return "";
+  if (node.kind === "space_bar") {
+    return `Draws ${FLARE_DECK_NAME} cards until a card moves you`;
+  }
+  if (node.kind === "station") {
+    if (node.bonus?.type === "credits") return `+${node.bonus.amount} ${CURRENCY_NAME}`;
+    if (node.bonus?.type === "free_station") return `+${node.bonus.amount} ${FUEL_DEPOT_NAME}`;
+    return "";
+  }
+  if (node.start) return `+${board.rules.landEarthCredits} ${CURRENCY_NAME}`;
+  if (node.deed) {
+    const ownerId = deeds[nodeId]?.owner_id;
+    if (!ownerId) return `Deed for sale · ${node.deed.price} ${CURRENCY_NAME}`;
+    return ownerId === playerId ? "Your deed" : "Rent due";
+  }
+  return "Open space";
+}
+
+export function landingOptions(
+  destinations: string[],
+  deeds: Record<string, DeedRow>,
+  playerId: string,
+): LandingOption[] {
+  return destinations.map((nodeId) => ({
+    nodeId,
+    label: nodeLabel(nodeId),
+    hint: landingHint(nodeId, deeds, playerId),
+  }));
 }
 
 export function canRoll(

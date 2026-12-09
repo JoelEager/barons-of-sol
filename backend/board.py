@@ -20,7 +20,7 @@ from pathlib import Path
 DATA_PATH = Path(__file__).resolve().parent / "data" / "board.json"
 
 KINDS = frozenset({
-    "body", "dock", "lab", "station", "space", "well_orbit", "well_pull",
+    "body", "dock", "lab", "space_bar", "station", "space", "well_orbit", "well_pull",
 })
 WELL_KINDS = frozenset({"well_orbit", "well_pull"})
 BONUS_TYPES = frozenset({"credits", "free_station"})

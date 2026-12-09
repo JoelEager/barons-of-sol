@@ -191,6 +191,8 @@ export function turnEventFragment(event: GameEvent, subjectId: string): string |
       return "Choosing where to land";
     case "solar_flare":
       return "Rolled doubles";
+    case "space_bar":
+      return "Drew a flare instead of rolling";
     case "rent_paid":
       return `Paid ${event.amount ?? 0} ${CURRENCY_NAME} rent`;
     case "bought":
@@ -252,6 +254,8 @@ export function describeEvent(
     }
     case "solar_flare":
       return `${who} rolled doubles ${formatDice(event.dice)} at ${spaceLabel(event.node_id)}`;
+    case "space_bar":
+      return `${who} skipped rolling at ${spaceLabel(event.node_id)}`;
     case "stranded":
       return `${who} is stranded at ${spaceLabel(event.node_id)} with ${event.amount ?? 0} fuel`;
     case "flare_drawn": {
