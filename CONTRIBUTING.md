@@ -63,7 +63,7 @@ Run from the repo root:
 ```bash
 python3 -m unittest discover py-tests -b
 
-cd frontend && npm install && npm test && npm run check
+cd frontend && npm install && npm test && npm run check && npm run lint
 ```
 
 `frontend/tests/` holds the Vitest suites; `py-tests/` the Python ones.
