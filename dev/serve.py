@@ -6,9 +6,12 @@ api.py entrypoint.
 """
 
 import os
+import socket
 import sys
 from http.server import HTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
+
+HOST, PORT = "127.0.0.1", 8000
 
 _ROOT = Path(__file__).resolve().parent.parent
 for entry in (str(_ROOT), str(_ROOT / "backend")):
@@ -58,8 +61,17 @@ def api_lambda(event):
     return lambda_handler(event, None)
 
 
+def _port_in_use():
+    """Windows lets several HTTPServers share a port, so ask before binding."""
+    with socket.socket() as probe:
+        probe.settimeout(0.5)
+        return probe.connect_ex((HOST, PORT)) == 0
+
+
 if __name__ == "__main__":
+    if _port_in_use():
+        sys.exit(f"port {PORT} is already in use — is the API already running?")
     cfg = config.load()
-    print(f"API on http://127.0.0.1:8000 (stage={cfg['stage']}, table={cfg['table_name']})")
+    print(f"API on http://{HOST}:{PORT} (stage={cfg['stage']}, table={cfg['table_name']})")
     print("Front end: npm run dev  (proxies /api here)")
-    HTTPServer(("127.0.0.1", 8000), Handler).serve_forever()
+    HTTPServer((HOST, PORT), Handler).serve_forever()
