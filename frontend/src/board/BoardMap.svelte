@@ -121,7 +121,13 @@
   let playbackDeeds = $state<Record<string, DeedRow> | null>(null);
   let animatingPlayerId = $state("");
   let activeWrecks = $state<
-    { key: string; playerId: string; x: number; y: number; seed: number }[]
+    { key: string; playerId: string; nodeId: string; x: number; y: number; seed: number }[]
+  >([]);
+  // Eliminated ships keep their ring slot until the wreck finishes so the
+  // other ships on the node don't reflow across the breakup. A hold with
+  // hidden=false keeps the doomed ship visible during the cue delay.
+  let breakupHolds = $state<
+    { key: string; playerId: string; nodeId: string; hidden: boolean }[]
   >([]);
 
   let breakupLogGameId = "";
@@ -142,6 +148,7 @@
     pose: ShipPose;
     index: number;
     total: number;
+    hidden: boolean;
   }
 
   const drawnShips = $derived.by(() => {
@@ -149,11 +156,34 @@
     const byNode = new Map<string, DrawnShip[]>();
     for (const player of players) {
       if (player.eliminated || !player.node_id) continue;
-      if (previewHiddenPlayerId && player.id === previewHiddenPlayerId) continue;
       const pose = shipPoses[player.id] ?? { nodeId: player.node_id, hopping: false };
       const list = byNode.get(pose.nodeId) ?? [];
-      list.push({ id: player.id, name: player.name, pose, index: 0, total: 0 });
+      list.push({
+        id: player.id,
+        name: player.name,
+        pose,
+        index: 0,
+        total: 0,
+        hidden: player.id === previewHiddenPlayerId,
+      });
       byNode.set(pose.nodeId, list);
+    }
+    for (const hold of breakupHolds) {
+      const list = byNode.get(hold.nodeId) ?? [];
+      const existing = list.find((ship) => ship.id === hold.playerId);
+      if (existing) {
+        existing.hidden ||= hold.hidden;
+      } else {
+        list.push({
+          id: hold.playerId,
+          name: hold.playerId,
+          pose: { nodeId: hold.nodeId, hopping: false },
+          index: 0,
+          total: 0,
+          hidden: hold.hidden,
+        });
+        byNode.set(hold.nodeId, list);
+      }
     }
     const out: DrawnShip[] = [];
     for (const [, list] of byNode) {
@@ -315,11 +345,14 @@
     const index = Math.max(0, shipIds.indexOf(playerId));
     const total = Math.max(1, shipIds.length);
     const off = shipRingOffset(index, total, Boolean(deed));
+    const hold = breakupHolds.find((row) => row.key === key);
+    if (hold) hold.hidden = true;
     activeWrecks = [
       ...activeWrecks,
       {
         key,
         playerId,
+        nodeId,
         x: pos.x + off.dx,
         y: pos.y + off.dy,
         seed,
@@ -389,8 +422,12 @@
       return;
     }
     const trigger = triggers[0];
+    const key = `breakup-${trigger.logIndex}-${trigger.playerId}`;
+    breakupHolds = [
+      ...breakupHolds,
+      { key, playerId: trigger.playerId, nodeId: trigger.nodeId, hidden: false },
+    ];
     const timer = setTimeout(() => {
-      const key = `breakup-${trigger.logIndex}-${trigger.playerId}`;
       queueBreakupWreck(trigger.playerId, trigger.nodeId, key, trigger.logIndex);
     }, trigger.delayMs);
     breakupTimers.push(timer);
@@ -680,7 +717,7 @@
     <g class="ships">
       {#each drawnShips as ship (ship.id)}
         {@const pos = positions.get(ship.pose.nodeId)}
-        {#if pos}
+        {#if pos && !ship.hidden}
           {@const node = data.nodes.find((n) => n.id === ship.pose.nodeId)}
           {@const off = shipRingOffset(ship.index, ship.total, Boolean(node?.deed))}
           <RocketShip
@@ -705,6 +742,7 @@
           seed={wreck.seed}
           onDone={() => {
             activeWrecks = activeWrecks.filter((row) => row.key !== wreck.key);
+            breakupHolds = breakupHolds.filter((row) => row.key !== wreck.key);
           }}
         />
       {/each}
