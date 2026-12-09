@@ -87,7 +87,7 @@ export function primaryActionHelp(ctx: ActionHelpContext): ActionHelpLine | null
 
   if (phase === "debt") {
     const sellTokens = canSellTokens(phase, me);
-    const sellDeed = canSellDeed(phase, me);
+    const sellDeed = canSellDeed(phase);
     const sellTokensFail = failed(sellTokens);
     const sellDeedFail = failed(sellDeed);
     if (sellTokensFail) candidates.push(sellTokensFail);

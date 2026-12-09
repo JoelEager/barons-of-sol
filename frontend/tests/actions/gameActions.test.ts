@@ -244,10 +244,10 @@ describe("game action affordances", () => {
       .toBe(false);
   });
 
-  it("sell deed blocked in debt while unplaced tokens remain", () => {
-    expect(canSellDeed("post_roll", player()).ok).toBe(true);
-    expect(canSellDeed("debt", player({ unplaced_stations: 1 })).ok).toBe(false);
-    expect(canSellDeed("debt", player({ unplaced_stations: 0 })).ok).toBe(true);
+  it("sell deed allowed in free-action phases and in debt", () => {
+    expect(canSellDeed("post_roll").ok).toBe(true);
+    expect(canSellDeed("debt").ok).toBe(true);
+    expect(canSellDeed("choose_move").ok).toBe(false);
   });
 
   it("prices deed buyback with the placed Fuel Depot premium", () => {

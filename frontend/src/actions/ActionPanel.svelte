@@ -93,9 +93,7 @@
   const sellTokensRule = $derived(
     me ? canSellTokens(gameState.phase, me) : ({ ok: false, reason: "—" } as Affordance),
   );
-  const sellDeedRule = $derived(
-    me ? canSellDeed(gameState.phase, me) : ({ ok: false, reason: "—" } as Affordance),
-  );
+  const sellDeedRule = $derived(canSellDeed(gameState.phase));
   const rollRule = $derived(
     me
       ? canRoll(gameState.phase, me, gameState.deeds, hasToken)

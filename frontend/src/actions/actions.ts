@@ -159,7 +159,7 @@ export function canSellTokens(phase: string, player: PlayerRow): Affordance {
   return { ok: false, reason: "—" };
 }
 
-export function canSellDeed(phase: string, player: PlayerRow): Affordance {
+export function canSellDeed(phase: string): Affordance {
   if (phase !== "pre_roll" && phase !== "post_roll" && phase !== "debt") {
     return { ok: false, reason: "—" };
   }
