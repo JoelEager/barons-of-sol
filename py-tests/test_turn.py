@@ -303,6 +303,10 @@ class TestRent(unittest.TestCase):
         self.assertEqual(rent_due(state, "Jupiter_Io", "bea"), 0)
         self.assertEqual(rent_due(state, "Earth", "ada"), 0)
 
+    def test_a_deed_without_a_rent_table_charges_nothing(self):
+        state = _own(self.state, "Station_1", "bea")
+        self.assertEqual(rent_due(state, "Station_1", "ada"), 0)
+
     def test_landing_pays_the_owner(self):
         # Earth to Mercury is four pips, not doubles, and does not pass Earth.
         state = _own(self.state, "Mercury", "bea")

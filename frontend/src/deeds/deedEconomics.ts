@@ -52,9 +52,10 @@ export function visitorRent(
   const held = heldFor(nodeId, deeds);
   if (!deed || !held || held.owner_id === null) return 0;
   if (payerId && held.owner_id === payerId) return 0;
+  const rent = deed.rent ?? [];
   const count = countGroupDeeds(deeds, held.owner_id, deed.group);
-  if (count < 1 || count > deed.rent.length) return 0;
-  return deed.rent[count - 1];
+  if (count < 1 || count > rent.length) return 0;
+  return rent[count - 1];
 }
 
 /** Rent opponents would pay after `buyerId` acquires an unowned deed here. */
@@ -66,9 +67,10 @@ export function rentIfPurchased(
   const deed = deedFor(nodeId);
   const held = heldFor(nodeId, deeds);
   if (!deed || !held || held.owner_id !== null) return null;
+  const rent = deed.rent ?? [];
   const count = countGroupDeeds(deeds, buyerId, deed.group) + 1;
-  if (count < 1 || count > deed.rent.length) return null;
-  return deed.rent[count - 1];
+  if (count < 1 || count > rent.length) return null;
+  return rent[count - 1];
 }
 
 /** Credits per Fusion Pellet for a visitor refueling here now. */

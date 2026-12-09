@@ -33,8 +33,11 @@ type BonusType = "credits" | "free_station";
 export interface Deed {
   price: number;
   group: GroupId;
-  /** Credits owed, indexed by how many deeds in the group the owner holds. */
-  rent: number[];
+  /**
+   * Credits owed, indexed by how many deeds in the group the owner holds.
+   * Absent when the deed charges no rent (Trader Stations).
+   */
+  rent?: number[];
   /**
    * Credits charged per Fusion Pellet, indexed the same way.
    * Empty when the deed does not sell pellets (research labs).
@@ -181,7 +184,8 @@ function isDeed(value: unknown): value is Deed {
   if (!isRecord(value)) return false;
   if (!isWhole(value.price)) return false;
   if (typeof value.group !== "string" || !GROUP_IDS.includes(value.group as GroupId)) return false;
-  if (!isNumberList(value.rent) || !isNumberList(value.fuel)) return false;
+  if ("rent" in value && !isNumberList(value.rent)) return false;
+  if (!isNumberList(value.fuel)) return false;
   return true;
 }
 

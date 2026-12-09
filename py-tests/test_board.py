@@ -119,7 +119,8 @@ class TestCanonicalBoard(unittest.TestCase):
             members = by_group[gid]
             self.assertEqual(len(members), size, gid)
             for member in members:
-                self.assertEqual(len(member.deed.rent), size, member.id)
+                rent_len = 0 if gid == "Stations" else size
+                self.assertEqual(len(member.deed.rent), rent_len, member.id)
                 if gid in ("Labs", "Stations"):
                     self.assertEqual(member.deed.fuel, ())
                 else:
@@ -149,7 +150,7 @@ class TestCanonicalBoard(unittest.TestCase):
             node = self.board.node(node_id)
             self.assertEqual(node.deed.price, price)
             self.assertEqual(node.deed.group, "Stations")
-            self.assertEqual(node.deed.rent, (0,) * 9)
+            self.assertEqual(node.deed.rent, ())
             self.assertEqual(node.deed.fuel, ())
 
     def test_branches_rejoin_and_the_circuit(self):

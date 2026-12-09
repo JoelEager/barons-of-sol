@@ -31,7 +31,8 @@ _TOP_KEYS = frozenset({
 })
 _NODE_REQUIRED = frozenset({"id", "kind", "next", "start"})
 _NODE_OPTIONAL = frozenset({"deed", "bonus"})
-_DEED_KEYS = frozenset({"price", "group", "rent", "fuel"})
+_DEED_REQUIRED = frozenset({"price", "group", "fuel"})
+_DEED_OPTIONAL = frozenset({"rent"})
 _BONUS_KEYS = frozenset({"type", "amount"})
 
 # JSON key, attribute on Rules, inclusive minimum.
@@ -363,13 +364,18 @@ def _build_deed(raw, label, problems):
     if not isinstance(raw, dict):
         problems.append(f"{label} deed must be an object")
         return None
-    _exact_keys(raw, _DEED_KEYS, f"{label} deed", problems)
+    extra = set(raw) - _DEED_REQUIRED - _DEED_OPTIONAL
+    missing = _DEED_REQUIRED - set(raw)
+    for key in sorted(extra):
+        problems.append(f"{label} deed has unexpected {key}")
+    for key in sorted(missing):
+        problems.append(f"{label} deed missing {key}")
     price = _integer(raw.get("price"), f"{label} price", problems, minimum=0)
     group = raw.get("group")
     if not isinstance(group, str) or not group:
         problems.append(f"{label} deed needs a group")
         group = None
-    rent = _int_list(raw.get("rent"), f"{label} rent", problems, minimum=0)
+    rent = _int_list(raw.get("rent", []), f"{label} rent", problems, minimum=0)
     fuel = _int_list(raw.get("fuel"), f"{label} fuel", problems, minimum=0)
     if price is None or group is None or rent is None or fuel is None:
         return None
@@ -404,9 +410,11 @@ def _deed_table_problems(board):
         count = len(members)
         rent_lengths = {len(member.deed.rent) for member in members}
         fuel_lengths = {len(member.deed.fuel) for member in members}
-        if rent_lengths != {count}:
+        if len(rent_lengths) != 1:
+            problems.append(f"group {gid} rent tables disagree on length")
+        elif rent_lengths != {0} and rent_lengths != {count}:
             problems.append(
-                f"group {gid} rent tables must have one entry per deed ({count})"
+                f"group {gid} rent tables must be empty or one entry per deed ({count})"
             )
         if len(fuel_lengths) != 1:
             problems.append(f"group {gid} fuel tables disagree on length")

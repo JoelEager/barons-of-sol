@@ -136,7 +136,7 @@
               <tr><th scope="col">Holdings</th><th scope="col">Rate</th></tr>
             </thead>
             <tbody>
-              {#each deed.rent as amount, index (index)}
+              {#each deed.rent ?? [] as amount, index (index)}
                 <tr class:current={tierIndex === index}>
                   <td>{index + 1}</td>
                   <td>{amount}</td>

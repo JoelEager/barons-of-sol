@@ -245,12 +245,13 @@ def group_count(state, owner_id, group, board=None):
 def rent_due(state, node_id, payer_id, board=None):
     """Credits owed for landing on, or failing to leave, `node_id`.
 
-    Zero on your own deed, on a Syndicate deed, and on a space with no deed.
-    Otherwise the deed table indexed by how many of that group the owner holds.
+    Zero on your own deed, on a Syndicate deed, on a deed with no rent
+    table, and on a space with no deed. Otherwise the deed table indexed
+    by how many of that group the owner holds.
     """
     board = get_board() if board is None else board
     node = _node(board, node_id)
-    if node.deed is None or node_id not in state.deeds:
+    if node.deed is None or not node.deed.rent or node_id not in state.deeds:
         return 0
     owner_id = state.deeds[node_id].owner_id
     if owner_id is None or owner_id == payer_id:
