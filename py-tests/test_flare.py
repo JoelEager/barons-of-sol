@@ -282,21 +282,6 @@ class TestSpaceBar(unittest.TestCase):
         self.assertEqual(current_player(orbit).node_id, "Space_Uranus_1")
 
 
-class TestLegacyPending(unittest.TestCase):
-    def test_cardless_pending_still_draws_and_resolves(self):
-        # Saves written before the draw moved into `roll` carry no card id.
-        state = new_game(("ada", "bea"), flare_deck=_deck("SF_ADV_MERCURY"))
-        state = replace(
-            roll(state, (2, 3)),
-            phase=SOLAR_FLARE,
-            pending=FlareReveal(),
-            deck=state.deck,
-        )
-        state = play_solar_flare(state)
-        self.assertEqual(current_player(state).node_id, "Mercury")
-        self.assertIn("flare_drawn", [e.kind for e in state.log])
-
-
 def _seat(state, player_id, **changes):
     players = tuple(
         replace(player, **changes) if player.id == player_id else player

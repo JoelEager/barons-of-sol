@@ -46,23 +46,7 @@ def play_solar_flare(state, *, board=None):
     pending = state.pending
     if not isinstance(pending, FlareReveal):
         raise TurnError("no Solar Flare card is pending")
-    card_id = pending.card_id
-    if card_id is None:
-        # A save written before the draw moved into `roll` has no card
-        # yet; draw now and resolve in the same step.
-        if not state.deck:
-            raise TurnError("Solar Flare deck is empty")
-        card_id = state.deck[0]
-        state = replace(state, deck=state.deck[1:] + (card_id,))
-        state = _with_log(
-            state,
-            Event(
-                kind="flare_drawn",
-                player_id=current_player(state).id,
-                detail=card_id,
-            ),
-        )
-    return _resolve_flare_card(state, get_card(card_id), board)
+    return _resolve_flare_card(state, get_card(pending.card_id), board)
 
 def complete_flare_multiplier(state, dice, *, board=None):
     """Roll for a multiplier card already drawn."""

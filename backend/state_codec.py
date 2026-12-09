@@ -3,7 +3,6 @@
 from dataclasses import asdict, fields
 
 from turn import (
-    CHOOSE_FLARE_DEED,
     BuyOffer,
     ChooseMove,
     DebtDue,
@@ -18,8 +17,6 @@ from turn import (
     TakeoverOffer,
 )
 
-# Kinds saved before the three deed picks unified still load as
-# FlareChooseDeed; their phases are rewritten in `state_from_document`.
 _PENDING_BY_KIND = {
     "choose_move": ChooseMove,
     "buy": BuyOffer,
@@ -27,9 +24,6 @@ _PENDING_BY_KIND = {
     "solar_flare": FlareReveal,
     "flare_multiplier": FlareMultiplierPending,
     "choose_flare_deed": FlareChooseDeed,
-    "choose_flare_lose": FlareChooseDeed,
-    "choose_flare_win": FlareChooseDeed,
-    "choose_flare_steal": FlareChooseDeed,
     "debt": DebtDue,
     "stranded": StrandedPending,
 }
@@ -76,13 +70,10 @@ def state_from_document(doc: dict) -> GameState:
         last_roll = tuple(last_roll)
     log = tuple(_event_from_dict(event) for event in doc.get("log", []))
     deck = tuple(doc.get("deck") or ())
-    phase = doc["phase"]
-    if phase in ("choose_flare_lose", "choose_flare_win", "choose_flare_steal"):
-        phase = CHOOSE_FLARE_DEED
     return GameState(
         players=players,
         turn_index=doc["turn_index"],
-        phase=phase,
+        phase=doc["phase"],
         deeds=deeds,
         station_supply=doc["station_supply"],
         deck=deck,

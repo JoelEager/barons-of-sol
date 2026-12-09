@@ -90,13 +90,9 @@ class TakeoverOffer:
 
 @dataclass(frozen=True)
 class FlareReveal:
-    """A drawn card waiting on the player's confirm before its effect lands.
+    """A drawn card waiting on the player's confirm before its effect lands."""
 
-    `card_id` is None only in saves written before the draw moved into
-    `roll`; `play_solar_flare` draws at resolve time for those.
-    """
-
-    card_id: str | None = None
+    card_id: str
     kind: str = "solar_flare"
 
 @dataclass(frozen=True)
