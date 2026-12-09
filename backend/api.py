@@ -41,11 +41,6 @@ def route(event, cfg):
             "stage": cfg["stage"],
             "devTools": config.dev_tools_enabled(cfg),
         })
-    if path == "/api/state" and method == "GET":
-        return _response(410, {
-            "error": "use GET /api/games/{gameId}",
-            "code": "deprecated",
-        })
     try:
         client = get_client()
         game_result = game_routes.handle_games(method, path, event, cfg, client)
