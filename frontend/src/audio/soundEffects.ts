@@ -1,5 +1,6 @@
 import type { GameEvent } from "../api";
 import { hopDurationMs } from "../board/shipMotion";
+import { rollAlreadyHeard } from "../dice/diceRollModel";
 
 const SOUND_EFFECT_KEYS = [
   "deed-card",
@@ -223,13 +224,7 @@ function rentSound(event: GameEvent, viewerId: string): SoundEffectKey {
   return viewerId && event.other_id === viewerId ? "credits-in" : "credits-out";
 }
 
-function sameDice(a?: number[] | null, b?: number[] | null): boolean {
-  return Boolean(a && b && a.length === b.length && a.every((value, index) => value === b[index]));
-}
-
-function isMoveChoice(event: GameEvent | undefined): boolean {
-  return event?.kind === "choose_move" || event?.kind === "flare_multiplier_choice";
-}
+export { sameDice, isMoveChoice, rollAlreadyHeard } from "../dice/diceRollModel";
 
 export function soundCuesForEvents(
   events: readonly GameEvent[],
@@ -250,11 +245,7 @@ export function soundCuesForEvents(
         emit("game-start");
         break;
       case "moved": {
-        const rollAlreadyHeard =
-          isMoveChoice(previousEvent) &&
-          previousEvent?.player_id === event.player_id &&
-          sameDice(previousEvent.dice, event.dice);
-        if (!rollAlreadyHeard && event.player_id === viewerId) emit("dice-roll", 0.9);
+        if (!rollAlreadyHeard(previousEvent, event) && event.player_id === viewerId) emit("dice-roll", 0.9);
         cursorMs += movementSoundMs(event) + LANDING_PAD_MS;
         break;
       }
