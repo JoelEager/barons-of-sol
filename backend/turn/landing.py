@@ -26,6 +26,7 @@ from .model import (
     TurnError,
 )
 
+
 def buy_deed(state, *, board=None):
     """Pay The Syndicate for the deed just offered."""
     board = get_board() if board is None else board
@@ -48,13 +49,9 @@ def buy_deed(state, *, board=None):
         kind="bought", player_id=player.id, node_id=offer.node_id, amount=price,
     )])
 
-def decline_buy(state, *, board=None):
-    """Leave the offered deed with The Syndicate. No auction.
 
-    `board` is unused. Every turn action takes it so a caller can pass one
-    map through the whole turn.
-    """
-    del board
+def decline_buy(state):
+    """Leave the offered deed with The Syndicate. No auction."""
     _require_phase(state, BUY)
     offer = state.pending
     if not isinstance(offer, BuyOffer):
@@ -65,6 +62,7 @@ def decline_buy(state, *, board=None):
         node_id=offer.node_id,
         amount=offer.price,
     )])
+
 
 def accept_takeover(state, *, board=None):
     """Pay the owner the deed price and take the planet or moon. No rent."""
@@ -95,6 +93,7 @@ def accept_takeover(state, *, board=None):
         amount=offer.price,
     )])
 
+
 def decline_takeover(state, *, board=None):
     """Refuse the deed and owe the rent instead."""
     board = get_board() if board is None else board
@@ -110,6 +109,7 @@ def decline_takeover(state, *, board=None):
         node_id=offer.node_id,
         amount=offer.price,
     )])
+
 
 def _arrival_bonuses(state, player, option, board):
     """Earth first, then the Trader Station on the space where the ship stops.
@@ -167,6 +167,7 @@ def _arrival_bonuses(state, player, option, board):
     ))
     return state, player, events
 
+
 def _resolve_landing(state, player, board, events, *, arrived, stayed):
     node = _node(board, player.node_id)
     deed = state.deeds.get(player.node_id)
@@ -202,6 +203,7 @@ def _resolve_landing(state, player, board, events, *, arrived, stayed):
             *events,
         )
     return _enter_post(state, events)
+
 
 def _charge_rent(state, player, board, events):
     node_id = player.node_id
