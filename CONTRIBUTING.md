@@ -61,7 +61,7 @@ only the Vite entry point and adapter.
 Run from the repo root:
 
 ```bash
-PYTHONPATH=backend:. python3 -m unittest discover py-tests -b
+python3 -m unittest discover py-tests -b
 
 cd frontend && npm install && npm test && npm run check
 ```

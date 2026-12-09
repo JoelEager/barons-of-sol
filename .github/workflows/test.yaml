@@ -49,7 +49,7 @@ jobs:
           python-version: "3.14"
 
       - name: Run Python tests
-        run: PYTHONPATH=backend:. python3 -m unittest discover py-tests -b
+        run: python3 -m unittest discover py-tests -b
 
       - name: Validate SAM template
         run: |
