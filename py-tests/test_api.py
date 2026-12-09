@@ -1,6 +1,7 @@
 import json
 import os
 import unittest
+from unittest import mock
 
 import _paths  # noqa: F401
 
@@ -170,6 +171,17 @@ class TestApi(unittest.TestCase):
                 {"players": ["ada", "bea"], "aiPlayers": ai_players},
             )
             self.assertEqual(result["statusCode"], 400)
+
+    def test_unexpected_error_is_logged_as_500(self):
+        from dev import memory_store
+
+        with mock.patch.object(
+            memory_store, "load_game", side_effect=RuntimeError("boom")
+        ):
+            with self.assertLogs("api", level="ERROR"):
+                result = self._call("GET", "/api/games/nope")
+        self.assertEqual(result["statusCode"], 500)
+        self.assertEqual(json.loads(result["body"])["code"], "server_error")
 
     def test_version_conflict(self):
         created = self._call("POST", "/api/games", {"players": ["ada", "bea"]})

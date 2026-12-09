@@ -17,6 +17,7 @@ from state_store import (
     GameRecord,
     NotFoundError,
     StoreError,
+    _is_ai,
     public_view,
 )
 from flare import shuffled_deck_order
@@ -127,9 +128,7 @@ def resume_ai(_table_name, _client, game_id: str) -> GameRecord:
 
 def join_game(table_name, client, game_id: str, player_id: str) -> dict:
     record = load_game(table_name, client, game_id)
-    if any(
-        player.id == player_id and player.is_ai for player in record.state.players
-    ):
+    if _is_ai(record.state, player_id):
         raise ForbiddenError("AI players cannot be joined")
     for token, pid in record.tokens.items():
         if pid == player_id:
@@ -175,7 +174,7 @@ def perform_action(
     player_id = record.tokens.get(token)
     if player_id is None:
         raise ForbiddenError("invalid player token")
-    if any(player.id == player_id and player.is_ai for player in record.state.players):
+    if _is_ai(record.state, player_id):
         raise ForbiddenError("AI players are controlled by the server")
     if record.version != expected_version:
         raise ConflictError("version mismatch")

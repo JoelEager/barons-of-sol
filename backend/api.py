@@ -5,9 +5,13 @@ root-level modules use flat sibling imports: `from config import ...`.
 """
 
 import json
+import logging
 
 import config
 import game_routes
+from state_store import StoreError
+
+_log = logging.getLogger(__name__)
 
 _client = None
 
@@ -30,7 +34,13 @@ def _response(status, body):
     }
 
 
-def route(event, cfg):
+def route(event, cfg, *, client=None, store=None, create_extras=None):
+    """Dispatch one API Gateway-shaped event.
+
+    `store`/`create_extras` let the local dev server reuse this router with
+    its in-memory store and playtest create options; the Lambda path passes
+    a real DynamoDB client and the default store.
+    """
     path = event.get("rawPath", "/")
     method = event.get("requestContext", {}).get("http", {}).get("method", "GET")
 
@@ -42,12 +52,25 @@ def route(event, cfg):
             "devTools": config.dev_tools_enabled(cfg),
         })
     try:
-        client = get_client()
-        game_result = game_routes.handle_games(method, path, event, cfg, client)
+        # The DynamoDB client is created lazily here, only on the Lambda
+        # path: a custom store (the local dev server) never touches boto3.
+        if client is None and store is None:
+            client = get_client()
+        game_result = game_routes.handle_games(
+            method,
+            path,
+            event,
+            cfg,
+            client,
+            store=store,
+            create_extras=create_extras,
+        )
         if game_result is not None:
             status, body = game_result
             return _response(status, body)
     except Exception as exc:
+        if not isinstance(exc, (StoreError, json.JSONDecodeError)):
+            _log.exception("unhandled API error")
         status, body = game_routes.map_error(exc)
         return _response(status, body)
     return _response(404, {"error": "not found", "path": path})
