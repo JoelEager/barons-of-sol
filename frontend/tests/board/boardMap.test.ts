@@ -251,6 +251,103 @@ describe("movement playback", () => {
   });
 });
 
+describe("opening turn replay", () => {
+  function playerRow(id: string, node_id: string, is_ai = false): PlayerRow {
+    return {
+      id,
+      name: id,
+      node_id,
+      credits: 1995,
+      fuel: 20,
+      unplaced_stations: 0,
+      eliminated: false,
+      is_ai,
+    };
+  }
+
+  function shipGroup(playerId: string) {
+    return document.querySelector(`.ships [data-player-id="${playerId}"]`);
+  }
+
+  function shipTranslateFor(playerId: string): { x: number; y: number } {
+    const match = /translate\(([-\d.]+) ([-\d.]+)\)/.exec(
+      shipGroup(playerId)?.getAttribute("transform") ?? "",
+    );
+    return { x: Number(match?.[1]), y: Number(match?.[2]) };
+  }
+
+  it("flies the opening AI moves in from the start node", async () => {
+    rendered = mount(BoardMap, {
+      target: document.body,
+      props: {
+        players: [playerRow("ada", "Mercury", true), playerRow("bea", "Earth")],
+        deeds: {},
+        currentPlayerId: "bea",
+        events: [
+          { kind: "game_started", player_id: "ada" },
+          { kind: "ai_action", player_id: "ada", detail: "roll" },
+          {
+            kind: "moved",
+            player_id: "ada",
+            node_id: "Mercury",
+            dice: [3, 4],
+            path: ["Earth", "Well_Earth_1", "Earth_Moon", "Dock_Solar", "Mercury"],
+          },
+          { kind: "bought", player_id: "ada", node_id: "Mercury" },
+          { kind: "turn_ended", player_id: "ada", other_id: "bea" },
+          { kind: "ai_action", player_id: "bea", detail: "end_turn" },
+        ],
+      },
+    });
+    flushSync();
+
+    const mercury = expectedShipTranslate("Mercury");
+    const start = shipTranslateFor("ada");
+    expect(Math.hypot(start.x - mercury.x, start.y - mercury.y)).toBeGreaterThan(1);
+    expect(shipGroup("ada")?.querySelector(".lightspeed")).not.toBeNull();
+
+    await vi.waitFor(
+      () => {
+        const { x, y } = shipTranslateFor("ada");
+        expect(x).toBeCloseTo(mercury.x, 1);
+        expect(y).toBeCloseTo(mercury.y, 1);
+        expect(shipGroup("ada")?.querySelector(".lightspeed")).toBeNull();
+      },
+      { timeout: 3000 },
+    );
+    unmount(rendered);
+    rendered = undefined;
+  });
+
+  it("snaps to final positions when the log already holds a human turn", () => {
+    rendered = mount(BoardMap, {
+      target: document.body,
+      props: {
+        players: [playerRow("ada", "Mercury", true), playerRow("bea", "Venus")],
+        deeds: {},
+        currentPlayerId: "ada",
+        events: [
+          { kind: "moved", player_id: "bea", node_id: "Venus", path: ["Earth", "Venus"] },
+          { kind: "turn_ended", player_id: "bea", other_id: "ada" },
+          {
+            kind: "moved",
+            player_id: "ada",
+            node_id: "Mercury",
+            path: ["Earth", "Mercury"],
+          },
+        ],
+      },
+    });
+    flushSync();
+
+    const mercury = expectedShipTranslate("Mercury");
+    const { x, y } = shipTranslateFor("ada");
+    expect(x).toBeCloseTo(mercury.x, 1);
+    expect(y).toBeCloseTo(mercury.y, 1);
+    expect(shipGroup("ada")?.querySelector(".rocket-inner.hopping")).toBeNull();
+  });
+});
+
 describe("map refit", () => {
   function mountFitMap(mobileMap = false) {
     const harness = mount(BoardMapFitHarness, {

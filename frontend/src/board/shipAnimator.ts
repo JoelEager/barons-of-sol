@@ -46,13 +46,14 @@ export function createShipAnimator({
     onAnimationPlayerChange?.(playerId);
   }
 
-  function snapToPlayers() {
+  function snapToPlayers(origins: Record<string, string> = {}) {
     const poses: Record<string, ShipPose> = {};
     const known: Record<string, string> = {};
     for (const player of getPlayers()) {
       if (player.eliminated || !player.node_id) continue;
-      poses[player.id] = { nodeId: player.node_id, hopping: false };
-      known[player.id] = player.node_id;
+      const nodeId = origins[player.id] ?? player.node_id;
+      poses[player.id] = { nodeId, hopping: false };
+      known[player.id] = nodeId;
     }
     setShipPoses(poses);
     knownNodes = known;

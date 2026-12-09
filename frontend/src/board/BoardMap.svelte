@@ -38,6 +38,7 @@
   import { orreryLayoutMeta } from "./boardLayout";
   import { createMapViewportControls } from "./mapViewportControls";
   import { createShipAnimator } from "./shipAnimator";
+  import { openingMoveOrigins } from "./openingReplay";
   import type { DeedRow, GameEvent, PlayerRow } from "../api";
 
   interface Props {
@@ -160,6 +161,15 @@
     onAnimationPlayerChange: (playerId) => onAnimationPlayerChange?.(playerId),
   });
 
+  // A brand-new game whose log is only the opening AI turns replays those
+  // moves instead of snapping straight to the finished snapshot.
+  untrack(() => {
+    const startNodeId = data.nodes.find((node) => node.start)?.id ?? "";
+    shipAnimator.snapToPlayers(
+      openingMoveOrigins(events, players, startNodeId) ?? {},
+    );
+  });
+
   $effect(() => {
     // Track the snapshot, not the animation's own pose writes. Reserving the
     // origin synchronously keeps the destination out of the first frame.
@@ -253,7 +263,6 @@
   }
 
   onMount(() => {
-    shipAnimator.snapToPlayers();
     const onVis = () => {
       motionPaused = document.hidden;
     };
