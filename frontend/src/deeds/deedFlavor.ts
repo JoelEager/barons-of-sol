@@ -95,7 +95,7 @@ export const DEED_FLAVOR: Record<string, DeedFlavorEntry> = {
     sourceUrl: "https://science.nasa.gov/mars/facts/",
   },
   Mars_Deimos: {
-    text: "Deimos is a small, smoothly cratered moon that may be rich in carbon-rich material.",
+    text: "Deimos is a small, smoothly cratered moon that may be rich in carbon-based material.",
     sourceUrl: "https://science.nasa.gov/mars/moons/deimos/",
   },
   Lab_Venus: {
