@@ -74,7 +74,7 @@ export function buildHowToSections(): HowToSection[] {
       title: "Location specifics",
       bullets: [
         `You can refuel at space docks, Earth, and other planets or moons with installed ${FUEL_DEPOT_NAME_PLURAL}. Fuel is free on deeds you own.`,
-        `At Trader Stations you can buy or sell ${FUEL_DEPOT_NAME_PLURAL} for ${board.rules.stationPrice} ${CURRENCY_NAME} each. Once purchased, they charge no rent. Instead, the income that would go to another player who lands there goes to the owner.`,
+        `At Trader Stations you can buy or sell ${FUEL_DEPOT_NAME_PLURAL} for ${board.rules.stationPrice} ${CURRENCY_NAME} each. If you purchase a station, it charges no rent. Instead, the income that would go to another player who lands there goes to you.`,
         `At Space Bars you draw a ${FLARE_DECK_NAME} card instead of rolling.`,
       ],
     },

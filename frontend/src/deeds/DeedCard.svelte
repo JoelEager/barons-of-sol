@@ -115,7 +115,7 @@
           </div>
         </div>
         <p class="station-deed-note">
-          No rent. When another player lands here, this bonus goes to the owner instead.
+          No rent. If purchased and another player lands here, this income goes to the owner instead.
         </p>
       {:else}
         <div class="hero bos-tabular">
