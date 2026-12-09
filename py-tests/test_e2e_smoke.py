@@ -28,6 +28,23 @@ def _tick(h, game_id, version, tokens, state, dice=(2, 1)):
     return auto_play_once(h, game_id, version, tokens, state, dice, plan=plan)
 
 
+def _leave_action_phase(h, game_id, version, tokens, state, dice=(1, 1)):
+    """Resolve buy/takeover/debt hooks until the turn can roll or end."""
+    guard = 0
+    while state["phase"] not in ("post_roll", "pre_roll") and guard < 24:
+        guard += 1
+        phase = state["phase"]
+        plan = "roll"
+        if phase == "buy":
+            plan = "decline"
+        elif phase == "takeover":
+            plan = "decline"
+        elif phase == "debt":
+            plan = "bankruptcy"
+        version, state = auto_play_once(h, game_id, version, tokens, state, dice, plan=plan)
+    return version, state
+
+
 REQUIRED = frozenset({
     "refueled",
     "bought_stations",
@@ -79,11 +96,8 @@ class TestE2ESmoke(unittest.TestCase):
         bump()
         version, state = auto_play_once(h, game_id, version, tokens, state, (2, 3), plan="roll")
         bump()
-        while state["phase"] not in ("post_roll", "pre_roll"):
-            version, state = auto_play_once(
-                h, game_id, version, tokens, state, (1, 1), plan="roll"
-            )
-            bump()
+        version, state = _leave_action_phase(h, game_id, version, tokens, state)
+        bump()
         if state["phase"] == "post_roll":
             version, state = auto_play_once(
                 h, game_id, version, tokens, state, (1, 1), plan="buy_stations"
@@ -121,11 +135,8 @@ class TestE2ESmoke(unittest.TestCase):
         version, state = _wait_my_turn(h, game_id, version, tokens, state, "bea")
         version, state = auto_play_once(h, game_id, version, tokens, state, (1, 3), plan="roll")
         bump()
-        while state["phase"] not in ("post_roll", "pre_roll"):
-            version, state = auto_play_once(
-                h, game_id, version, tokens, state, (1, 1), plan="roll"
-            )
-            bump()
+        version, state = _leave_action_phase(h, game_id, version, tokens, state)
+        bump()
         if state["phase"] == "post_roll":
             version, state = auto_play_once(
                 h, game_id, version, tokens, state, (1, 1), plan="end_turn"
@@ -134,9 +145,16 @@ class TestE2ESmoke(unittest.TestCase):
         version, state = _wait_my_turn(h, game_id, version, tokens, state, "bea")
         version, state = auto_play_once(h, game_id, version, tokens, state, (2, 3), plan="roll")
         bump()
-        while state["phase"] not in ("post_roll", "pre_roll") and current_id(state) == "bea":
+        guard = 0
+        while (
+            state["phase"] not in ("post_roll", "pre_roll")
+            and current_id(state) == "bea"
+            and guard < 24
+        ):
+            guard += 1
+            plan = "decline" if state["phase"] in ("buy", "takeover") else "roll"
             version, state = auto_play_once(
-                h, game_id, version, tokens, state, (1, 1), plan="roll"
+                h, game_id, version, tokens, state, (1, 1), plan=plan
             )
             bump()
         if state["phase"] == "post_roll" and current_id(state) == "bea":

@@ -132,6 +132,11 @@ def auto_play_once(h, game_id, version, tokens, state, dice, *, plan):
             return h.action(game_id, token, version, "decline_buy")
         return h.action(game_id, token, version, "buy_deed")
 
+    if phase == "takeover":
+        if plan == "decline":
+            return h.action(game_id, token, version, "decline_takeover")
+        return h.action(game_id, token, version, "accept_takeover")
+
     if phase == "solar_flare":
         return h.action(game_id, token, version, "play_solar_flare")
 

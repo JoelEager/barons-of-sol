@@ -7,6 +7,7 @@
     BANK_NAME,
     CURRENCY_NAME,
     FUEL_DEPOT_NAME,
+    FUEL_DEPOT_NAME_PLURAL,
     FUEL_UNIT_NAME_SINGULAR,
   } from "../config";
   import { DEED_FLAVOR } from "./deedFlavor";
@@ -14,6 +15,7 @@
     currentTierIndex,
     groupMemberNodeIds,
     rentIfPurchased,
+    stationLandingIncome,
     visitorFuelPrice,
     visitorRent,
   } from "./deedEconomics";
@@ -53,6 +55,19 @@
   );
 
   const members = $derived(groupId ? groupMemberNodeIds(groupId) : []);
+  const stationIncome = $derived(
+    node?.kind === "station" ? stationLandingIncome(nodeId) : null,
+  );
+  const incomeLabel = $derived.by(() => {
+    if (!stationIncome) return "";
+    if (stationIncome.type === "credits") {
+      return `${stationIncome.amount} ${CURRENCY_NAME}`;
+    }
+    const count = stationIncome.amount;
+    return count === 1
+      ? `1 free ${FUEL_DEPOT_NAME}`
+      : `${count} free ${FUEL_DEPOT_NAME_PLURAL}`;
+  });
 
   function memberOwnerColor(memberId: string): string {
     const owner = deeds[memberId]?.owner_id;
@@ -63,13 +78,18 @@
 {#if node && deed}
   {#if compact}
     <article class="deed-compact bos-panel" aria-label={`${NODE_NAMES[node.id] ?? node.id} deed summary`}>
-      <div class="compact-grid bos-tabular">
+      <div class="compact-grid bos-tabular" class:station-compact={!!stationIncome}>
         <span class="k">{CURRENCY_NAME}</span>
         <span class="v">{deed.price}</span>
-        <span class="k">Rent</span>
-        <span class="v">{compactRentIfBought}</span>
-        <span class="k">Fuel</span>
-        <span class="v">{heroFuel ?? "—"}</span>
+        {#if stationIncome}
+          <span class="k">Income</span>
+          <span class="v income-span">{incomeLabel}</span>
+        {:else}
+          <span class="k">Rent</span>
+          <span class="v">{compactRentIfBought}</span>
+          <span class="k">Fuel</span>
+          <span class="v">{heroFuel ?? "—"}</span>
+        {/if}
       </div>
       {#if onDetails}
         <button type="button" class="bos-btn compact-details" onclick={onDetails}>Details</button>
@@ -87,40 +107,36 @@
         </div>
       </header>
 
-      <div class="hero bos-tabular">
-        <div class="hero-stat">
-          <span class="hero-label">Rent</span>
-          <span class="hero-value">{heroRent}</span>
+      {#if stationIncome}
+        <div class="hero bos-tabular station-income-hero">
+          <div class="hero-stat">
+            <span class="hero-label">Landing income</span>
+            <span class="hero-value income-value">{incomeLabel}</span>
+          </div>
         </div>
-        <div class="hero-stat">
-          <span class="hero-label">{FUEL_UNIT_NAME_SINGULAR}</span>
-          <span class="hero-value">{heroFuel ?? "—"}</span>
+        <p class="station-deed-note">
+          No rent. When another player lands here, this bonus goes to the owner instead.
+        </p>
+      {:else}
+        <div class="hero bos-tabular">
+          <div class="hero-stat">
+            <span class="hero-label">Rent</span>
+            <span class="hero-value">{heroRent}</span>
+          </div>
+          <div class="hero-stat">
+            <span class="hero-label">{FUEL_UNIT_NAME_SINGULAR}</span>
+            <span class="hero-value">{heroFuel ?? "—"}</span>
+          </div>
         </div>
-      </div>
 
-      <div class="tables">
-        <table>
-          <caption>Rent tiers ({CURRENCY_NAME})</caption>
-          <thead>
-            <tr><th scope="col">Holdings</th><th scope="col">Rate</th></tr>
-          </thead>
-          <tbody>
-            {#each deed.rent as amount, index (index)}
-              <tr class:current={tierIndex === index}>
-                <td>{index + 1}</td>
-                <td>{amount}</td>
-              </tr>
-            {/each}
-          </tbody>
-        </table>
-        {#if deed.fuel.length > 0}
+        <div class="tables">
           <table>
-            <caption>Fuel tiers ({CURRENCY_NAME})</caption>
+            <caption>Rent tiers ({CURRENCY_NAME})</caption>
             <thead>
-              <tr><th scope="col">Holdings</th><th scope="col">Price</th></tr>
+              <tr><th scope="col">Holdings</th><th scope="col">Rate</th></tr>
             </thead>
             <tbody>
-              {#each deed.fuel as amount, index (index)}
+              {#each deed.rent as amount, index (index)}
                 <tr class:current={tierIndex === index}>
                   <td>{index + 1}</td>
                   <td>{amount}</td>
@@ -128,10 +144,26 @@
               {/each}
             </tbody>
           </table>
-        {:else}
-          <p class="no-fuel">No {FUEL_UNIT_NAME_SINGULAR.toLowerCase()} sales at this location.</p>
-        {/if}
-      </div>
+          {#if deed.fuel.length > 0}
+            <table>
+              <caption>Fuel tiers ({CURRENCY_NAME})</caption>
+              <thead>
+                <tr><th scope="col">Holdings</th><th scope="col">Price</th></tr>
+              </thead>
+              <tbody>
+                {#each deed.fuel as amount, index (index)}
+                  <tr class:current={tierIndex === index}>
+                    <td>{index + 1}</td>
+                    <td>{amount}</td>
+                  </tr>
+                {/each}
+              </tbody>
+            </table>
+          {:else}
+            <p class="no-fuel">No {FUEL_UNIT_NAME_SINGULAR.toLowerCase()} sales at this location.</p>
+          {/if}
+        </div>
+      {/if}
 
       {#if members.length > 0}
         <div class="members">
@@ -174,6 +206,13 @@
     position: relative;
     font-size: 0.78rem;
     line-height: 1.2;
+  }
+  .compact-grid.station-compact {
+    grid-template-columns: auto 1fr auto 1fr;
+  }
+  .compact-grid .income-span {
+    font-size: 0.72rem;
+    line-height: 1.15;
   }
   .compact-grid {
     display: grid;
@@ -228,6 +267,18 @@
     margin: 0.15rem 0 0;
     color: var(--bos-text-muted);
     font-size: 0.78rem;
+  }
+  .station-income-hero {
+    grid-template-columns: 1fr;
+  }
+  .income-value {
+    font-size: 1rem;
+    line-height: 1.25;
+  }
+  .station-deed-note {
+    margin: 0;
+    font-size: 0.75rem;
+    color: var(--bos-text-muted);
   }
   .hero {
     display: grid;

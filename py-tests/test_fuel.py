@@ -187,10 +187,12 @@ class TestRefuel(unittest.TestCase):
         with self.assertRaises(TurnError):
             refuel(self.state, 0)
         moved = roll(self.state, (2, 3))
-        self.assertEqual(moved.phase, POST_ROLL)
+        self.assertEqual(moved.phase, BUY)
+        declined = decline_buy(moved)
+        self.assertEqual(declined.phase, POST_ROLL)
         # Station I does not sell pellets, and the buy-offer phase does not either.
         with self.assertRaises(TurnError):
-            refuel(moved, 1)
+            refuel(declined, 1)
 
 
 class TestStations(unittest.TestCase):
@@ -200,7 +202,7 @@ class TestStations(unittest.TestCase):
     def test_tokens_are_bought_only_at_a_trader_station(self):
         with self.assertRaises(TurnError):
             buy_stations(self.state, 1)
-        landed = roll(self.state, (2, 3))
+        landed = decline_buy(roll(self.state, (2, 3)))
         self.assertEqual(current_player(landed).node_id, "Station_1")
         bought = buy_stations(landed, 2)
         ada = current_player(bought)
@@ -225,7 +227,7 @@ class TestStations(unittest.TestCase):
             place_station(elsewhere, "Venus")
 
     def test_the_supply_and_the_tank_of_tokens_are_finite(self):
-        landed = roll(self.state, (2, 3))
+        landed = decline_buy(roll(self.state, (2, 3)))
         dry = replace(landed, station_supply=0)
         with self.assertRaises(TurnError):
             buy_stations(dry, 1)

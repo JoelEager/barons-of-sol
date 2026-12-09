@@ -22,6 +22,7 @@ from turn import (  # noqa: E402
     TurnError,
     buyback_price,
     current_player,
+    decline_buy,
     declare_bankruptcy,
     new_game,
     purchase_price,
@@ -84,7 +85,7 @@ class TestBuyback(unittest.TestCase):
         state = new_game(("ada", "bea"))
         with self.assertRaises(TurnError):
             sell_tokens(state, 1)
-        state = roll(state, (2, 3))
+        state = decline_buy(roll(state, (2, 3)))
         self.assertEqual(current_player(state).node_id, "Station_1")
         supply = state.station_supply
         sold = sell_tokens(state, 1)

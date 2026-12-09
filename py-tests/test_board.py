@@ -1,6 +1,6 @@
 """Integrity of the canonical flight map.
 
-Census numbers (91 nodes, 48 deeds, price sum 8810) are the canonical board.
+Census numbers (91 nodes, 57 deeds, price sum 35810) are the canonical board.
 Structural checks live in board.structural_problems so a broken edge fails
 even if a census assertion is not looking at it.
 """
@@ -53,6 +53,19 @@ GROUP_SIZES = {
     "Pluto": 2,
     "Labs": 6,
     "Docks": 5,
+    "Stations": 9,
+}
+
+STATION_DEED_PRICES = {
+    "Station_1": 3000,
+    "Station_2": 2500,
+    "Station_3": 3500,
+    "Station_4": 3500,
+    "Station_5": 3000,
+    "Station_6": 2500,
+    "Station_7": 3000,
+    "Station_8": 3500,
+    "Station_9": 2500,
 }
 
 # Trader Station landing awards. IV hands out a fuel-station piece, not Credits.
@@ -88,8 +101,8 @@ class TestCanonicalBoard(unittest.TestCase):
         self.assertEqual(counts, KIND_COUNTS)
 
         deeds = [node for node in nodes if node.deed is not None]
-        self.assertEqual(len(deeds), 48)
-        self.assertEqual(sum(node.deed.price for node in deeds), 8810)
+        self.assertEqual(len(deeds), 57)
+        self.assertEqual(sum(node.deed.price for node in deeds), 35810)
         self.assertEqual(sum(1 for node in nodes if node.kind == "body" and node.deed), 37)
         self.assertIsNone(self.board.node("Earth").deed)
         self.assertTrue(self.board.node("Earth").start)
@@ -107,7 +120,7 @@ class TestCanonicalBoard(unittest.TestCase):
             self.assertEqual(len(members), size, gid)
             for member in members:
                 self.assertEqual(len(member.deed.rent), size, member.id)
-                if gid == "Labs":
+                if gid in ("Labs", "Stations"):
                     self.assertEqual(member.deed.fuel, ())
                 else:
                     self.assertEqual(len(member.deed.fuel), size, member.id)
@@ -130,6 +143,14 @@ class TestCanonicalBoard(unittest.TestCase):
             node = self.board.node(node_id)
             self.assertEqual(node.kind, "station")
             self.assertEqual((node.bonus.type, node.bonus.amount), (bonus_type, amount))
+
+    def test_trader_station_deeds(self):
+        for node_id, price in STATION_DEED_PRICES.items():
+            node = self.board.node(node_id)
+            self.assertEqual(node.deed.price, price)
+            self.assertEqual(node.deed.group, "Stations")
+            self.assertEqual(node.deed.rent, (0,) * 9)
+            self.assertEqual(node.deed.fuel, ())
 
     def test_branches_rejoin_and_the_circuit(self):
         branches = {
