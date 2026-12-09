@@ -3,6 +3,12 @@
   import ActionPanel from "../actions/ActionPanel.svelte";
   import BoardMap from "../board/BoardMap.svelte";
   import DeedCardLayer from "../deeds/DeedCardLayer.svelte";
+  import DiceTray from "../dice/DiceTray.svelte";
+  import {
+    diceRollTriggersForEvents,
+    diceTrayDisplay,
+    shouldAnimateDiceRoll,
+  } from "../dice/diceRollModel";
   import EventLogDrawer from "../eventLog/EventLogDrawer.svelte";
   import Toast from "../eventLog/Toast.svelte";
   import { toastEntries } from "../eventLog/toastModel";
@@ -82,6 +88,9 @@
   let boardMap: BoardMap | undefined = $state();
   let deedCardNodeId = $state<string | null>(null);
   let deedCardFromMap = $state(false);
+  let diceTrayAnimate = $state(false);
+  let diceLogGameId = "";
+  let diceLogCursor = -1;
 
   const nameMap = $derived(
     Object.fromEntries(
@@ -116,6 +125,11 @@
         })
       : [],
   );
+  const diceTrayRows = $derived(
+    token && !isSpectator(playerId) && !myPlayer?.eliminated
+      ? diceTrayDisplay(snapshot.state.log ?? [], playerId)
+      : null,
+  );
   const isMobile = $derived(isMobileLayout(viewportWidth));
   const mapOverlayInsets = $derived(
     isMobile
@@ -145,6 +159,36 @@
     deedCardNodeId = null;
     deedCardFromMap = false;
   }
+
+  $effect(() => {
+    const log = snapshot.state.log ?? [];
+    if (diceLogGameId !== gameId) {
+      diceLogGameId = gameId;
+      diceLogCursor = log.length;
+      diceTrayAnimate = false;
+      return;
+    }
+    const previousCursor = diceLogCursor;
+    if (previousCursor < 0 || previousCursor > log.length) {
+      diceLogCursor = log.length;
+      diceTrayAnimate = false;
+      return;
+    }
+    const appended = log.slice(previousCursor);
+    diceLogCursor = log.length;
+    if (appended.length === 0) return;
+    const priorEvent = previousCursor > 0 ? log[previousCursor - 1] : undefined;
+    const triggers = diceRollTriggersForEvents(
+      appended,
+      playerId,
+      priorEvent ? [priorEvent] : [],
+      previousCursor,
+    );
+    diceTrayAnimate = shouldAnimateDiceRoll(
+      triggers.length,
+      typeof document !== "undefined" && document.hidden,
+    );
+  });
 
   onMount(() => {
     const onResize = () => {
@@ -254,6 +298,23 @@
       {/if}
 
       <div
+        class="hud bottom-left dice-tray-cluster"
+        class:mobile={isMobile}
+        style={isMobile ? `bottom: calc(${mobileSheetHeight}px + 0.65rem)` : undefined}
+        use:shieldMapGestures
+      >
+        <DiceTray
+          display={diceTrayRows}
+          animate={diceTrayAnimate}
+          mobile={isMobile}
+          {mobileSheetHeight}
+          onAnimationDone={() => {
+            diceTrayAnimate = false;
+          }}
+        />
+      </div>
+
+      <div
         class="hud bottom-right zoom-cluster"
         class:mobile={isMobile}
         style={isMobile ? `bottom: calc(${mobileSheetHeight}px + 0.65rem)` : undefined}
@@ -342,6 +403,16 @@
     width: min(92vw, 24rem);
     max-height: min(38vh, 18rem);
     overflow-y: auto;
+  }
+  .bottom-left.dice-tray-cluster {
+    left: 0.65rem;
+    bottom: 0.65rem;
+    z-index: 8;
+    max-width: calc(50% - 13rem);
+  }
+  .bottom-left.dice-tray-cluster.mobile {
+    z-index: 12;
+    max-width: none;
   }
   .bottom-right {
     right: 0.65rem;
