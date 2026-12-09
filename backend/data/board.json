@@ -24,7 +24,8 @@
     "landEarthCredits": 1000,
     "earthFuelPrice": 25,
     "minFuelToDepart": 2,
-    "lowFuelThreshold": 11
+    "lowFuelThreshold": 11,
+    "campTurnLimit": 5
   },
   "nodes": [
     {

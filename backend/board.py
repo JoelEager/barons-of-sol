@@ -47,6 +47,7 @@ _RULE_FIELDS = (
     ("earthFuelPrice", "earth_fuel_price", 0),
     ("minFuelToDepart", "min_fuel_to_depart", 0),
     ("lowFuelThreshold", "low_fuel_threshold", 0),
+    ("campTurnLimit", "camp_turn_limit", 1),
 )
 
 
@@ -100,7 +101,8 @@ class Rules:
 
     Movement does not read this object. The turn loop and the fuel prices
     do: Earth bonuses, `earth_fuel_price`, `station_price`, `max_fuel`,
-    `min_fuel_to_depart`, and `low_fuel_threshold`. A body under the
+    `min_fuel_to_depart`, `low_fuel_threshold`, and `camp_turn_limit`.
+    A body under the
     departure minimum is stranded only when the space cannot sell enough
     pellets to close the gap. Disposing of a stranded player's assets is a
     later step.
@@ -117,6 +119,7 @@ class Rules:
     earth_fuel_price: int
     min_fuel_to_depart: int
     low_fuel_threshold: int
+    camp_turn_limit: int
 
 
 @dataclass(frozen=True)

@@ -215,6 +215,15 @@ def resolve_stranded(state, *, board=None):
     if not isinstance(pending, StrandedPending):
         raise TurnError("no ship is stranded")
     player = _player(state, pending.player_id)
+    return _eliminate(state, player, "stranded")
+
+def _eliminate(state, player, detail):
+    """Drop `player` from the game; holdings return to The Syndicate.
+
+    Deeds return to The Syndicate with any Fuel Depot still on them.
+    Unplaced Fuel Depots return to the supply. Credits return to The Syndicate,
+    which means they leave play.
+    """
     deeds = dict(state.deeds)
     for node_id, held in deeds.items():
         if held.owner_id == player.id:
@@ -225,7 +234,7 @@ def resolve_stranded(state, *, board=None):
         replace(state, deeds=deeds, station_supply=state.station_supply + returned),
         player,
     )
-    state = _with_log(state, Event(kind="eliminated", player_id=player.id, detail="stranded"))
+    state = _with_log(state, Event(kind="eliminated", player_id=player.id, detail=detail))
     return _finish_elimination(state, player.id)
 
 def group_count(state, owner_id, group, board=None):

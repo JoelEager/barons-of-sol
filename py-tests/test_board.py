@@ -192,6 +192,7 @@ class TestCanonicalBoard(unittest.TestCase):
         self.assertEqual(rules.earth_fuel_price, 25)
         self.assertEqual(rules.min_fuel_to_depart, 2)
         self.assertEqual(rules.low_fuel_threshold, 11)
+        self.assertEqual(rules.camp_turn_limit, 5)
 
     def test_broken_edge_is_reported(self):
         earth = self.board.node("Earth")

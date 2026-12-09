@@ -46,6 +46,8 @@ export interface PlayerRow {
   unplaced_stations: number;
   eliminated: boolean;
   is_ai?: boolean;
+  camp_node_id?: string;
+  camp_turns?: number;
 }
 
 export interface DeedRow {

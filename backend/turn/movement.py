@@ -7,12 +7,13 @@ from movement import MovementError, legal_moves
 from .core import (
     _advance,
     _node,
+    _put_player,
     _require_dice,
     _require_phase,
     _with_log,
     current_player,
 )
-from .economy import _can_escape_stranding
+from .economy import _can_escape_stranding, _eliminate
 from .flares import _draw_flare, choose_flare_destination
 from .model import (
     CHOOSE_MOVE,
@@ -89,9 +90,20 @@ def choose_destination(state, destination_id, *, board=None):
 def end_turn(state, *, board=None):
     """Hand the turn to the next player who is still in the game.
 
-    `board` is unused. Every turn action takes it so a caller can pass one
-    map through the whole turn.
+    Ending `rules.camp_turn_limit` turns in a row on the same node is
+    camping, and the camper is eliminated instead.
     """
-    del board
+    board = get_board() if board is None else board
     _require_phase(state, POST_ROLL)
+    player = current_player(state)
+    if player.node_id == player.camp_node_id:
+        camp_turns = player.camp_turns + 1
+    else:
+        camp_turns = 1
+    if camp_turns >= board.rules.camp_turn_limit:
+        return _eliminate(state, player, "camping")
+    state = _put_player(
+        state,
+        replace(player, camp_node_id=player.node_id, camp_turns=camp_turns),
+    )
     return _advance(state)

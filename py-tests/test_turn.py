@@ -449,5 +449,85 @@ class TestTurnOrder(unittest.TestCase):
         self.assertEqual(state.log[-1].player_id, "ada")
 
 
+class TestCamping(unittest.TestCase):
+    def test_ending_on_a_new_node_starts_the_camp_count(self):
+        state = replace(new_game(("ada", "bea")), phase=POST_ROLL)
+        state = end_turn(state)
+        ada = state.players[0]
+        self.assertEqual(ada.camp_node_id, "Earth")
+        self.assertEqual(ada.camp_turns, 1)
+        self.assertIn("turn_ended", _kinds(state))
+
+    def test_ending_on_the_same_node_counts_up(self):
+        state = _seat(
+            new_game(("ada", "bea")), "ada", node_id="Mars", camp_node_id="Mars", camp_turns=3
+        )
+        state = replace(state, phase=POST_ROLL)
+        state = end_turn(state)
+        ada = state.players[0]
+        self.assertFalse(ada.eliminated)
+        self.assertEqual(ada.camp_turns, 4)
+
+    def test_landing_elsewhere_resets_the_camp_count(self):
+        state = _seat(
+            new_game(("ada", "bea")), "ada", node_id="Venus", camp_node_id="Mars", camp_turns=4
+        )
+        state = replace(state, phase=POST_ROLL)
+        state = end_turn(state)
+        ada = state.players[0]
+        self.assertFalse(ada.eliminated)
+        self.assertEqual(ada.camp_node_id, "Venus")
+        self.assertEqual(ada.camp_turns, 1)
+
+    def test_the_fifth_turn_on_one_node_eliminates_the_camper(self):
+        state = _seat(
+            new_game(("ada", "bea", "cy")),
+            "ada",
+            node_id="Mars",
+            camp_node_id="Mars",
+            camp_turns=4,
+        )
+        state = replace(state, phase=POST_ROLL)
+        state = end_turn(state)
+        ada = state.players[0]
+        self.assertTrue(ada.eliminated)
+        self.assertEqual(ada.node_id, "")
+        self.assertEqual(state.log[-2].kind, "eliminated")
+        self.assertEqual(state.log[-2].detail, "camping")
+        self.assertEqual(state.log[-1].kind, "turn_ended")
+        self.assertEqual(current_player(state).id, "bea")
+
+    def test_camping_returns_the_holdings_to_the_syndicate(self):
+        state = _seat(
+            new_game(("ada", "bea", "cy")),
+            "ada",
+            node_id="Mars",
+            camp_node_id="Mars",
+            camp_turns=4,
+            credits=700,
+            unplaced_stations=2,
+        )
+        state = _own(state, "Mercury", "ada", has_station=True)
+        supply = state.station_supply
+        state = replace(state, phase=POST_ROLL)
+        state = end_turn(state)
+        ada = state.players[0]
+        self.assertEqual(ada.credits, 0)
+        self.assertEqual(ada.unplaced_stations, 0)
+        self.assertIsNone(state.deeds["Mercury"].owner_id)
+        self.assertTrue(state.deeds["Mercury"].has_station)
+        self.assertEqual(state.station_supply, supply + 2)
+
+    def test_the_last_camper_loses_the_game(self):
+        state = _seat(
+            new_game(("ada", "bea")), "ada", node_id="Mars", camp_node_id="Mars", camp_turns=4
+        )
+        state = replace(state, phase=POST_ROLL)
+        state = end_turn(state)
+        self.assertEqual(state.phase, GAME_OVER)
+        self.assertEqual(state.log[-1].kind, "game_over")
+        self.assertEqual(state.log[-1].player_id, "bea")
+
+
 if __name__ == "__main__":
     unittest.main()

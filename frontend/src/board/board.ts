@@ -69,6 +69,8 @@ export interface BoardRules {
   /** Below this, a ship on a body is stranded at roll time. Not applied here. */
   minFuelToDepart: number;
   lowFuelThreshold: number;
+  /** Ending this many turns in a row on one node is camping: elimination. */
+  campTurnLimit: number;
 }
 
 export interface BoardData {
@@ -115,6 +117,7 @@ const RULE_KEYS: readonly (keyof BoardRules)[] = [
   "earthFuelPrice",
   "minFuelToDepart",
   "lowFuelThreshold",
+  "campTurnLimit",
 ];
 
 export function consumesFuel(kind: NodeKind): boolean {

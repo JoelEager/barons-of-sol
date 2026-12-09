@@ -83,7 +83,8 @@ export function buildHowToSections(): HowToSection[] {
       title: "How you lose",
       bullets: [
         `Out of money: if you can't pay rent, you have to sell ${FUEL_DEPOT_NAME_PLURAL} and then deeds back to ${BANK_NAME}. If that still doesn't cover the debt, you're bankrupt, and what's left goes to the player you owed.`,
-        `Out of fuel: you need at least ${board.rules.minFuelToDepart} ${FUEL_UNIT_NAME} to leave a planet or moon. If you try to leave one with less than that, you lose due to stranding. A ${FLARE_DECK_NAME} card that costs more fuel than you have also strands you.`,
+        `Out of fuel: you need at least ${board.rules.minFuelToDepart} ${FUEL_UNIT_NAME} to leave a planet or moon. Trying to leave one with less than that or drawing a ${FLARE_DECK_NAME} card that costs more fuel than you have strands you.`,
+        `Camping: you will be eliminated if you end your turn on the same space ${board.rules.campTurnLimit} times in a row.`,
       ],
     },
     {
