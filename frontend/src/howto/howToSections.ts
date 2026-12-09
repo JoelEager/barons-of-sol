@@ -66,7 +66,7 @@ export function buildHowToSections(): HowToSection[] {
       id: "solar-flare",
       title: "Solar Flares",
       body: [
-        `Rolling doubles activates a ${FLARE_DECK_NAME} card instead of moving. Cards can move you, pay you, give you ${FUEL_DEPOT_NAME_PLURAL}, cost you fuel, or give or take a deed, so keep some fuel in reserve.`,
+        `Rolling doubles activates a ${FLARE_DECK_NAME} card instead of moving. Cards can move you, grant you income, cost you fuel, or change ownership of a deed.`,
       ],
     },
     {
