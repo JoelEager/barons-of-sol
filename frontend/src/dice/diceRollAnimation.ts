@@ -51,7 +51,7 @@ export function faceAtTime(frames: DieFrame[], ms: number): { face: number; lock
   return { face: current.face, locked: current.locked };
 }
 
-const FACE_PIPS: Record<number, readonly number[]> = {
+export const FACE_PIPS: Record<number, readonly number[]> = {
   1: [4],
   2: [0, 8],
   3: [0, 4, 8],
@@ -81,17 +81,15 @@ export function rollAnimationCss(die1: number, die2: number): string {
     pipOpacityKeyframes(seq2, slot, `d2-p-${slot}`),
   ]);
   chunks.push(`
-@keyframes d1-lock-glow {
-  0%, ${pct(DIE1_LOCK_MS - 1)}% { transform: scale(1); filter: drop-shadow(0 0 0 transparent); }
-  ${pct(DIE1_LOCK_MS)}% { transform: scale(1.12); filter: drop-shadow(0 0 10px var(--lock-glow)); }
-  ${pct(DIE1_LOCK_MS + 40)}% { transform: scale(1); filter: drop-shadow(0 0 6px var(--lock-glow)); }
-  100% { transform: scale(1); filter: drop-shadow(0 0 0 transparent); }
+@keyframes d1-lock {
+  0%, ${pct(DIE1_LOCK_MS - 1)}% { transform: scale(1); }
+  ${pct(DIE1_LOCK_MS)}% { transform: scale(1.12); }
+  100% { transform: scale(1); }
 }
-@keyframes d2-lock-glow {
-  0%, ${pct(DIE2_LOCK_MS - 1)}% { transform: scale(1); filter: drop-shadow(0 0 0 transparent); }
-  ${pct(DIE2_LOCK_MS)}% { transform: scale(1.12); filter: drop-shadow(0 0 10px var(--lock-glow)); }
-  ${pct(DIE2_LOCK_MS + 40)}% { transform: scale(1); filter: drop-shadow(0 0 6px var(--lock-glow)); }
-  100% { transform: scale(1); filter: drop-shadow(0 0 0 transparent); }
+@keyframes d2-lock {
+  0%, ${pct(DIE2_LOCK_MS - 1)}% { transform: scale(1); }
+  ${pct(DIE2_LOCK_MS)}% { transform: scale(1.12); }
+  100% { transform: scale(1); }
 }
 `);
   return chunks.join("\n");

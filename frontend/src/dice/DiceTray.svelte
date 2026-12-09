@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { ROLL_DURATION_MS, rollAnimationCss } from "./diceRollAnimation";
+  import { onDestroy } from "svelte";
+  import { FACE_PIPS, ROLL_DURATION_MS, rollAnimationCss } from "./diceRollAnimation";
   import type { DiceTrayDisplay } from "./diceRollModel";
 
   interface Props {
@@ -21,65 +22,64 @@
   let rolling = $state(false);
   let show1 = $state(1);
   let show2 = $state(1);
-  let lockClass1 = $state("");
-  let lockClass2 = $state("");
-  let activeKey = $state("");
+
+  // Non-reactive bookkeeping: read/written only inside the effect and timer.
+  // Keeping these out of $state prevents the effect from re-triggering itself
+  // and tearing down an in-flight roll.
+  let activeKey = "";
+  let rollTimer: ReturnType<typeof setTimeout> | undefined;
+  let injectedStyle: HTMLStyleElement | undefined;
 
   const PIP_SLOTS = [0, 1, 2, 3, 4, 5, 6, 7, 8];
-  const lockGlow = $derived(display?.doubles ? "var(--bos-accent)" : "var(--bos-neon-cyan)");
+
+  function stopRolling() {
+    if (rollTimer !== undefined) {
+      clearTimeout(rollTimer);
+      rollTimer = undefined;
+    }
+    injectedStyle?.remove();
+    injectedStyle = undefined;
+    rolling = false;
+  }
+
+  onDestroy(stopRolling);
 
   $effect(() => {
     if (!display) {
-      rolling = false;
       activeKey = "";
+      stopRolling();
+      return;
+    }
+
+    if (!animate) {
+      activeKey = "";
+      stopRolling();
+      show1 = display.die1;
+      show2 = display.die2;
       return;
     }
 
     const key = String(display.sourceIndex);
-    if (!animate) {
-      show1 = display.die1;
-      show2 = display.die2;
-      rolling = false;
-      lockClass1 = "";
-      lockClass2 = "";
-      return;
-    }
-
     if (key === activeKey) return;
     if (typeof document === "undefined") return;
+    const { die1, die2 } = display;
+    stopRolling();
     activeKey = key;
     rolling = true;
-    const injectedStyle = document.createElement("style");
-    injectedStyle.textContent = rollAnimationCss(display.die1, display.die2);
+    injectedStyle = document.createElement("style");
+    injectedStyle.textContent = rollAnimationCss(die1, die2);
     document.head.appendChild(injectedStyle);
-    lockClass1 = "lock-anim";
-    lockClass2 = "lock-anim";
 
-    const timer = setTimeout(() => {
-      rolling = false;
-      lockClass1 = "";
-      lockClass2 = "";
-      show1 = display.die1;
-      show2 = display.die2;
+    rollTimer = setTimeout(() => {
+      stopRolling();
+      show1 = die1;
+      show2 = die2;
       onAnimationDone?.();
     }, ROLL_DURATION_MS + 30);
-
-    return () => {
-      clearTimeout(timer);
-      injectedStyle.remove();
-    };
   });
 
   function pipVisible(face: number, slot: number): boolean {
-    const map: Record<number, number[]> = {
-      1: [4],
-      2: [0, 8],
-      3: [0, 4, 8],
-      4: [0, 2, 6, 8],
-      5: [0, 2, 4, 6, 8],
-      6: [0, 2, 3, 5, 6, 8],
-    };
-    return map[face]?.includes(slot) ?? false;
+    return FACE_PIPS[face]?.includes(slot) ?? false;
   }
 </script>
 
@@ -87,10 +87,10 @@
   <div
     class="dice-tray"
     class:mobile
-    style={mobile ? `--sheet-h: ${mobileSheetHeight}; --lock-glow: ${lockGlow};` : `--lock-glow: ${lockGlow};`}
+    style={mobile ? `--sheet-h: ${mobileSheetHeight};` : undefined}
     aria-hidden="true"
   >
-    <div class="die" class:rolling class:lock-anim={lockClass1} style={rolling ? `animation: d1-lock-glow ${ROLL_DURATION_MS}ms ease-out forwards;` : ""}>
+    <div class="die" class:rolling style={rolling ? `animation: d1-lock ${ROLL_DURATION_MS}ms ease-out forwards;` : ""}>
       <div class="pip-grid">
         {#each PIP_SLOTS as slot (slot)}
           <span
@@ -105,8 +105,7 @@
     <div
       class="die"
       class:rolling
-      class:lock-anim={lockClass2}
-      style={rolling ? `animation: d2-lock-glow ${ROLL_DURATION_MS}ms ease-out forwards;` : ""}
+      style={rolling ? `animation: d2-lock ${ROLL_DURATION_MS}ms ease-out forwards;` : ""}
     >
       <div class="pip-grid">
         {#each PIP_SLOTS as slot (slot)}
