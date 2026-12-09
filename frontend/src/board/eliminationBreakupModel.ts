@@ -1,4 +1,4 @@
-import type { GameEvent, PlayerRow } from "../api";
+import type { GameEvent } from "../api";
 import { advanceSoundScheduleCursor } from "../audio/soundEffects";
 
 const ELIMINATION_KINDS = new Set(["eliminated", "bankrupt"]);
@@ -54,18 +54,3 @@ export function shouldAnimateEliminationBreakup(
   return triggerCount === 1 && !tabHidden;
 }
 
-/** Ship ids sharing a node for ring placement, including a just-eliminated seat. */
-export function shipIdsAtEliminationNode(
-  players: readonly PlayerRow[],
-  nodeId: string,
-  eliminatedPlayerId: string,
-): string[] {
-  const ids = players
-    .filter((player) => !player.eliminated && player.node_id === nodeId)
-    .map((player) => player.id);
-  if (eliminatedPlayerId && !ids.includes(eliminatedPlayerId)) {
-    ids.push(eliminatedPlayerId);
-  }
-  ids.sort((a, b) => a.localeCompare(b));
-  return ids;
-}

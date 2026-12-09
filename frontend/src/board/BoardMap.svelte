@@ -32,7 +32,6 @@
   import {
     eliminationBreakupTriggersForEvents,
     shouldAnimateEliminationBreakup,
-    shipIdsAtEliminationNode,
   } from "./eliminationBreakupModel";
   import { playSoundEffect } from "../audio/soundEffects";
   import { shipRingOffset } from "./shipPlacement";
@@ -120,20 +119,26 @@
   let motionPaused = $state(false);
   let playbackDeeds = $state<Record<string, DeedRow> | null>(null);
   let animatingPlayerId = $state("");
-  let activeWrecks = $state<
-    { key: string; playerId: string; nodeId: string; x: number; y: number; seed: number }[]
-  >([]);
-  // Eliminated ships keep their ring slot until the wreck finishes so the
-  // other ships on the node don't reflow across the breakup. A hold with
-  // hidden=false keeps the doomed ship visible during the cue delay.
-  let breakupHolds = $state<
-    { key: string; playerId: string; nodeId: string; hidden: boolean }[]
-  >([]);
+  interface BreakupEntry {
+    key: string;
+    playerId: string;
+    nodeId: string;
+    /** pending = cue delay, ship still drawn; wreck = ship hidden + wreck animating; holding = post-wreck hold (preview only). */
+    phase: "pending" | "wreck" | "holding";
+    /** Preview entries are released by the preview restore, not the wreck's onDone. */
+    preview: boolean;
+    x: number;
+    y: number;
+    seed: number;
+  }
+
+  // A breaking ship keeps its ring slot until its entry is released so the
+  // other ships on the node don't reflow across the wreck.
+  let breakups = $state<BreakupEntry[]>([]);
 
   let breakupLogGameId = "";
   let breakupLogCursor = -1;
   const breakupTimers: ReturnType<typeof setTimeout>[] = [];
-  let previewHiddenPlayerId = $state("");
   let previewCancel: (() => void) | null = null;
   let previewSequence = 0;
 
@@ -164,25 +169,26 @@
         pose,
         index: 0,
         total: 0,
-        hidden: player.id === previewHiddenPlayerId,
+        hidden: false,
       });
       byNode.set(pose.nodeId, list);
     }
-    for (const hold of breakupHolds) {
-      const list = byNode.get(hold.nodeId) ?? [];
-      const existing = list.find((ship) => ship.id === hold.playerId);
+    for (const breakup of breakups) {
+      const hidden = breakup.phase !== "pending";
+      const list = byNode.get(breakup.nodeId) ?? [];
+      const existing = list.find((ship) => ship.id === breakup.playerId);
       if (existing) {
-        existing.hidden ||= hold.hidden;
+        existing.hidden ||= hidden;
       } else {
         list.push({
-          id: hold.playerId,
-          name: hold.playerId,
-          pose: { nodeId: hold.nodeId, hopping: false },
+          id: breakup.playerId,
+          name: breakup.playerId,
+          pose: { nodeId: breakup.nodeId, hopping: false },
           index: 0,
           total: 0,
-          hidden: hold.hidden,
+          hidden,
         });
-        byNode.set(hold.nodeId, list);
+        byNode.set(breakup.nodeId, list);
       }
     }
     const out: DrawnShip[] = [];
@@ -328,36 +334,26 @@
   function clearShipBreakupPreview() {
     previewCancel?.();
     previewCancel = null;
-    previewHiddenPlayerId = "";
+    breakups = breakups.filter((breakup) => !breakup.preview);
   }
 
-  function queueBreakupWreck(
-    playerId: string,
-    nodeId: string,
-    key: string,
-    seed: number,
-  ) {
-    const pos = positions.get(nodeId);
-    if (!pos) return;
-    const node = boardNodesById.get(nodeId);
-    const deed = node ? usesDeedMarker(node) : false;
-    const shipIds = shipIdsAtEliminationNode(players, nodeId, playerId);
-    const index = Math.max(0, shipIds.indexOf(playerId));
-    const total = Math.max(1, shipIds.length);
-    const off = shipRingOffset(index, total, Boolean(deed));
-    const hold = breakupHolds.find((row) => row.key === key);
-    if (hold) hold.hidden = true;
-    activeWrecks = [
-      ...activeWrecks,
-      {
-        key,
-        playerId,
-        nodeId,
-        x: pos.x + off.dx,
-        y: pos.y + off.dy,
-        seed,
-      },
-    ];
+  /** Moves a breakup entry to its ship's ring slot and starts the wreck. */
+  function startBreakupWreck(key: string) {
+    const breakup = breakups.find((row) => row.key === key);
+    if (!breakup) return;
+    const pos = positions.get(breakup.nodeId);
+    if (!pos) {
+      breakups = breakups.filter((row) => row.key !== key);
+      return;
+    }
+    const node = boardNodesById.get(breakup.nodeId);
+    const ship = drawnShips.find(
+      (s) => s.id === breakup.playerId && s.pose.nodeId === breakup.nodeId,
+    );
+    const off = shipRingOffset(ship?.index ?? 0, ship?.total ?? 1, Boolean(node?.deed));
+    breakup.x = pos.x + off.dx;
+    breakup.y = pos.y + off.dy;
+    breakup.phase = "wreck";
   }
 
   export function previewShipBreakup(playerId: string) {
@@ -372,13 +368,25 @@
     previewCancel = runShipBreakupPreview({
       onHideShipAndBreakup: () => {
         if (previewSequence !== sequence) return;
-        previewHiddenPlayerId = playerId;
-        queueBreakupWreck(playerId, player.node_id!, wreckKey, sequence);
+        breakups = [
+          ...breakups,
+          {
+            key: wreckKey,
+            playerId,
+            nodeId: player.node_id!,
+            phase: "wreck",
+            preview: true,
+            x: 0,
+            y: 0,
+            seed: sequence,
+          },
+        ];
+        startBreakupWreck(wreckKey);
         playSoundEffect("elimination");
       },
       onRestoreShip: () => {
         if (previewSequence !== sequence) return;
-        previewHiddenPlayerId = "";
+        breakups = breakups.filter((breakup) => breakup.key !== wreckKey);
         previewCancel = null;
       },
     });
@@ -423,13 +431,20 @@
     }
     const trigger = triggers[0];
     const key = `breakup-${trigger.logIndex}-${trigger.playerId}`;
-    breakupHolds = [
-      ...breakupHolds,
-      { key, playerId: trigger.playerId, nodeId: trigger.nodeId, hidden: false },
+    breakups = [
+      ...breakups,
+      {
+        key,
+        playerId: trigger.playerId,
+        nodeId: trigger.nodeId,
+        phase: "pending",
+        preview: false,
+        x: 0,
+        y: 0,
+        seed: trigger.logIndex,
+      },
     ];
-    const timer = setTimeout(() => {
-      queueBreakupWreck(trigger.playerId, trigger.nodeId, key, trigger.logIndex);
-    }, trigger.delayMs);
+    const timer = setTimeout(() => startBreakupWreck(key), trigger.delayMs);
     breakupTimers.push(timer);
   });
 
@@ -733,18 +748,20 @@
       {/each}
     </g>
     <g class="wrecks" pointer-events="none">
-      {#each activeWrecks as wreck (wreck.key)}
-        <ShipBreakupWreck
-          instanceId={wreck.key}
-          playerId={wreck.playerId}
-          x={wreck.x}
-          y={wreck.y}
-          seed={wreck.seed}
-          onDone={() => {
-            activeWrecks = activeWrecks.filter((row) => row.key !== wreck.key);
-            breakupHolds = breakupHolds.filter((row) => row.key !== wreck.key);
-          }}
-        />
+      {#each breakups as breakup (breakup.key)}
+        {#if breakup.phase === "wreck"}
+          <ShipBreakupWreck
+            instanceId={breakup.key}
+            playerId={breakup.playerId}
+            x={breakup.x}
+            y={breakup.y}
+            seed={breakup.seed}
+            onDone={() => {
+              if (breakup.preview) breakup.phase = "holding";
+              else breakups = breakups.filter((row) => row.key !== breakup.key);
+            }}
+          />
+        {/if}
       {/each}
     </g>
   </svg>

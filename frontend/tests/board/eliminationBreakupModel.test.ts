@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { GameEvent, PlayerRow } from "../../src/api";
+import type { GameEvent } from "../../src/api";
 import {
   eliminationBreakupTriggersForEvents,
   isEliminationBreakupEvent,
-  shipIdsAtEliminationNode,
   shouldAnimateEliminationBreakup,
 } from "../../src/board/eliminationBreakupModel";
 
@@ -54,24 +53,3 @@ describe("shouldAnimateEliminationBreakup", () => {
   });
 });
 
-describe("shipIdsAtEliminationNode", () => {
-  const row = (id: string, node_id: string, eliminated = false): PlayerRow => ({
-    id,
-    name: id,
-    node_id,
-    credits: 0,
-    fuel: 0,
-    unplaced_stations: 0,
-    eliminated,
-  });
-
-  it("includes the eliminated seat for stacking", () => {
-    expect(
-      shipIdsAtEliminationNode(
-        [row("ada", "Mars", true), row("bea", "Mars"), row("cy", "Earth")],
-        "Mars",
-        "ada",
-      ),
-    ).toEqual(["ada", "bea"]);
-  });
-});
