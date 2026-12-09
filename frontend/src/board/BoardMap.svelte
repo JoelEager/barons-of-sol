@@ -10,11 +10,8 @@
     playerShipColor,
   } from "./boardLayout";
   import {
-    exceededDragThreshold,
-    panViewport,
     parseViewBox,
     viewBoxString,
-    zoomViewportAt,
     type Viewport,
   } from "./boardViewport";
   import { shouldShowNodeLabel, showsMapLabel } from "./boardLabels";
@@ -32,21 +29,15 @@
   } from "./nodeMarkers";
   import RocketShip from "./RocketShip.svelte";
   import { shipRingOffset } from "./shipPlacement";
-  import {
-    hopPath,
-    hopDurationMs,
-    reserveShipOrigins,
-    sleepWhileVisible,
-    type ShipPose,
-  } from "./shipMotion";
+  import type { ShipPose } from "./shipMotion";
   import {
     viewportFitInArea,
     viewportFocusOnPoint,
     type MapInsets,
   } from "../layout/gameLayout";
   import { orreryLayoutMeta } from "./boardLayout";
-  import { deedStateBeforeArrival, moveEventIndex, sortMovesByEventOrder } from "../deeds/deedPlayback";
-  import { playSoundEffect } from "../audio/soundEffects";
+  import { createMapViewportControls } from "./mapViewportControls";
+  import { createShipAnimator } from "./shipAnimator";
   import type { DeedRow, GameEvent, PlayerRow } from "../api";
 
   interface Props {
@@ -110,19 +101,9 @@
   let viewport = $state<Viewport>({ ...baseViewport });
   let mapWidthPx = $state(0);
   let svgEl: SVGSVGElement | undefined = $state();
-  let suppressClick = $state(false);
-  let dragging = $state(false);
-  let dragStartX = 0;
-  let dragStartY = 0;
-  let dragViewport: Viewport | null = null;
-  let deferCaptureToDrag = false;
-  let pinchStartDistance = 0;
-  let pinchStartViewport: Viewport | null = null;
   let hoveredNodeId = $state<string | null>(null);
 
   let shipPoses = $state<Record<string, ShipPose>>({});
-  let knownNodes: Record<string, string> = {};
-  let animating = false;
   let motionPaused = $state(false);
   let playbackDeeds = $state<Record<string, DeedRow> | null>(null);
   let animatingPlayerId = $state("");
@@ -161,80 +142,29 @@
     return out;
   });
 
-  function snapToPlayers() {
-    const poses: Record<string, ShipPose> = {};
-    const known: Record<string, string> = {};
-    for (const player of players) {
-      if (player.eliminated || !player.node_id) continue;
-      poses[player.id] = { nodeId: player.node_id, hopping: false };
-      known[player.id] = player.node_id;
-    }
-    shipPoses = poses;
-    knownNodes = known;
-  }
-
-  function flownPath(playerId: string, from: string, to: string): string[] | null {
-    const index = moveEventIndex(events, { playerId, from, to });
-    return index >= 0 ? (events[index].path ?? null) : null;
-  }
-
-  async function animateChange(playerId: string, from: string, to: string) {
-    const path = hopPath(from, to, flownPath(playerId, from, to));
-    const hopMs = hopDurationMs(path.length - 1);
-    shipPoses = { ...shipPoses, [playerId]: { nodeId: from, hopping: true } };
-    for (let i = 1; i < path.length; i++) {
-      await sleepWhileVisible(hopMs, () => motionPaused);
-      shipPoses = { ...shipPoses, [playerId]: { nodeId: path[i], hopping: true } };
-    }
-    shipPoses = { ...shipPoses, [playerId]: { nodeId: to, hopping: false } };
-    if (path.length > 1) playSoundEffect("ship-move", { volumeScale: 0.72 });
-    knownNodes[playerId] = to;
-  }
+  const shipAnimator = createShipAnimator({
+    getPlayers: () => players,
+    getEvents: () => events,
+    getDeeds: () => deeds,
+    getShipPoses: () => shipPoses,
+    setShipPoses: (poses) => {
+      shipPoses = poses;
+    },
+    isMotionPaused: () => motionPaused,
+    setPlaybackDeeds: (next) => {
+      playbackDeeds = next;
+    },
+    setAnimatingPlayerId: (playerId) => {
+      animatingPlayerId = playerId;
+    },
+    onAnimationPlayerChange: (playerId) => onAnimationPlayerChange?.(playerId),
+  });
 
   $effect(() => {
     // Track the snapshot, not the animation's own pose writes. Reserving the
     // origin synchronously keeps the destination out of the first frame.
     const list = players;
-    untrack(() => {
-      // A hidden tab settles moves at once so the next turn isn't blocked on animation.
-      const { poses, moves } = reserveShipOrigins(
-        shipPoses,
-        list,
-        knownNodes,
-        animating || motionPaused,
-      );
-      shipPoses = poses;
-      if (moves.length === 0 || animating) {
-        if (moves.length > 0) snapToPlayers();
-        return;
-      }
-
-      const orderedMoves = sortMovesByEventOrder(moves, events);
-      void (async () => {
-        animating = true;
-        try {
-          for (const change of orderedMoves) {
-            animatingPlayerId = change.playerId;
-            onAnimationPlayerChange?.(change.playerId);
-            playbackDeeds = deedStateBeforeArrival(deeds, events, change);
-            await animateChange(change.playerId, change.from, change.to);
-          }
-        } finally {
-          animating = false;
-          animatingPlayerId = "";
-          onAnimationPlayerChange?.("");
-          playbackDeeds = null;
-        }
-        const { poses: settled, moves: follow } = reserveShipOrigins(
-          shipPoses,
-          list,
-          knownNodes,
-          false,
-        );
-        shipPoses = settled;
-        if (follow.length > 0) snapToPlayers();
-      })();
-    });
+    untrack(() => shipAnimator.sync(list));
   });
 
   function nodeClickAction(node: BoardNode): "deed" | null {
@@ -248,7 +178,7 @@
   }
 
   function handleNodeActivate(node: BoardNode) {
-    if (suppressClick) return;
+    if (viewportControls.shouldSuppressClick()) return;
     if (nodeClickAction(node) === "deed") onOpenDeed?.(node.id);
   }
 
@@ -269,108 +199,18 @@
     return svgEl?.getBoundingClientRect() ?? new DOMRect(0, 0, 1, 1);
   }
 
-  function localPointer(event: PointerEvent | WheelEvent): { x: number; y: number } {
-    const box = rect();
-    return { x: event.clientX - box.left, y: event.clientY - box.top };
-  }
-
-  function onWheel(event: WheelEvent) {
-    event.preventDefault();
-    const { x, y } = localPointer(event);
-    const box = rect();
-    const factor = event.deltaY < 0 ? 1.12 : 1 / 1.12;
-    viewport = zoomViewportAt(viewport, factor, x, y, box.width, box.height);
-  }
-
-  function onPointerDown(event: PointerEvent) {
-    if (event.button !== 0) return;
-    dragging = true;
-    suppressClick = false;
-    dragStartX = event.clientX;
-    dragStartY = event.clientY;
-    dragViewport = { ...viewport };
-    // Capturing on pointerdown retargets the browser's click to the SVG,
-    // bypassing interactive markers. Preserve their clicks until they become drags.
-    const targetNode = nodeFromTarget(event.target);
-    deferCaptureToDrag = targetNode ? nodeClickAction(targetNode) !== null : false;
-    if (!deferCaptureToDrag) {
-      (event.currentTarget as Element).setPointerCapture?.(event.pointerId);
-    }
-  }
-
-  function onPointerMove(event: PointerEvent) {
-    if (!dragging || !dragViewport) return;
-    const dx = event.clientX - dragStartX;
-    const dy = event.clientY - dragStartY;
-    if (exceededDragThreshold(dx, dy)) {
-      suppressClick = true;
-      if (deferCaptureToDrag) {
-        deferCaptureToDrag = false;
-        (event.currentTarget as Element).setPointerCapture?.(event.pointerId);
-      }
-    }
-    const box = rect();
-    viewport = panViewport(dragViewport, dx, dy, box.width, box.height);
-  }
-
-  function onPointerUp(event: PointerEvent) {
-    dragging = false;
-    deferCaptureToDrag = false;
-    dragViewport = null;
-    (event.currentTarget as Element).releasePointerCapture?.(event.pointerId);
-    if (suppressClick) {
-      queueMicrotask(() => {
-        suppressClick = false;
-      });
-    }
-  }
-
-  function touchDistance(touches: TouchList): number {
-    if (touches.length < 2) return 0;
-    const a = touches[0];
-    const b = touches[1];
-    return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
-  }
-
-  function onTouchStart(event: TouchEvent) {
-    if (event.touches.length === 2) {
-      pinchStartDistance = touchDistance(event.touches);
-      pinchStartViewport = { ...viewport };
-    }
-  }
-
-  function onTouchMove(event: TouchEvent) {
-    if (event.touches.length !== 2 || !pinchStartViewport || pinchStartDistance <= 0) return;
-    event.preventDefault();
-    const distance = touchDistance(event.touches);
-    const factor = distance / pinchStartDistance;
-    const cx = (event.touches[0].clientX + event.touches[1].clientX) / 2;
-    const cy = (event.touches[0].clientY + event.touches[1].clientY) / 2;
-    const box = rect();
-    viewport = zoomViewportAt(
-      pinchStartViewport,
-      factor,
-      cx - box.left,
-      cy - box.top,
-      box.width,
-      box.height,
-    );
-    suppressClick = true;
-  }
-
-  function onTouchEnd() {
-    pinchStartDistance = 0;
-    pinchStartViewport = null;
-    queueMicrotask(() => {
-      suppressClick = false;
-    });
-  }
-
-  function zoomBy(factor: number) {
-    const box = rect();
-    viewport = zoomViewportAt(viewport, factor, box.width / 2, box.height / 2, box.width, box.height);
-    syncMapWidth();
-  }
+  const viewportControls = createMapViewportControls({
+    getViewport: () => viewport,
+    setViewport: (next) => {
+      viewport = next;
+    },
+    rect,
+    interactiveTarget: (target) => {
+      const node = nodeFromTarget(target);
+      return node ? nodeClickAction(node) !== null : false;
+    },
+    syncMapWidth,
+  });
 
   function syncMapWidth() {
     mapWidthPx = rect().width;
@@ -401,11 +241,11 @@
   }
 
   export function zoomIn() {
-    zoomBy(1.2);
+    viewportControls.zoomBy(1.2);
   }
 
   export function zoomOut() {
-    zoomBy(1 / 1.2);
+    viewportControls.zoomBy(1 / 1.2);
   }
 
   export function resetView() {
@@ -413,7 +253,7 @@
   }
 
   onMount(() => {
-    snapToPlayers();
+    shipAnimator.snapToPlayers();
     const onVis = () => {
       motionPaused = document.hidden;
     };
@@ -423,8 +263,7 @@
   });
 
   onDestroy(() => {
-    animating = false;
-    if (animatingPlayerId) onAnimationPlayerChange?.("");
+    shipAnimator.destroy();
   });
 
   $effect(() => {
@@ -456,14 +295,14 @@
     viewBox={viewBox}
     role="img"
     aria-label="Barons of Sol flight map"
-    onwheel={onWheel}
-    onpointerdown={onPointerDown}
-    onpointermove={onPointerMove}
-    onpointerup={onPointerUp}
-    onpointercancel={onPointerUp}
-    ontouchstart={onTouchStart}
-    ontouchmove={onTouchMove}
-    ontouchend={onTouchEnd}
+    onwheel={viewportControls.onWheel}
+    onpointerdown={viewportControls.onPointerDown}
+    onpointermove={viewportControls.onPointerMove}
+    onpointerup={viewportControls.onPointerUp}
+    onpointercancel={viewportControls.onPointerUp}
+    ontouchstart={viewportControls.onTouchStart}
+    ontouchmove={viewportControls.onTouchMove}
+    ontouchend={viewportControls.onTouchEnd}
   >
     <defs>
       <filter id="glow-legal" x="-50%" y="-50%" width="200%" height="200%">

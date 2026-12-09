@@ -1,0 +1,209 @@
+"""Shared state transitions and validation for turn actions."""
+
+from dataclasses import replace
+
+from board import get_board
+from .model import (
+    DEBT,
+    GAME_OVER,
+    POST_ROLL,
+    PRE_ROLL,
+    _FREE_ACTIONS,
+    _MAX_NAME_LENGTH,
+    _MAX_PLAYERS,
+    _MIN_PLAYERS,
+    DebtDue,
+    DeedState,
+    Event,
+    GameState,
+    Player,
+    TurnError,
+)
+
+def new_game(
+    player_ids, *, names=None, board=None, flare_deck=None, ai_players=(), first_player=None
+):
+    """Deal a game. Seat order is the order of `player_ids`.
+
+    `first_player` names the seat that opens the game (default: the first
+    seat). Callers that want a random opener pick one themselves — this
+    module stays free of random sources.
+    """
+    board = get_board() if board is None else board
+    ids = tuple(player_ids)
+    if not _MIN_PLAYERS <= len(ids) <= _MAX_PLAYERS:
+        raise TurnError(f"a game has {_MIN_PLAYERS} to {_MAX_PLAYERS} players")
+    if len(set(ids)) != len(ids) or any(not isinstance(pid, str) or not pid for pid in ids):
+        raise TurnError("player ids must be unique non-empty strings")
+    ai_players = frozenset(ai_players)
+    if not ai_players <= set(ids):
+        raise TurnError("AI players must be seats in this game")
+    if len(ai_players) >= len(ids):
+        raise TurnError("at least one player must be human")
+    if first_player is None:
+        start_index = 0
+    elif first_player in ids:
+        start_index = ids.index(first_player)
+    else:
+        raise TurnError("first_player must be a seat in this game")
+    names = {} if names is None else names
+    rules = board.rules
+    supply = rules.total_stations - rules.start_stations * len(ids)
+    if supply < 0:
+        raise TurnError("not enough Fuel Depots for this table")
+    players = tuple(
+        Player(
+            id=pid,
+            name=names[pid] if isinstance(names.get(pid), str) and names[pid] else pid,
+            node_id=board.start_id,
+            credits=rules.start_credits,
+            fuel=rules.start_fuel,
+            unplaced_stations=rules.start_stations,
+            is_ai=pid in ai_players,
+        )
+        for pid in ids
+    )
+    deeds = {
+        node.id: DeedState()
+        for node in board.nodes.values()
+        if node.deed is not None
+    }
+    if flare_deck is None:
+        from flare import default_deck_order
+
+        flare_deck = default_deck_order()
+    else:
+        flare_deck = tuple(flare_deck)
+        if len(flare_deck) != 36:
+            raise TurnError("flare_deck must list exactly 36 card ids")
+    return GameState(
+        players=players,
+        turn_index=start_index,
+        phase=PRE_ROLL,
+        deeds=deeds,
+        station_supply=supply,
+        deck=flare_deck,
+        log=(Event(kind="game_started", player_id=ids[start_index]),),
+    )
+
+def current_player(state):
+    return state.players[state.turn_index]
+
+def rename_player(state, player_id, name):
+    """Change a seat's display name. Not a turn action: allowed any time."""
+    if not isinstance(name, str):
+        raise TurnError("name must be a string")
+    name = name.strip()
+    if not name:
+        raise TurnError("name must be a non-empty string")
+    if len(name) > _MAX_NAME_LENGTH:
+        raise TurnError(f"names are limited to {_MAX_NAME_LENGTH} characters")
+    player = _player(state, player_id)
+    state = _put_player(state, replace(player, name=name))
+    if player.name == name:
+        return state
+    return _with_log(state, Event(kind="renamed", player_id=player_id, detail=player.name))
+
+def _advance(state):
+    active = [index for index, player in enumerate(state.players) if not player.eliminated]
+    previous = current_player(state).id
+    if len(active) < 2:
+        winner = state.players[active[0]].id if active else previous
+        return _with_log(
+            replace(state, phase=GAME_OVER, pending=None),
+            Event(kind="game_over", player_id=winner),
+        )
+    nxt = (state.turn_index + 1) % len(state.players)
+    while state.players[nxt].eliminated:
+        nxt = (nxt + 1) % len(state.players)
+    return _with_log(
+        replace(state, turn_index=nxt, phase=PRE_ROLL, pending=None, last_roll=None),
+        Event(kind="turn_ended", player_id=previous, other_id=state.players[nxt].id),
+    )
+
+def _enter_post(state, events):
+    return _with_log(replace(state, phase=POST_ROLL, pending=None), *events)
+
+def _settle_debt_if_paid(state):
+    if state.phase != DEBT or not isinstance(state.pending, DebtDue):
+        return state
+    pending = state.pending
+    player = current_player(state)
+    if player.credits < pending.amount:
+        return state
+    creditor = _player(state, pending.creditor_id)
+    player = replace(player, credits=player.credits - pending.amount)
+    creditor = replace(creditor, credits=creditor.credits + pending.amount)
+    state = _put_player(state, player)
+    state = _put_player(state, creditor)
+    state = _with_log(state, Event(
+        kind="debt_paid",
+        player_id=player.id,
+        other_id=creditor.id,
+        node_id=pending.node_id,
+        amount=pending.amount,
+    ))
+    return _enter_post(state, [])
+
+def _finish_elimination(state, player_id):
+    active = [index for index, player in enumerate(state.players) if not player.eliminated]
+    if len(active) < 2:
+        winner = active[0] if active else state.turn_index
+        return _with_log(
+            replace(state, phase=GAME_OVER, pending=None, turn_index=winner),
+            Event(kind="game_over", player_id=state.players[winner].id),
+        )
+    nxt = (state.turn_index + 1) % len(state.players)
+    while state.players[nxt].eliminated:
+        nxt = (nxt + 1) % len(state.players)
+    return _with_log(
+        replace(state, turn_index=nxt, phase=PRE_ROLL, pending=None, last_roll=None),
+        Event(kind="turn_ended", player_id=player_id, other_id=state.players[nxt].id),
+    )
+
+def _with_log(state, *events):
+    return replace(state, log=state.log + events)
+
+def _put_player(state, player):
+    players = tuple(player if item.id == player.id else item for item in state.players)
+    return replace(state, players=players)
+
+def _player(state, player_id):
+    for player in state.players:
+        if player.id == player_id:
+            return player
+    raise TurnError(f"unknown player {player_id!r}")
+
+def _node(board, node_id):
+    try:
+        return board.node(node_id)
+    except KeyError as exc:
+        raise TurnError(str(exc)) from exc
+
+def _require_phase(state, phase):
+    if state.phase != phase:
+        raise TurnError(f"action requires phase {phase}, currently {state.phase}")
+
+def _require_free_action(state):
+    if state.phase not in _FREE_ACTIONS:
+        raise TurnError(
+            "that action is available before the roll and after landing, "
+            f"currently {state.phase}"
+        )
+
+def _require_count(value, label):
+    if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+        raise TurnError(f"{label} must be a positive integer")
+    return value
+
+def _require_dice(dice):
+    if not isinstance(dice, (tuple, list)) or len(dice) != 2:
+        raise TurnError("dice must be two integers from 1 to 6")
+    first, second = dice
+    if (
+        isinstance(first, bool) or isinstance(second, bool)
+        or not isinstance(first, int) or not isinstance(second, int)
+        or not 1 <= first <= 6 or not 1 <= second <= 6
+    ):
+        raise TurnError("dice must be two integers from 1 to 6")
+    return (first, second)

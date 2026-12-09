@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const boardPath = path.resolve(repoRoot, "backend/data/board.json");
 const layoutPath = path.resolve(repoRoot, "frontend/src/board/board_layout.json");
 

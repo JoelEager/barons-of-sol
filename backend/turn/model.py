@@ -1,0 +1,149 @@
+"""State, pending-choice, and event data for one turn."""
+
+from dataclasses import dataclass
+
+PRE_ROLL = "pre_roll"
+
+CHOOSE_MOVE = "choose_move"
+
+BUY = "buy"
+
+TAKEOVER = "takeover"
+
+POST_ROLL = "post_roll"
+
+SOLAR_FLARE = "solar_flare"
+
+FLARE_MULTIPLIER = "flare_multiplier"
+
+CHOOSE_FLARE_DEED = "choose_flare_deed"
+
+DEBT = "debt"
+
+STRANDED = "stranded"
+
+GAME_OVER = "game_over"
+
+_MIN_PLAYERS = 2
+
+_MAX_PLAYERS = 6
+
+_MAX_NAME_LENGTH = 40
+
+_FREE_ACTIONS = frozenset({PRE_ROLL, POST_ROLL})
+
+class TurnError(ValueError):
+    """The action does not fit the current phase, or the arguments are wrong."""
+
+@dataclass(frozen=True)
+class Player:
+    id: str
+    name: str
+    node_id: str
+    credits: int
+    fuel: int
+    unplaced_stations: int = 0
+    eliminated: bool = False
+    is_ai: bool = False
+
+@dataclass(frozen=True)
+class DeedState:
+    """One deed. `owner_id` None means The Syndicate still holds it.
+
+    `has_station` is a Fuel Depot on that body. The owner placed it, or
+    it was left behind on a deed The Syndicate holds. Buying from The
+    Syndicate adds `station_price` when the flag is set. This slice places
+    Fuel Depots; it does not take one off.
+    """
+
+    owner_id: str | None = None
+    has_station: bool = False
+
+@dataclass(frozen=True)
+class ChooseMove:
+    destinations: tuple
+    kind: str = "choose_move"
+
+@dataclass(frozen=True)
+class BuyOffer:
+    node_id: str
+    price: int
+    kind: str = "buy"
+
+@dataclass(frozen=True)
+class TakeoverOffer:
+    """Buy this deed from its owner instead of paying rent. Price is the deed price."""
+
+    node_id: str
+    price: int
+    owner_id: str
+    kind: str = "takeover"
+
+@dataclass(frozen=True)
+class FlareReveal:
+    """A drawn card waiting on the player's confirm before its effect lands.
+
+    `card_id` is None only in saves written before the draw moved into
+    `roll`; `play_solar_flare` draws at resolve time for those.
+    """
+
+    card_id: str | None = None
+    kind: str = "solar_flare"
+
+@dataclass(frozen=True)
+class FlareMultiplierPending:
+    card_id: str
+    multiplier: int
+    fuel_cost: int
+    kind: str = "flare_multiplier"
+
+@dataclass(frozen=True)
+class FlareChooseDeed:
+    """A drawn card asking the player to pick a deed.
+
+    The card's kind fixes the rule: `lose_syndicate` surrenders one of the
+    player's deeds, `win_syndicate` grants an unowned one, `win_player`
+    seizes a rival's. `flare_deed_targets` lists the legal picks.
+    """
+
+    card_id: str
+    kind: str = "choose_flare_deed"
+
+@dataclass(frozen=True)
+class DebtDue:
+    debtor_id: str
+    creditor_id: str
+    amount: int
+    node_id: str
+    kind: str = "debt"
+
+@dataclass(frozen=True)
+class StrandedPending:
+    player_id: str
+    kind: str = "stranded"
+
+@dataclass(frozen=True)
+class Event:
+    kind: str
+    player_id: str
+    node_id: str | None = None
+    amount: int | None = None
+    other_id: str | None = None
+    dice: tuple | None = None
+    detail: str | None = None
+    # Nodes visited by a move, origin and destination included. A dice walk
+    # can leave the directed lane or be pulled back by a well, so the map
+    # animates this path instead of guessing from the two endpoints.
+    path: tuple | None = None
+
+@dataclass(frozen=True)
+class GameState:
+    players: tuple
+    turn_index: int
+    phase: str
+    deeds: dict
+    station_supply: int
+    deck: tuple = ()
+    pending: object | None = None
+    last_roll: tuple | None = None
+    log: tuple = ()
