@@ -73,7 +73,7 @@ def complete_flare_multiplier(state, dice, *, board=None):
             dice=dice,
             detail=plan.reason,
         )]
-        return _resolve_landing(state, player, board, events, arrived=False, stayed=True)
+        return _resolve_landing(state, player, board, events, arrived=False)
     if plan.requires_choice:
         return _with_log(
             replace(state, phase=CHOOSE_MOVE, pending=ChooseMove(plan.destinations)),
@@ -272,9 +272,11 @@ def _advance_to(state, player, card, target, board):
         detail=card.id,
         path=path,
     )]
-    state, player, bonus_events = _arrival_bonuses(state, player, option, board)
-    events.extend(bonus_events)
-    return _resolve_landing(state, player, board, events, arrived=True, stayed=False)
+    arrived = target != origin
+    if arrived:
+        state, player, bonus_events = _arrival_bonuses(state, player, option, board)
+        events.extend(bonus_events)
+    return _resolve_landing(state, player, board, events, arrived=arrived)
 
 def _flare_meteor(state, player, card, board):
     if player.fuel < card.fuel_cost:

@@ -187,7 +187,7 @@ def _grant_station_bonus(state, recipient, node, board, events, *, visitor_id):
     return state, recipient, events
 
 
-def _resolve_landing(state, player, board, events, *, arrived, stayed):
+def _resolve_landing(state, player, board, events, *, arrived):
     node = _node(board, player.node_id)
     deed = state.deeds.get(player.node_id)
     owned_by_other = (
@@ -208,10 +208,11 @@ def _resolve_landing(state, player, board, events, *, arrived, stayed):
         ))
         pending = TakeoverOffer(player.node_id, price, deed.owner_id)
         return _with_log(replace(state, phase=TAKEOVER, pending=pending), *events)
-    # Rent again only when the ship fails to leave. A new landing on someone
-    # else's deed also owes rent. An unowned deed is offered only on arrival.
-    if owned_by_other and (arrived or stayed) and node.kind != "station":
+    # Any move that ends on someone else's deed owes rent: a new landing, a
+    # departure that failed, or a full orbit back to the node it left.
+    if owned_by_other and node.kind != "station":
         return _charge_rent(state, player, board, events)
+    # An unowned deed is offered only on a fresh landing.
     if arrived and node.deed is not None and deed is not None and deed.owner_id is None:
         price = purchase_price(state, player.node_id, board)
         events.append(Event(

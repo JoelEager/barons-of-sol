@@ -376,6 +376,36 @@ class TestRent(unittest.TestCase):
         self.assertEqual(state.phase, POST_ROLL)
         self.assertIsNone(state.deeds["Jupiter_Sinope"].owner_id)
 
+    def test_a_full_orbit_back_pays_rent_again(self):
+        # Ten pips from Nereid fly the whole Neptune orbit back to Nereid.
+        state = _seat(self.state, "ada", node_id="Neptune_Nereid")
+        state = _own(state, "Neptune_Nereid", "bea")
+        state = roll(state, (4, 6))
+        ada = current_player(state)
+        self.assertEqual(ada.node_id, "Neptune_Nereid")
+        self.assertEqual(ada.fuel, RULES.start_fuel - 10)
+        self.assertEqual(ada.credits, RULES.start_credits - 190)
+        self.assertEqual(state.players[1].credits, RULES.start_credits + 190)
+        self.assertEqual(state.phase, POST_ROLL)
+        self.assertIn("moved", _kinds(state))
+        self.assertIn("rent_paid", _kinds(state))
+
+    def test_a_full_orbit_back_is_rent_not_a_second_takeover_chance(self):
+        # Two pellets left after the flight would qualify on a fresh landing.
+        state = _seat(self.state, "ada", node_id="Neptune_Nereid", fuel=12)
+        state = _own(state, "Neptune_Nereid", "bea")
+        state = roll(state, (4, 6))
+        self.assertEqual(state.phase, POST_ROLL)
+        self.assertNotIn("takeover_offer", _kinds(state))
+        self.assertIn("rent_paid", _kinds(state))
+
+    def test_a_full_orbit_back_to_an_unowned_deed_is_not_a_new_offer(self):
+        state = _seat(self.state, "ada", node_id="Neptune_Nereid")
+        state = roll(state, (4, 6))
+        self.assertEqual(state.phase, POST_ROLL)
+        self.assertIsNone(state.deeds["Neptune_Nereid"].owner_id)
+        self.assertNotIn("buy_offer", _kinds(state))
+
 
 class TestBuying(unittest.TestCase):
     def setUp(self):

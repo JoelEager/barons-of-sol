@@ -34,7 +34,7 @@ def _apply_option(state, plan, option, board, player):
     if arrived:
         state, player, bonus_events = _arrival_bonuses(state, player, option, board)
         events.extend(bonus_events)
-    return _resolve_landing(state, player, board, events, arrived=arrived, stayed=False)
+    return _resolve_landing(state, player, board, events, arrived=arrived)
 
 def _resolve_stay(state, plan, board, player):
     events = [Event(
@@ -44,4 +44,4 @@ def _resolve_stay(state, plan, board, player):
         dice=state.last_roll,
         detail=plan.reason,
     )]
-    return _resolve_landing(state, player, board, events, arrived=False, stayed=True)
+    return _resolve_landing(state, player, board, events, arrived=False)

@@ -57,7 +57,7 @@ export function buildHowToSections(): HowToSection[] {
       title: "Your turn",
       bullets: [
         "Roll two dice to move. Small rolls keep you in orbit and large ones cause you to leave. Some rolls give you a choice of where to land.",
-        `When you land on an unowned deed, you can buy it. You pay rent when landing on another player's deed, and landing on a Trader Station or theEarth gives you income. Passing by Earth grants you less income.`,
+        `When you land on an unowned deed, you can buy it. You pay rent when landing on another player's deed, and landing on a Trader Station or the Earth gives you income. Passing by Earth grants you less income.`,
         `Leaving a planet or moon costs as many ${FUEL_UNIT_NAME} as your dice roll. If you don't have enough, you stay where you are, possibly causing you to pay rent again.`,
         `Optionally, place ${FUEL_DEPOT_NAME_PLURAL} on planets or moons you own or sell deeds back to ${BANK_NAME}.`,
       ],
