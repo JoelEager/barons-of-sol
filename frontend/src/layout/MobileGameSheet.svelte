@@ -22,8 +22,6 @@
     myTurn: boolean;
     currentPlayerId?: string;
     hasToken: boolean;
-    dieA: number;
-    dieB: number;
     pickDice: () => [number, number] | null;
     act: (action: string, args?: Record<string, unknown>) => void | Promise<void>;
     deeds: Record<string, DeedRow>;
@@ -41,8 +39,6 @@
     myTurn,
     currentPlayerId = "",
     hasToken,
-    dieA = $bindable(),
-    dieB = $bindable(),
     pickDice,
     act,
     deeds,
@@ -150,9 +146,6 @@
           {myTurn}
           currentPlayerId={activePlayerId}
           {hasToken}
-          showDiceInputs={false}
-          bind:dieA
-          bind:dieB
           {pickDice}
           {act}
           {onOpenDeed}

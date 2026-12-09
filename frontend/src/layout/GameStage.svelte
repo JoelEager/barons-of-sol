@@ -30,8 +30,6 @@
     busy: boolean;
     error: string;
     devToolsAvailable: boolean;
-    dieA: number;
-    dieB: number;
     fitTick: number;
     displayedCurrentPlayerId: string;
     myTurn: boolean;
@@ -57,8 +55,6 @@
     busy,
     error,
     devToolsAvailable,
-    dieA = $bindable(),
-    dieB = $bindable(),
     fitTick,
     displayedCurrentPlayerId,
     myTurn,
@@ -245,9 +241,6 @@
               {myTurn}
               currentPlayerId={displayedCurrentPlayerId}
               hasToken={Boolean(token)}
-              showDiceInputs={false}
-              bind:dieA
-              bind:dieB
               {pickDice}
               {act}
               onOpenDeed={(nodeId) => openDeedCard(nodeId, false)}
@@ -285,8 +278,6 @@
         {myTurn}
         currentPlayerId={displayedCurrentPlayerId}
         hasToken={Boolean(token)}
-        bind:dieA
-        bind:dieB
         {pickDice}
         {act}
         deeds={snapshot.state.deeds}

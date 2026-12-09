@@ -39,9 +39,6 @@
     myTurn: boolean;
     currentPlayerId?: string;
     hasToken: boolean;
-    showDiceInputs: boolean;
-    dieA: number;
-    dieB: number;
     pickDice: () => [number, number] | null;
     act: (action: string, args?: Record<string, unknown>) => void | Promise<void>;
     onOpenDeed?: (nodeId: string) => void;
@@ -54,9 +51,6 @@
     myTurn,
     currentPlayerId = "",
     hasToken,
-    showDiceInputs,
-    dieA = $bindable(),
-    dieB = $bindable(),
     pickDice,
     act,
     onOpenDeed,
@@ -197,10 +191,6 @@
   <p>Waiting for {currentSeatName}.</p>
 {:else if gameState.phase === "pre_roll" || gameState.phase === "post_roll"}
   <div class="row">
-    {#if showDiceInputs}
-      <label>Die <input type="number" min="1" max="6" bind:value={dieA} /></label>
-      <label>Die <input type="number" min="1" max="6" bind:value={dieB} /></label>
-    {/if}
     <button
       type="button"
       class="roll-btn"
@@ -380,10 +370,6 @@
 {:else if gameState.phase === "flare_multiplier"}
   <FlareCard cardId={flareCardId} />
   <div class="row">
-    {#if showDiceInputs}
-      <label>Die <input type="number" min="1" max="6" bind:value={dieA} /></label>
-      <label>Die <input type="number" min="1" max="6" bind:value={dieB} /></label>
-    {/if}
     <button
       type="button"
       onclick={() => {
@@ -476,12 +462,6 @@
   .details-link:focus-visible {
     outline: 2px solid var(--bos-focus);
     outline-offset: 2px;
-  }
-  label {
-    display: flex;
-    flex-direction: column;
-    font-size: 0.85rem;
-    gap: 0.15rem;
   }
   select,
   button {

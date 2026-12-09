@@ -578,8 +578,6 @@
       {busy}
       {error}
       {devToolsAvailable}
-      bind:dieA
-      bind:dieB
       {fitTick}
       {displayedCurrentPlayerId}
       {myTurn}

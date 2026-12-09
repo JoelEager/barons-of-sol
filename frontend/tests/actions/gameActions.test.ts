@@ -57,7 +57,6 @@ interface ActionPanelFixture {
   player?: PlayerRow;
   deeds?: Record<string, DeedRow>;
   act?: (action: string, args?: Record<string, unknown>) => void;
-  showDiceInputs?: boolean;
   pickDice?: () => [number, number] | null;
 }
 
@@ -67,7 +66,6 @@ function renderActionPanel({
   player: currentPlayer = player({ fuel: 11, unplaced_stations: 1 }),
   deeds: currentDeeds = deeds,
   act = () => {},
-  showDiceInputs = false,
   pickDice = () => null,
 }: ActionPanelFixture = {}): void {
   const state: PublicState = {
@@ -85,9 +83,6 @@ function renderActionPanel({
       playerId: "ada",
       myTurn: true,
       hasToken: true,
-      showDiceInputs,
-      dieA: 1,
-      dieB: 1,
       pickDice,
       act,
     },
@@ -254,7 +249,7 @@ describe("game action affordances", () => {
     expect(canSellDeed("debt", player({ unplaced_stations: 0 })).ok).toBe(true);
   });
 
-  it("omits dice from roll actions unless dev override inputs are enabled", () => {
+  it("omits dice from roll actions unless the dev override picks dice", () => {
     const actions: { action: string; args?: Record<string, unknown> }[] = [];
     renderActionPanel({
       act: (action, args) => actions.push({ action, args }),
@@ -267,7 +262,6 @@ describe("game action affordances", () => {
     rendered = undefined;
     actions.length = 0;
     renderActionPanel({
-      showDiceInputs: true,
       pickDice: () => [3, 4],
       act: (action, args) => actions.push({ action, args }),
     });
