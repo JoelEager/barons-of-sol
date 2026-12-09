@@ -12,6 +12,7 @@ import {
   canRoll,
   canSellDeed,
   canSellTokens,
+  deedSaleValue,
   deedsGroupedByPlayer,
   flareEffectText,
   fusionPelletPrice,
@@ -247,6 +248,33 @@ describe("game action affordances", () => {
     expect(canSellDeed("post_roll", player()).ok).toBe(true);
     expect(canSellDeed("debt", player({ unplaced_stations: 1 })).ok).toBe(false);
     expect(canSellDeed("debt", player({ unplaced_stations: 0 })).ok).toBe(true);
+  });
+
+  it("prices deed buyback with the placed Fuel Depot premium", () => {
+    expect(deedSaleValue("Mars", deeds)).toBe(295);
+    expect(deedSaleValue("Venus", deeds)).toBe(975);
+    expect(deedSaleValue("Space_Neptune_5", deeds)).toBeNull();
+  });
+
+  it("shows each deed's sale value in the sell dropdown, during debt too", () => {
+    renderActionPanel({
+      phase: "debt",
+      pending: { kind: "debt", amount: 900, creditor_id: "bea", node_id: "Jupiter_Io" },
+      player: player({ unplaced_stations: 0 }),
+    });
+    const debtLabels = [...document.querySelectorAll("option")].map(
+      (option) => option.textContent,
+    );
+    expect(debtLabels).toEqual(["Pick deed to sell", "Mars (+295 Cr)", "Venus (+975 Cr)"]);
+
+    if (rendered) unmount(rendered);
+    rendered = undefined;
+    renderActionPanel({});
+    const labels = [...document.querySelectorAll("option")].map(
+      (option) => option.textContent,
+    );
+    expect(labels).toContain("Mars (+295 Cr)");
+    expect(labels).toContain("Venus (+975 Cr)");
   });
 
   it("omits dice from roll actions unless the dev override picks dice", () => {

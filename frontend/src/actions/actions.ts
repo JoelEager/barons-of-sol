@@ -174,6 +174,17 @@ export function canSellDeed(phase: string, player: PlayerRow): Affordance {
   return { ok: true };
 }
 
+/** What The Syndicate pays to take a deed back, matching `buyback_price`. */
+export function deedSaleValue(
+  nodeId: string,
+  deeds: Record<string, DeedRow>,
+): number | null {
+  const node = nodesById().get(nodeId);
+  const held = deeds[nodeId];
+  if (!node?.deed || !held) return null;
+  return node.deed.price + (held.has_station ? board.rules.stationPrice : 0);
+}
+
 export function placeStationTargets(
   playerId: string,
   deeds: Record<string, DeedRow>,

@@ -9,6 +9,7 @@
     canRoll,
     canSellTokens,
     canTakeover,
+    deedSaleValue,
     fusionPelletPrice,
     isOnSpaceBar,
     landingOptions,
@@ -111,6 +112,17 @@
     }
   });
   const myDeeds = $derived(ownedDeedIds(playerId, gameState.deeds));
+  const sellDeedOptions = $derived(
+    myDeeds.map((nodeId) => {
+      const value = deedSaleValue(nodeId, gameState.deeds);
+      return {
+        nodeId,
+        label: value === null
+          ? nodeLabel(nodeId)
+          : `${nodeLabel(nodeId)} (+${value} Cr)`,
+      };
+    }),
+  );
   const stealList = $derived(stealTargets(playerId, gameState.deeds));
   const claimable = $derived(unownedDeedIds(gameState.deeds));
 
@@ -259,8 +271,8 @@
       <div class="row tight">
         <select bind:value={sellDeedNode}>
           <option value="">Pick deed</option>
-          {#each myDeeds as nodeId (nodeId)}
-            <option value={nodeId}>{nodeLabel(nodeId)}</option>
+          {#each sellDeedOptions as option (option.nodeId)}
+            <option value={option.nodeId}>{option.label}</option>
           {/each}
         </select>
         <button
@@ -344,8 +356,8 @@
     <div class="row">
       <select bind:value={sellDeedNode}>
         <option value="">Pick deed to sell</option>
-        {#each myDeeds as nodeId (nodeId)}
-          <option value={nodeId}>{nodeLabel(nodeId)}</option>
+        {#each sellDeedOptions as option (option.nodeId)}
+          <option value={option.nodeId}>{option.label}</option>
         {/each}
       </select>
       <button
