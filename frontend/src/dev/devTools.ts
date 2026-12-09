@@ -6,12 +6,14 @@ import { board, isLandable, type BoardNode } from "../board/board";
 import { FLARE_DECK_SIZE } from "../config";
 
 /** Nodes a ship may sit on (orbit/pull wells are transit-only). */
-export const LANDABLE_NODES: BoardNode[] = board.nodes.filter((node) =>
-  isLandable(node.kind),
-);
+export const LANDABLE_NODES: BoardNode[] = board.nodes
+  .filter((node) => isLandable(node.kind))
+  .sort((a, b) => a.id.localeCompare(b.id));
 
 /** Nodes that carry a purchasable deed. */
-export const DEED_NODES: BoardNode[] = board.nodes.filter((node) => node.deed);
+export const DEED_NODES: BoardNode[] = board.nodes
+  .filter((node) => node.deed)
+  .sort((a, b) => a.id.localeCompare(b.id));
 
 export interface TuneSeatFields {
   credits: string | number | null;
