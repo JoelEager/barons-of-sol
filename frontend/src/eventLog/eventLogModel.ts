@@ -18,6 +18,14 @@ export interface GameEvent {
   other_id?: string | null;
   dice?: number[] | null;
   detail?: string | null;
+  terms?: {
+    opener_id: string;
+    partner_id: string;
+    give_deeds: string[];
+    give_credits: number;
+    get_deeds: string[];
+    get_credits: number;
+  } | null;
 }
 
 export interface EventLogLabels {
@@ -112,6 +120,20 @@ function diceFromEvents(events: IndexedEvent[]): number[] | null {
 function formatDice(dice: number[] | null | undefined): string {
   if (!dice || dice.length === 0) return "?";
   return dice.join(" + ");
+}
+
+function tradeSide(deeds: string[] | undefined, credits: number | undefined): string {
+  const parts = (deeds ?? []).map((id) => nodeLabel(id));
+  if (credits) parts.push(`${credits} ${CURRENCY_NAME}`);
+  return parts.length > 0 ? parts.join(", ") : `0 ${CURRENCY_NAME}`;
+}
+
+function tradeTermsLine(event: GameEvent, labels: EventLogLabels): string {
+  const terms = event.terms;
+  if (!terms) return "";
+  const opener = labels.playerName(terms.opener_id);
+  const partner = labels.playerName(terms.partner_id);
+  return `${opener} gives ${tradeSide(terms.give_deeds, terms.give_credits)}; ${partner} gives ${tradeSide(terms.get_deeds, terms.get_credits)}`;
 }
 
 export function groupEventsIntoTurns(events: GameEvent[]): GroupedEventLog {
@@ -215,6 +237,14 @@ export function turnEventFragment(event: GameEvent, subjectId: string): string |
       return `Stranded at ${spaceLabel(event.node_id)}`;
     case "game_started":
       return "Game started";
+    case "trade_offered":
+      return "Offered a trade";
+    case "trade_countered":
+      return `Countered a trade (${event.detail ?? "?"} of 2)`;
+    case "trade_completed":
+      return "Completed a trade";
+    case "trade_declined":
+      return "Declined a trade";
     default:
       return null;
   }
@@ -349,6 +379,14 @@ export function describeEvent(
       return event.detail
         ? `${event.detail} is now known as ${who}`
         : `${who} changed their name`;
+    case "trade_offered":
+      return `${who} offered ${labels.playerName(event.other_id ?? "?")} a trade (${tradeTermsLine(event, labels)})`;
+    case "trade_countered":
+      return `${who} countered (${event.detail ?? "?"} of 2) with ${labels.playerName(event.other_id ?? "?")} (${tradeTermsLine(event, labels)})`;
+    case "trade_completed":
+      return `${who} completed a trade with ${labels.playerName(event.other_id ?? "?")} (${tradeTermsLine(event, labels)})`;
+    case "trade_declined":
+      return `${who} declined the trade with ${labels.playerName(event.other_id ?? "?")}`;
     case "game_over":
       return `${labels.playerName(event.player_id)} wins`;
     case "turn_ended":

@@ -39,6 +39,7 @@
     fitTick: number;
     displayedCurrentPlayerId: string;
     myTurn: boolean;
+    myMove?: boolean;
     pickDice: () => [number, number] | null;
     act: (action: string, args?: Record<string, unknown>) => void | Promise<void>;
     soundEnabled: boolean;
@@ -64,6 +65,7 @@
     fitTick,
     displayedCurrentPlayerId,
     myTurn,
+    myMove,
     pickDice,
     act,
     soundEnabled,
@@ -284,13 +286,13 @@
             <Toast entries={toastRows} />
             <p class="turn-line">
               Turn: <strong>{playerDisplayName(displayedCurrentPlayerId, snapshot.state.players, nameMap)}</strong>
-              {#if myTurn}(your move){/if}
+              {#if myTurn && (myMove ?? true)}(your move){/if}
             </p>
             <ActionPanel
               gameState={snapshot.state}
               {playerId}
               {myTurn}
-              currentPlayerId={displayedCurrentPlayerId}
+              {myMove}
               hasToken={Boolean(token)}
               {pickDice}
               {act}
@@ -344,6 +346,7 @@
         aiPlayers={aiPlayerMap}
         {playerId}
         {myTurn}
+        {myMove}
         currentPlayerId={displayedCurrentPlayerId}
         hasToken={Boolean(token)}
         {pickDice}

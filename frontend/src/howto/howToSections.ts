@@ -11,6 +11,7 @@ import {
 export type HowToSectionId =
   | "intro"
   | "turn"
+  | "trading"
   | "solar-flare"
   | "locations"
   | "losing"
@@ -60,6 +61,17 @@ export function buildHowToSections(): HowToSection[] {
         `When you land on an unowned deed, you can buy it. You pay rent when landing on another player's deed, and landing on a Trader Station or the Earth gives you income. Passing by Earth grants you less income.`,
         `Leaving a planet or moon costs as many ${FUEL_UNIT_NAME} as your dice roll. If you don't have enough, you stay where you are, possibly causing you to pay rent again.`,
         `Optionally, place ${FUEL_DEPOT_NAME_PLURAL} on planets or moons you own or sell deeds back to ${BANK_NAME}.`,
+      ],
+    },
+    {
+      id: "trading",
+      title: "Trading",
+      bullets: [
+        "Only the player whose turn it is can open a trade, and only before rolling, after landing, or while settling a debt. The turn does not pass.",
+        `Deeds and ${CURRENCY_NAME} can be traded. A placed ${FUEL_DEPOT_NAME} stays on its deed. Unplaced ${FUEL_DEPOT_NAME_PLURAL} and ${FUEL_UNIT_NAME} cannot be traded. Each side gives something, and at least one deed changes hands.`,
+        "The other player can counter up to two times, three offers in all. Whoever the offer is waiting on can accept or decline.",
+        "Each other player can decline only two negotiations you open with them during your turn. Accepted trades do not count, so several small sales can cover a debt.",
+        "An AI player never opens a trade. It answers immediately when one is offered.",
       ],
     },
     {

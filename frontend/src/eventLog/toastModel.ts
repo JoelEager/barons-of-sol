@@ -30,6 +30,10 @@ const RECEIPT_KINDS = new Set([
   "takeover",
   "flare_stole_deed",
   "bankrupt",
+  "trade_offered",
+  "trade_countered",
+  "trade_completed",
+  "trade_declined",
 ]);
 
 /** Automatic consequences of the viewer's own roll; deliberate actions are excluded. */
@@ -85,9 +89,27 @@ function receiptFragment(
       return { tone: "negative", text: `${actor} took ${node} from you (${FLARE_DECK_NAME})` };
     case "bankrupt":
       return { tone: "positive", text: `${actor} went bankrupt — you received the holdings` };
+    case "trade_offered":
+      return { tone: "neutral", text: `${actor} offered you a trade (${tradeToast(event)})` };
+    case "trade_countered":
+      return { tone: "neutral", text: `${actor} countered the trade (${tradeToast(event)})` };
+    case "trade_completed":
+      return { tone: "positive", text: `${actor} completed a trade with you (${tradeToast(event)})` };
+    case "trade_declined":
+      return { tone: "negative", text: `${actor} declined the trade` };
     default:
       return null;
   }
+}
+
+function tradeToast(event: GameEvent): string {
+  const terms = event.terms;
+  if (!terms) return "";
+  const give = (terms.give_deeds ?? []).map((id) => nodeLabel(id));
+  if (terms.give_credits) give.push(`${terms.give_credits} ${CURRENCY_NAME}`);
+  const get = (terms.get_deeds ?? []).map((id) => nodeLabel(id));
+  if (terms.get_credits) get.push(`${terms.get_credits} ${CURRENCY_NAME}`);
+  return `${give.join(", ") || `0 ${CURRENCY_NAME}`} for ${get.join(", ") || `0 ${CURRENCY_NAME}`}`;
 }
 
 function consequenceFragment(

@@ -268,6 +268,95 @@ class TestApi(unittest.TestCase):
             )
         )
 
+    def test_trade_names_the_acting_player_and_an_ai_answers_immediately(self):
+        from state_codec import state_to_document
+        from turn import new_game
+
+        seeded = state_to_document(new_game(("ada", "bea"), first_player="ada"))
+        seeded["deeds"]["Venus"] = {"owner_id": "ada", "has_station": True}
+        created = self._call(
+            "POST",
+            "/api/games",
+            {"players": ["ada", "bea"], "firstPlayer": "ada", "devState": seeded},
+        )
+        game = json.loads(created["body"])
+        ada = game["seats"][0]["token"]
+        bea = game["seats"][1]["token"]
+        offered = self._call(
+            "POST",
+            f"/api/games/{game['gameId']}/actions",
+            {
+                "version": 1,
+                "action": "propose_trade",
+                "args": {
+                    "recipient_id": "bea",
+                    "give_deeds": ["Venus"],
+                    "give_credits": 0,
+                    "get_deeds": [],
+                    "get_credits": 10,
+                },
+            },
+            headers={"x-player-token": ada},
+        )
+        self.assertEqual(offered["statusCode"], 200)
+        body = json.loads(offered["body"])
+        self.assertEqual(body["state"]["phase"], "trade_offer")
+        self.assertEqual(body["state"]["actingPlayerId"], "bea")
+        self.assertEqual(body["state"]["currentPlayerId"], "ada")
+        self.assertEqual(body["state"]["pending"]["give_deeds"], ["Venus"])
+        refused = self._call(
+            "POST",
+            f"/api/games/{game['gameId']}/actions",
+            {"version": body["version"], "action": "accept_trade", "args": {}},
+            headers={"x-player-token": ada},
+        )
+        self.assertEqual(refused["statusCode"], 400)
+        accepted = self._call(
+            "POST",
+            f"/api/games/{game['gameId']}/actions",
+            {"version": body["version"], "action": "accept_trade", "args": {}},
+            headers={"x-player-token": bea},
+        )
+        self.assertEqual(accepted["statusCode"], 200)
+        done = json.loads(accepted["body"])["state"]
+        self.assertEqual(done["phase"], "pre_roll")
+        self.assertTrue(done["deeds"]["Venus"]["has_station"])
+        self.assertEqual(done["deeds"]["Venus"]["owner_id"], "bea")
+
+        ai_seed = state_to_document(new_game(("ada", "bea"), ai_players=("bea",), first_player="ada"))
+        ai_seed["deeds"]["Mercury"] = {"owner_id": "ada", "has_station": False}
+        ai_game = json.loads(self._call(
+            "POST",
+            "/api/games",
+            {
+                "players": ["ada", "bea"],
+                "aiPlayers": ["bea"],
+                "firstPlayer": "ada",
+                "devState": ai_seed,
+            },
+        )["body"])
+        resolved = self._call(
+            "POST",
+            f"/api/games/{ai_game['gameId']}/actions",
+            {
+                "version": 1,
+                "action": "propose_trade",
+                "args": {
+                    "recipient_id": "bea",
+                    "give_deeds": ["Mercury"],
+                    "give_credits": 0,
+                    "get_deeds": [],
+                    "get_credits": 500,
+                },
+            },
+            headers={"x-player-token": ai_game["seats"][0]["token"]},
+        )
+        self.assertEqual(resolved["statusCode"], 200)
+        ai_state = json.loads(resolved["body"])["state"]
+        self.assertEqual(ai_state["phase"], "pre_roll")
+        self.assertEqual(ai_state["deeds"]["Mercury"]["owner_id"], "bea")
+        self.assertEqual(ai_state["actingPlayerId"], "ada")
+
     def test_rename_rejects_bad_names(self):
         created = self._call("POST", "/api/games", {"players": ["ada", "bea"]})
         game = json.loads(created["body"])

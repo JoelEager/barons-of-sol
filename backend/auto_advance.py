@@ -8,7 +8,7 @@ from typing import Callable
 
 from ai_player import plan_ai_step
 from game_actions import apply_action
-from turn import Event, GameState, current_player
+from turn import Event, GameState, acting_player
 
 AI_ADVANCE_MAX_STEPS = 1024
 
@@ -54,7 +54,7 @@ def auto_advance(
         if action_args is None:
             return state
         state = _run_ai_step(state, *action_args, roll_dice=roll_dice)
-    player = current_player(state)
+    player = acting_player(state)
     return _with_log(
         state,
         Event(
@@ -72,11 +72,12 @@ def _run_ai_step(
     *,
     roll_dice: RollDice,
 ) -> GameState:
+    actor_id = acting_player(state).id
     args = with_roll_dice(action, args, roll_dice=roll_dice)
     state = apply_action(state, action, args)
     return _with_log(
         state,
-        Event(kind="ai_action", player_id=current_player(state).id, detail=action),
+        Event(kind="ai_action", player_id=actor_id, detail=action),
     )
 
 

@@ -2,6 +2,7 @@ import { GAME_TITLE } from "../config";
 
 export const BASE_TITLE = GAME_TITLE;
 const HIDDEN_TURN_ALERT = "▶ Your turn";
+const HIDDEN_TRADE_ALERT = "▶ Trade offer";
 const TITLE_BLINK_MS = 1000;
 
 export interface TabAttentionInput {
@@ -11,12 +12,15 @@ export interface TabAttentionInput {
   hasToken: boolean;
   gameOver: boolean;
   currentPlayerName: string;
+  /** Viewer must answer a trade, so the title says so. */
+  tradeOffer?: boolean;
 }
 
 function activeTitle(input: TabAttentionInput): string {
   if (!input.inGame) return BASE_TITLE;
   if (input.gameOver) return `${BASE_TITLE} · Game over`;
   if (input.spectating || !input.hasToken) return `${BASE_TITLE} · Spectating`;
+  if (input.myTurn && input.tradeOffer) return `Trade offer · ${BASE_TITLE}`;
   if (input.myTurn) return `Your turn · ${BASE_TITLE}`;
   const who = input.currentPlayerName || "another player";
   return `${BASE_TITLE} · ${who}'s turn`;
@@ -33,12 +37,16 @@ export function maybeRequestNotificationPermission(): void {
   }
 }
 
-function sendTurnNotification(): void {
+function hiddenAlert(input: TabAttentionInput): string {
+  return input.tradeOffer ? HIDDEN_TRADE_ALERT : HIDDEN_TURN_ALERT;
+}
+
+function sendTurnNotification(tradeOffer: boolean): void {
   if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
   try {
-    new Notification("Your turn in Barons of Sol", {
-      body: "Return to the tab to roll and move.",
-      tag: "barons-your-turn",
+    new Notification(tradeOffer ? "Trade offer in Barons of Sol" : "Your turn in Barons of Sol", {
+      body: tradeOffer ? "Return to the tab to respond to the trade." : "Return to the tab to roll and move.",
+      tag: tradeOffer ? "barons-trade-offer" : "barons-your-turn",
     });
   } catch {
     // Some embedded browsers disable notifications.
@@ -77,10 +85,11 @@ export function createTabAttentionController(
   function startBlink() {
     stopBlink();
     blinkOnAlert = true;
-    doc.title = HIDDEN_TURN_ALERT;
+    const alertTitle = lastInput ? hiddenAlert(lastInput) : HIDDEN_TURN_ALERT;
+    doc.title = alertTitle;
     blinkTimer = setInterval(() => {
       blinkOnAlert = !blinkOnAlert;
-      doc.title = blinkOnAlert ? HIDDEN_TURN_ALERT : BASE_TITLE;
+      doc.title = blinkOnAlert ? (lastInput ? hiddenAlert(lastInput) : HIDDEN_TURN_ALERT) : BASE_TITLE;
     }, TITLE_BLINK_MS);
   }
 
@@ -107,7 +116,7 @@ export function createTabAttentionController(
       lastInput = input;
 
       if (turnEdge && canNudgeForTurn(input) && doc.hidden) {
-        sendTurnNotification();
+        sendTurnNotification(Boolean(input.tradeOffer));
       }
       syncTitle();
     },

@@ -1,0 +1,52 @@
+<script lang="ts">
+  import { onMount } from "svelte";
+  import ActionPanel from "../../src/actions/ActionPanel.svelte";
+  import type { PublicState } from "../../src/api";
+
+  export interface TradePanelPatch {
+    gameState?: PublicState;
+    playerId?: string;
+    myTurn?: boolean;
+    myMove?: boolean;
+  }
+
+  interface Seed {
+    gameState: PublicState;
+    playerId: string;
+    myTurn: boolean;
+    myMove?: boolean;
+  }
+
+  interface Props {
+    seed: Seed;
+    onReady?: (api: { patch: (next: TradePanelPatch) => void }) => void;
+  }
+
+  let { seed, onReady }: Props = $props();
+
+  let gameState = $state(seed.gameState);
+  let playerId = $state(seed.playerId);
+  let myTurn = $state(seed.myTurn);
+  let myMove = $state(seed.myMove ?? seed.myTurn);
+
+  onMount(() => {
+    onReady?.({
+      patch(next: TradePanelPatch) {
+        if (next.gameState !== undefined) gameState = next.gameState;
+        if (next.playerId !== undefined) playerId = next.playerId;
+        if (next.myTurn !== undefined) myTurn = next.myTurn;
+        if (next.myMove !== undefined) myMove = next.myMove;
+      },
+    });
+  });
+</script>
+
+<ActionPanel
+  {gameState}
+  {playerId}
+  {myTurn}
+  {myMove}
+  hasToken
+  pickDice={() => null}
+  act={() => {}}
+/>

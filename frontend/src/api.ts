@@ -12,6 +12,15 @@ export interface GameSnapshot {
   seats?: Seat[];
 }
 
+export interface TradeEventTerms {
+  opener_id: string;
+  partner_id: string;
+  give_deeds: string[];
+  give_credits: number;
+  get_deeds: string[];
+  get_credits: number;
+}
+
 export interface GameEvent {
   kind: string;
   player_id: string;
@@ -22,11 +31,17 @@ export interface GameEvent {
   detail?: string | null;
   /** Route flown by the server, origin and destination included. */
   path?: string[] | null;
+  /** Opener's give/get on trade events. */
+  terms?: TradeEventTerms | null;
 }
 
 export interface PublicState {
   phase: string;
   currentPlayerId: string;
+  /** Seat that may act. During a trade this can be the off-turn partner. */
+  actingPlayerId?: string;
+  /** Recipient id → declines by the turn owner this turn. */
+  trade_declines?: Record<string, number>;
   players: PlayerRow[];
   deeds: Record<string, DeedRow>;
   pending?: Pending;

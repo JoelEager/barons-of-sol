@@ -149,6 +149,28 @@ describe("toastEntries fragments", () => {
     ]);
   });
 
+  it("tells the partner about an offered trade", () => {
+    const events: GameEvent[] = [
+      ...window,
+      ev({
+        kind: "trade_offered",
+        player_id: "ada",
+        other_id: "bea",
+        terms: {
+          opener_id: "ada",
+          partner_id: "bea",
+          give_deeds: ["Mercury"],
+          give_credits: 0,
+          get_deeds: [],
+          get_credits: 100,
+        },
+      }),
+    ];
+    expect(texts(events, "bea")).toEqual([
+      "Ada offered you a trade (Mercury for 100 Credits)",
+    ]);
+  });
+
   it("marks tones per entry", () => {
     const events: GameEvent[] = [
       ...window,
