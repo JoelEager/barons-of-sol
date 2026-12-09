@@ -289,11 +289,17 @@
         {/if}
       {:else}
         {#if mode === "compose"}
-          {@render partnerPicker()}
+          <div class="partner-row">
+            {@render partnerPicker()}
+          </div>
         {/if}
-        {@render deedPicker("You give", "give", viewerId)}
-        {@render deedPicker("You get", "get", partnerId)}
-        {@render review()}
+        <div class="party-columns">
+          {@render deedPicker("You give", "give", viewerId)}
+          {@render deedPicker("You get", "get", partnerId)}
+        </div>
+        <div class="impact-row">
+          {@render review()}
+        </div>
       {/if}
     </div>
 
@@ -452,7 +458,7 @@
     left: 50%;
     top: 50%;
     transform: translate(-50%, -50%);
-    width: min(32rem, calc(100vw - 1.25rem));
+    width: min(64rem, calc(100vw - 1.25rem));
     max-height: min(92dvh, 46rem);
     display: flex;
     flex-direction: column;
@@ -533,6 +539,17 @@
     flex-direction: column;
     gap: 0.25rem;
     margin: 0.35rem 0 0.75rem;
+  }
+  .party-columns {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 1rem;
+    align-items: start;
+  }
+  .partner-row,
+  .impact-row {
+    max-width: 32rem;
+    margin: 0 auto;
   }
   .block h3,
   .impact h3 {
