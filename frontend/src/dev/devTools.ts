@@ -1,9 +1,15 @@
 // Local playtest cheats. The dev actions exist only on the local server
 // (dev/playtest_actions.py registers them); the deployed API rejects them.
 
-import type { CreateGameExtras } from "../api";
+import type { CreateGameExtras, PublicState } from "../api";
 import { board, isLandable, type BoardNode } from "../board/board";
 import { FLARE_DECK_SIZE } from "../config";
+
+/** True when the seat whose turn it is has a ship on the board map. */
+export function currentTurnPlayerHasShip(state: PublicState): boolean {
+  const player = state.players.find((row) => row.id === state.currentPlayerId);
+  return Boolean(player && !player.eliminated && player.node_id);
+}
 
 /** Nodes a ship may sit on (orbit/pull wells are transit-only). */
 export const LANDABLE_NODES: BoardNode[] = board.nodes

@@ -5,6 +5,7 @@
   import {
     DEED_NODES,
     LANDABLE_NODES,
+    currentTurnPlayerHasShip,
     grantDeedArgs,
     placeShipArgs,
     tuneSeatArgs,
@@ -23,6 +24,7 @@
     onSwitchSeat: (seat: string) => void;
     act: (action: string, args?: Record<string, unknown>) => void;
     onClose: () => void;
+    onPreviewShipBreakup: () => void;
   }
 
   let {
@@ -38,6 +40,7 @@
     onSwitchSeat,
     act,
     onClose,
+    onPreviewShipBreakup,
   }: Props = $props();
 
   let panelEl: HTMLDivElement | undefined = $state();
@@ -66,6 +69,7 @@
   );
   const shipReady = $derived(placeShipArgs(shipNode, shipFuel) !== null);
   const deedReady = $derived(deedNode !== "");
+  const breakupPreviewReady = $derived(currentTurnPlayerHasShip(gameState));
 
   function onKeydown(event: KeyboardEvent) {
     if (!open) return;
@@ -106,6 +110,11 @@
   function submitDeed() {
     const args = grantDeedArgs(deedNode, deedOwner, deedStation);
     if (args) act("dev_grant_deed", args);
+  }
+
+  function triggerBreakupPreview() {
+    onClose();
+    onPreviewShipBreakup();
   }
 </script>
 
@@ -199,6 +208,21 @@
         </div>
         <button type="button" class="apply" disabled={busy || !tuneReady} onclick={submitTune}>
           Apply
+        </button>
+      </section>
+
+      <section class="block" aria-labelledby="devtools-preview">
+        <h3 id="devtools-preview">Animation preview</h3>
+        <p class="hint">
+          Plays the ship breakup on the current turn's seat locally; game state is unchanged.
+        </p>
+        <button
+          type="button"
+          class="apply"
+          disabled={busy || !breakupPreviewReady}
+          onclick={triggerBreakupPreview}
+        >
+          Preview ship breakup
         </button>
       </section>
 
