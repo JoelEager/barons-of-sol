@@ -143,14 +143,12 @@ def sell_deed(state, node_id, *, board=None):
     """Sell a deed back to The Syndicate. Allowed from any space.
 
     A Fuel Depot on the deed stays there and adds `station_price` to the
-    refund. During a debt, unplaced Fuel Depots have to be sold first.
+    refund.
     """
     board = get_board() if board is None else board
     if state.phase not in _FREE_ACTIONS and state.phase != DEBT:
         raise TurnError(f"deeds cannot be sold during {state.phase}")
     player = current_player(state)
-    if state.phase == DEBT and player.unplaced_stations:
-        raise TurnError("sell unplaced Fuel Depots before deeds")
     held = state.deeds.get(node_id)
     if held is None or held.owner_id != player.id:
         raise TurnError("you do not own that deed")

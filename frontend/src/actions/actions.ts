@@ -163,14 +163,6 @@ export function canSellDeed(phase: string, player: PlayerRow): Affordance {
   if (phase !== "pre_roll" && phase !== "post_roll" && phase !== "debt") {
     return { ok: false, reason: "—" };
   }
-  if (phase === "debt" && player.unplaced_stations > 0) {
-    return {
-      ok: false,
-      reason: `Sell unplaced ${FUEL_DEPOT_NAME_PLURAL} before deeds`,
-      rule: "losing",
-      cause: "blocking",
-    };
-  }
   return { ok: true };
 }
 

@@ -111,19 +111,17 @@ class TestDebt(unittest.TestCase):
         self.assertEqual(paid.station_supply, supply + 1)
         self.assertIn("debt_paid", [event.kind for event in paid.log])
 
-    def test_tokens_are_sold_before_deeds(self):
+    def test_tokens_and_deeds_sell_in_any_order(self):
         state = _mercury_debt(credits=0, unplaced_stations=1)
         state = _own(state, "Venus", "ada", has_station=True)
-        with self.assertRaises(TurnError):
-            sell_deed(state, "Venus")
-        state = sell_tokens(state, 1)
-        self.assertEqual(state.phase, DEBT)
-        self.assertEqual(current_player(state).credits, 500)
         state = sell_deed(state, "Venus")
-        self.assertEqual(state.phase, POST_ROLL)
-        self.assertEqual(current_player(state).credits, 500 + 975 - 1035)
+        self.assertEqual(state.phase, DEBT)
+        self.assertEqual(current_player(state).credits, 975)
         self.assertIsNone(state.deeds["Venus"].owner_id)
         self.assertTrue(state.deeds["Venus"].has_station)
+        state = sell_tokens(state, 1)
+        self.assertEqual(state.phase, POST_ROLL)
+        self.assertEqual(current_player(state).credits, 975 + 500 - 1035)
         self.assertEqual(state.players[1].credits, RULES.start_credits + 1035)
 
     def test_bankruptcy_gives_the_creditor_what_is_left(self):

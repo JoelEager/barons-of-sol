@@ -10,9 +10,9 @@ for a destination, or stops on a hook this slice does not resolve:
   draws the same way instead of rolling. Cards that need input
   (multiplier rolls, destination picks, and deed picks) skip the confirm
   and open their own phase.
-- `debt` — rent the Credits in hand cannot cover. Sell unplaced Fuel Depots,
-  then deeds, back to The Syndicate. Whatever is still owed after that is
-  bankruptcy: the creditor takes what remains.
+- `debt` — rent the Credits in hand cannot cover. Sell unplaced Fuel Depots
+  and deeds back to The Syndicate in any order. Whatever is still owed
+  after that is bankruptcy: the creditor takes what remains.
 - `stranded` — on a body, under `min_fuel_to_depart`, and this space cannot
   sell enough pellets to close the gap. Resolving it removes the ship.
   If the space can sell them, `roll` refuses and stays in `pre_roll`.

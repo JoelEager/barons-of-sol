@@ -1,7 +1,7 @@
 # Contributing to Barons of Sol
 
 Thanks for helping out. This file covers the development loop, tests, and
-rules implementation.
+project layout.
 
 ## Prerequisites
 
@@ -87,30 +87,17 @@ file is the only copy: the Lambda package includes it with the rest of
 [`frontend/src/board/board.ts`](frontend/src/board/board.ts) is the
 TypeScript shape; the Python loader is `backend/board.py`.
 
-Where a roll lands, including orbit exits, gravity wells, and the pellet
-cost of leaving a planet or moon, is `backend/movement.py`. It is a pure
-function of the map, a distance, and (when the caller knows it) the pellet
-tank. Nothing in this layer
-switches rules.
+Where a roll lands is `backend/movement.py`. It is a pure function of the
+map, a distance, and optionally the fuel tank (which gates whether a ship
+may leave a body).
 
 `backend/turn.py` plays one turn on top of that. Pass the two dice in;
 the result is a new `GameState` (Credits, pellets, position, who owns each
-deed). It applies Earth and Trader Station bonuses, rent, and the offer to
-buy an unowned deed. Doubles stop for a Solar Flare card (`backend/flare.py`,
-`backend/data/solar_flare.json`). A rent the
-player cannot pay is a debt: sell unplaced Fuel Depots, then sell
-deeds back to The Syndicate from any space, and pay the creditor. If that
-still is not enough, bankruptcy gives whatever is left to the creditor and
-the player is out. A stranded ship is removed; its deeds and Credits go
-back to The Syndicate. The last player left wins.
+deed). Doubles stop for a Solar Flare card (`backend/flare.py`,
+`backend/data/solar_flare.json`).
 
-`backend/fuel.py` prices Fusion Pellets. Docks sell them, and so does a
-planet or moon with a Fuel Depot. Earth is a flat price. The owner draws
-free; another player is paid the deed's tier; The Syndicate sells the
-lowest tier. A tank of 11 or fewer on someone else's bare planet or moon
-may take that deed instead of paying rent. Before the roll, a ship on a
-body with fewer than 2 pellets is stranded only when this space cannot
-sell enough pellets to get the tank there. Otherwise it refuels first.
+`backend/fuel.py` prices Fusion Pellets and decides which spaces sell
+them.
 
 `backend/api.py` exposes game create/join/action routes over DynamoDB with
 version-stamped polling (`GET /api/games/{id}`). Each seat gets an
