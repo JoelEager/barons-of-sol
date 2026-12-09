@@ -121,7 +121,7 @@ export function breakupAnimationCss(
 
   for (const piece of pieces) {
     chunks.push(`
-@keyframes ${instanceId}-${piece.id} {
+@keyframes ${instanceId}-piece-${piece.id} {
   0%, ${SPLIT_PCT - 0.1}% {
     opacity: 0;
     transform: translate(0, 0) rotate(0deg);

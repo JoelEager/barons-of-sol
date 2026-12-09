@@ -48,12 +48,12 @@ export function runShipBreakupPreview(
   const { breakupStartMs, restoreMs } = shipBreakupPreviewSchedule();
   const timers: ReturnType<typeof setTimeout>[] = [];
 
-  const startTimer = setTimeout(() => {
+  const startTimer = scheduler.setTimeout(() => {
     callbacks.onHideShipAndBreakup();
   }, breakupStartMs);
   timers.push(startTimer);
 
-  const restoreTimer = setTimeout(() => {
+  const restoreTimer = scheduler.setTimeout(() => {
     callbacks.onRestoreShip();
   }, restoreMs);
   timers.push(restoreTimer);

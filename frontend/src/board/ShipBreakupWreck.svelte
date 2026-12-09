@@ -26,14 +26,16 @@
   const sparks = $derived(breakupSparks(seed));
 
   onMount(() => {
+    const style = document.createElement("style");
+    style.textContent = css;
+    document.head.appendChild(style);
     const timer = setTimeout(() => onDone?.(), BREAKUP_DURATION_MS);
-    return () => clearTimeout(timer);
+    return () => {
+      style.remove();
+      clearTimeout(timer);
+    };
   });
 </script>
-
-<svelte:element this={"style"}>
-  {css}
-</svelte:element>
 
 <g
   class="ship-breakup-wreck"
@@ -55,7 +57,7 @@
     {#each pieces as piece (piece.id)}
       <path
         class="breakup-piece"
-        style={`animation: ${instanceId}-${piece.id} ${BREAKUP_DURATION_MS}ms linear forwards`}
+        style={`animation: ${instanceId}-piece-${piece.id} ${BREAKUP_DURATION_MS}ms linear forwards`}
         d={piece.path}
         fill={shipColor}
         stroke="#05070f"
