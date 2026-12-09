@@ -28,6 +28,12 @@
     usesDeedMarker,
   } from "./nodeMarkers";
   import RocketShip from "./RocketShip.svelte";
+  import ShipBreakupWreck from "./ShipBreakupWreck.svelte";
+  import {
+    eliminationBreakupTriggersForEvents,
+    shouldAnimateEliminationBreakup,
+    shipIdsAtEliminationNode,
+  } from "./eliminationBreakupModel";
   import { shipRingOffset } from "./shipPlacement";
   import type { ShipPose } from "./shipMotion";
   import {
@@ -50,6 +56,8 @@
     fitTick?: number;
     mobileMap?: boolean;
     currentPlayerId?: string;
+    viewerId?: string;
+    gameId?: string;
     events?: GameEvent[];
     onAnimationPlayerChange?: (playerId: string) => void;
     onOpenDeed?: (nodeId: string) => void;
@@ -64,6 +72,8 @@
     fitTick = 0,
     mobileMap = false,
     currentPlayerId = "",
+    viewerId = "",
+    gameId = "",
     events = [],
     onAnimationPlayerChange,
     onOpenDeed,
@@ -108,6 +118,13 @@
   let motionPaused = $state(false);
   let playbackDeeds = $state<Record<string, DeedRow> | null>(null);
   let animatingPlayerId = $state("");
+  let activeWrecks = $state<
+    { key: string; playerId: string; x: number; y: number; seed: number }[]
+  >([]);
+
+  let breakupLogGameId = "";
+  let breakupLogCursor = -1;
+  const breakupTimers: ReturnType<typeof setTimeout>[] = [];
 
   const mapDeeds = $derived(playbackDeeds ?? deeds);
   const presentedCurrentPlayerId = $derived(animatingPlayerId || currentPlayerId);
@@ -274,6 +291,63 @@
 
   onDestroy(() => {
     shipAnimator.destroy();
+    for (const timer of breakupTimers) clearTimeout(timer);
+    breakupTimers.length = 0;
+  });
+
+  $effect(() => {
+    const log = events;
+    if (breakupLogGameId !== gameId) {
+      breakupLogGameId = gameId;
+      breakupLogCursor = log.length;
+      return;
+    }
+    const previousCursor = breakupLogCursor;
+    if (previousCursor < 0 || previousCursor > log.length) {
+      breakupLogCursor = log.length;
+      return;
+    }
+    const appended = log.slice(previousCursor);
+    breakupLogCursor = log.length;
+    if (appended.length === 0) return;
+    const priorEvent = previousCursor > 0 ? log[previousCursor - 1] : undefined;
+    const triggers = eliminationBreakupTriggersForEvents(
+      appended,
+      viewerId,
+      priorEvent ? [priorEvent] : [],
+      previousCursor,
+    );
+    if (
+      !shouldAnimateEliminationBreakup(
+        triggers.length,
+        typeof document !== "undefined" && document.hidden,
+      )
+    ) {
+      return;
+    }
+    const trigger = triggers[0];
+    const timer = setTimeout(() => {
+      const pos = positions.get(trigger.nodeId);
+      if (!pos) return;
+      const node = boardNodesById.get(trigger.nodeId);
+      const deed = node ? usesDeedMarker(node) : false;
+      const shipIds = shipIdsAtEliminationNode(players, trigger.nodeId, trigger.playerId);
+      const index = Math.max(0, shipIds.indexOf(trigger.playerId));
+      const total = Math.max(1, shipIds.length);
+      const off = shipRingOffset(index, total, Boolean(deed));
+      const key = `breakup-${trigger.logIndex}-${trigger.playerId}`;
+      activeWrecks = [
+        ...activeWrecks,
+        {
+          key,
+          playerId: trigger.playerId,
+          x: pos.x + off.dx,
+          y: pos.y + off.dy,
+          seed: trigger.logIndex,
+        },
+      ];
+    }, trigger.delayMs);
+    breakupTimers.push(timer);
   });
 
   $effect(() => {
@@ -573,6 +647,20 @@
             {motionPaused}
           />
         {/if}
+      {/each}
+    </g>
+    <g class="wrecks" pointer-events="none">
+      {#each activeWrecks as wreck (wreck.key)}
+        <ShipBreakupWreck
+          instanceId={wreck.key}
+          playerId={wreck.playerId}
+          x={wreck.x}
+          y={wreck.y}
+          seed={wreck.seed}
+          onDone={() => {
+            activeWrecks = activeWrecks.filter((row) => row.key !== wreck.key);
+          }}
+        />
       {/each}
     </g>
   </svg>
