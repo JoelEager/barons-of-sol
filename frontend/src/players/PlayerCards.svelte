@@ -1,5 +1,6 @@
 <script lang="ts">
   import { deedsGroupedByPlayer, nodeLabel } from "../actions/actions";
+  import DeedGroupList from "../deeds/DeedGroupList.svelte";
   import { board, nodesById, type GroupId } from "../board/board";
   import { groupColor, playerShipColor } from "../board/boardLayout";
   import { GROUP_NAMES } from "../config";
@@ -126,27 +127,7 @@
       </button>
       {#if open && deedsForPlayer.length > 0}
         <div class="deeds">
-          {#each deedDisplayGroups(player.id) as group (group.id)}
-            <section class="deed-group">
-              <h4 style={`color: ${group.color}`}>{group.name}</h4>
-              <ul>
-                {#each group.nodeIds as nodeId (nodeId)}
-                  <li>
-                    {#if onOpenDeed}
-                      <button
-                        type="button"
-                        class="deed-link"
-                        onclick={() => onOpenDeed(nodeId)}
-                      >{nodeLabel(nodeId)}</button>
-                    {:else}
-                      {nodeLabel(nodeId)}
-                    {/if}
-                    {#if deeds[nodeId]?.has_station}<span class="tag">depot</span>{/if}
-                  </li>
-                {/each}
-              </ul>
-            </section>
-          {/each}
+          <DeedGroupList groups={deedDisplayGroups(player.id)} {deeds} {onOpenDeed} />
         </div>
       {:else if open && deedsForPlayer.length === 0}
         <p class="empty-deeds">No deeds</p>
@@ -281,29 +262,6 @@
   .deeds {
     margin: 0;
     padding: 0 0.5rem 0.45rem 1rem;
-    font-size: 0.86rem;
-    line-height: 1.35;
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
-  }
-  .deed-group h4 {
-    margin: 0 0 0.1rem;
-    font-size: inherit;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-  }
-  .deed-group ul {
-    margin: 0;
-    padding-left: 0.55rem;
-    list-style: none;
-  }
-  .tag {
-    margin-left: 0.25rem;
-    font-size: 0.65rem;
-    color: var(--bos-accent);
-    text-transform: uppercase;
   }
   .empty-deeds {
     margin: 0;
@@ -311,19 +269,5 @@
     font-size: 0.75rem;
     color: var(--bos-text-dim);
     font-style: italic;
-  }
-  .deed-link {
-    border: none;
-    padding: 0;
-    background: transparent;
-    font: inherit;
-    color: var(--bos-neon-cyan);
-    cursor: pointer;
-    text-align: left;
-    text-decoration: underline;
-    text-underline-offset: 0.12em;
-  }
-  .deed-link:hover {
-    color: var(--bos-accent);
   }
 </style>

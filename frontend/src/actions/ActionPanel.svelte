@@ -506,6 +506,7 @@
   onClose={hideTrade}
   onDone={finishTrade}
   {act}
+  {onOpenDeed}
 />
 
 <style>

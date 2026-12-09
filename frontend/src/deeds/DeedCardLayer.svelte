@@ -127,7 +127,7 @@
   .backdrop {
     position: fixed;
     inset: 0;
-    z-index: 24;
+    z-index: 44;
     border: none;
     padding: 0;
     margin: 0;
@@ -135,18 +135,18 @@
     cursor: default;
   }
   .backdrop.mobile {
-    z-index: 26;
+    z-index: 44;
   }
   .dialog {
     position: fixed;
-    z-index: 25;
+    z-index: 45;
     width: min(22rem, calc(100vw - 1.25rem));
     max-height: min(80dvh, 32rem);
     overflow: auto;
     padding: 0.65rem 0.7rem 0.75rem;
   }
   .dialog.mobile {
-    z-index: 27;
+    z-index: 45;
     left: 0;
     right: 0;
     bottom: 0;

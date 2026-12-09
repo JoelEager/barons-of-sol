@@ -5,10 +5,11 @@
   import { trapTabKey } from "../deeds/deedCardA11y";
   import { CURRENCY_NAME, FUEL_DEPOT_NAME } from "../config";
   import { playerDisplayName } from "../players/playerNames";
+  import DeedGroupList from "../deeds/DeedGroupList.svelte";
   import {
     MAX_TRADE_COUNTERS,
     declineReason,
-    deedChecklist,
+    deedGroups,
     livingPartners,
     openerArgs,
     parseCredits,
@@ -27,9 +28,10 @@
     onClose: () => void;
     onDone: () => void;
     act: (action: string, args?: Record<string, unknown>) => void | Promise<void>;
+    onOpenDeed?: (nodeId: string) => void;
   }
 
-  let { open, intent, gameState, viewerId, onClose, onDone, act }: Props = $props();
+  let { open, intent, gameState, viewerId, onClose, onDone, act, onOpenDeed }: Props = $props();
 
   type Step = "partner" | "give" | "get" | "review";
   type Mode = "compose" | "respond" | "counter";
@@ -152,7 +154,9 @@
   function onKeydown(event: KeyboardEvent) {
     if (!open) return;
     if (event.key === "Escape") {
+      if (event.defaultPrevented) return;
       event.preventDefault();
+      if (document.getElementById("deed-card-title")) return;
       onClose();
       return;
     }
@@ -348,61 +352,34 @@
 {#snippet deedPicker(heading: string, list: "give" | "get", ownerId: string)}
   <section class="block">
     <h3>{heading}</h3>
+    {#if list === "give"}
+      <label class="field credits">
+        <input type="text" inputmode="numeric" bind:value={giveCreditsText} />
+        <span>Credits</span>
+      </label>
+    {:else}
+      <label class="field credits">
+        <input type="text" inputmode="numeric" bind:value={getCreditsText} />
+        <span>Credits</span>
+      </label>
+    {/if}
     {#if !ownerId}
       <p class="muted">Choose a partner first.</p>
     {:else}
-      {@const groups = deedChecklist(ownerId, gameState.deeds)}
+      {@const groups = deedGroups(deedIds(ownerId))}
       {#if groups.length === 0}
         <p class="muted">No deeds.</p>
       {:else}
-        {#each groups as group (group.id)}
-          {#if narrow}
-            <details class="group">
-              <summary><span class="swatch" style={`background:${group.color}`}></span>{group.name}</summary>
-              {@render deedRows(group, list)}
-            </details>
-          {:else}
-            <details class="group" open>
-              <summary><span class="swatch" style={`background:${group.color}`}></span>{group.name}</summary>
-              {@render deedRows(group, list)}
-            </details>
-          {/if}
-        {/each}
+        <DeedGroupList
+          {groups}
+          deeds={gameState.deeds}
+          selected={list === "give" ? giveDeeds : getDeeds}
+          onToggle={(nodeId) => toggle(list, nodeId)}
+          {onOpenDeed}
+        />
       {/if}
     {/if}
-    {#if list === "give"}
-      <label class="field credits">
-        <span>Credits you give</span>
-        <input type="text" inputmode="numeric" bind:value={giveCreditsText} />
-      </label>
-    {:else}
-      <label class="field credits">
-        <span>Credits you get</span>
-        <input type="text" inputmode="numeric" bind:value={getCreditsText} />
-      </label>
-    {/if}
   </section>
-{/snippet}
-
-{#snippet deedRows(group: ReturnType<typeof deedChecklist>[number], list: "give" | "get")}
-  <ul>
-    {#each group.deeds as deed (deed.nodeId)}
-      <li>
-        <label class="deed-row">
-          <input
-            type="checkbox"
-            checked={list === "give" ? giveDeeds.includes(deed.nodeId) : getDeeds.includes(deed.nodeId)}
-            onchange={() => toggle(list, deed.nodeId)}
-          />
-          <span>{deed.label}</span>
-          {#if deed.hasStation}<span class="tag">{FUEL_DEPOT_NAME}</span>{/if}
-          {#if deed.syndicateValue !== null}
-            <span class="value">Syndicate {deed.syndicateValue} {CURRENCY_NAME}</span>
-          {/if}
-        </label>
-      </li>
-    {/each}
-  </ul>
 {/snippet}
 
 {#snippet sideSummary(heading: string, deeds: string[], credits: number)}
@@ -526,19 +503,39 @@
   }
   .summary {
     flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
     padding: 0.55rem 0.85rem 0.7rem;
     border-top: 1px solid var(--bos-border);
     background: var(--bos-bg-panel-solid, #101826);
   }
   .summary p {
-    margin: 0 0 0.35rem;
+    margin: 0;
     font-size: 0.82rem;
+  }
+  .summary .row {
+    margin-top: 0;
+    flex-shrink: 0;
+  }
+  .sheet.narrow .summary {
+    flex-direction: column;
+    align-items: stretch;
   }
   .field {
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
     margin: 0.35rem 0 0.75rem;
+  }
+  .field.credits {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.45rem;
+  }
+  .field.credits input {
+    width: 7rem;
   }
   .party-columns {
     display: grid;
@@ -555,38 +552,6 @@
   .impact h3 {
     margin: 0.4rem 0;
     font-size: 0.92rem;
-  }
-  .group {
-    margin: 0.25rem 0 0.5rem;
-  }
-  .group summary {
-    min-height: 44px;
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-    cursor: pointer;
-  }
-  .swatch {
-    width: 0.7rem;
-    height: 0.7rem;
-    border-radius: 2px;
-  }
-  ul {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-  }
-  .deed-row {
-    min-height: 44px;
-    display: flex;
-    align-items: center;
-    gap: 0.45rem;
-    flex-wrap: wrap;
-  }
-  .tag,
-  .value {
-    font-size: 0.75rem;
-    color: var(--bos-text-muted);
   }
   .impact {
     margin-top: 0.75rem;

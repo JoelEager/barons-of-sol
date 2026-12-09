@@ -1,5 +1,5 @@
 import type { DeedRow, Pending, PlayerRow } from "../api";
-import { deedSaleValue, nodeLabel, ownedDeedIds } from "../actions/actions";
+import { nodeLabel } from "../actions/actions";
 import { board, nodesById, type GroupId } from "../board/board";
 import { groupColor } from "../board/boardLayout";
 import { GROUP_NAMES } from "../config";
@@ -297,18 +297,6 @@ export function deedGroups(nodeIds: string[]): DeedGroup[] {
       color: groupColor(id),
       nodeIds: [...ids].sort((a, b) => nodeLabel(a).localeCompare(nodeLabel(b))),
     }));
-}
-
-export function deedChecklist(playerId: string, deeds: Record<string, DeedRow>) {
-  return deedGroups(ownedDeedIds(playerId, deeds)).map((group) => ({
-    ...group,
-    deeds: group.nodeIds.map((nodeId) => ({
-      nodeId,
-      label: nodeLabel(nodeId),
-      syndicateValue: deedSaleValue(nodeId, deeds),
-      hasStation: Boolean(deeds[nodeId]?.has_station),
-    })),
-  }));
 }
 
 export function livingPartners(players: PlayerRow[], viewerId: string): PlayerRow[] {
