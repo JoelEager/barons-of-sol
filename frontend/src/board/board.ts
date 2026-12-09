@@ -25,7 +25,8 @@ export type GroupId =
   | "Neptune"
   | "Pluto"
   | "Labs"
-  | "Docks";
+  | "Docks"
+  | "Stations";
 
 type BonusType = "credits" | "free_station";
 
@@ -103,6 +104,7 @@ const GROUP_IDS: readonly GroupId[] = [
   "Pluto",
   "Labs",
   "Docks",
+  "Stations",
 ];
 
 const RULE_KEYS: readonly (keyof BoardRules)[] = [

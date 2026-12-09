@@ -59,6 +59,13 @@ def _kinds(state):
     return [event.kind for event in state.log]
 
 
+def _roll_past_station_offer(state, dice):
+    state = roll(state, dice)
+    if state.phase == BUY:
+        state = decline_buy(state)
+    return state
+
+
 class TestSetup(unittest.TestCase):
     def test_opening_deal(self):
         state = new_game(("ada", "bea"), names={"ada": "Ada"})
@@ -72,7 +79,7 @@ class TestSetup(unittest.TestCase):
         self.assertEqual(state.players[1].name, "bea")
         # The supply is the total minus the tokens dealt to each seat.
         self.assertEqual(state.station_supply, RULES.total_stations - 2 * RULES.start_stations)
-        self.assertEqual(len(state.deeds), 48)
+        self.assertEqual(len(state.deeds), 57)
         self.assertTrue(all(deed.owner_id is None for deed in state.deeds.values()))
         self.assertFalse(any(deed.has_station for deed in state.deeds.values()))
 
@@ -106,7 +113,8 @@ class TestMovement(unittest.TestCase):
         self.assertEqual(ada.node_id, "Station_1")
         self.assertEqual(ada.fuel, RULES.start_fuel - 5)
         self.assertEqual(ada.credits, RULES.start_credits + 450)
-        self.assertEqual(state.phase, POST_ROLL)
+        self.assertEqual(state.phase, BUY)
+        self.assertEqual(state.pending, BuyOffer("Station_1", 3000))
         self.assertEqual(state.last_roll, (2, 3))
         self.assertIn("station_bonus", _kinds(state))
         moved = next(event for event in state.log if event.kind == "moved")
@@ -206,6 +214,8 @@ class TestBonuses(unittest.TestCase):
         self.assertEqual(ada.credits, RULES.start_credits + 500 + 450)
         self.assertIn("passed_earth", _kinds(state))
         self.assertIn("station_bonus", _kinds(state))
+        self.assertEqual(state.phase, BUY)
+        self.assertEqual(state.pending, BuyOffer("Station_1", 3000))
 
     def test_station_iv_grants_one_token_from_the_supply(self):
         state = _seat(self.state, "ada", node_id="Uranus_Oberon")
@@ -214,7 +224,8 @@ class TestBonuses(unittest.TestCase):
         self.assertEqual(ada.node_id, "Station_4")
         self.assertEqual(ada.unplaced_stations, RULES.start_stations + 1)
         self.assertEqual(state.station_supply, self.state.station_supply - 1)
-        self.assertEqual(state.phase, POST_ROLL)
+        self.assertEqual(state.phase, BUY)
+        self.assertEqual(state.pending, BuyOffer("Station_4", 3500))
 
     def test_station_iv_skips_the_grant_when_the_supply_is_empty(self):
         state = _seat(self.state, "ada", node_id="Uranus_Oberon")
@@ -224,6 +235,59 @@ class TestBonuses(unittest.TestCase):
         self.assertEqual(current_player(state).unplaced_stations, RULES.start_stations)
         self.assertEqual(state.station_supply, 0)
         self.assertIn("station_unavailable", _kinds(state))
+        self.assertEqual(state.phase, BUY)
+
+
+class TestStationDeeds(unittest.TestCase):
+    def setUp(self):
+        self.state = new_game(("ada", "bea"))
+
+    def test_unowned_station_offers_a_buy_after_the_bonus(self):
+        state = roll(self.state, (2, 3))
+        self.assertEqual(state.phase, BUY)
+        self.assertEqual(state.pending, BuyOffer("Station_1", 3000))
+
+    def test_buy_station_deed(self):
+        state = _seat(self.state, "ada", credits=5000)
+        state = roll(state, (2, 3))
+        bought = buy_deed(state)
+        self.assertEqual(current_player(bought).credits, 5000 + 450 - 3000)
+        self.assertEqual(bought.phase, POST_ROLL)
+        self.assertEqual(bought.deeds["Station_1"].owner_id, "ada")
+
+    def test_owner_collects_the_station_bonus(self):
+        state = _own(self.state, "Station_1", "ada")
+        state = roll(state, (2, 3))
+        self.assertEqual(current_player(state).credits, RULES.start_credits + 450)
+        self.assertEqual(state.phase, POST_ROLL)
+        self.assertNotIn("buy_offer", _kinds(state))
+
+    def test_visitor_bonus_goes_to_station_owner(self):
+        state = _own(self.state, "Station_1", "bea")
+        state = _seat(state, "ada", node_id="Lab_Earth")
+        state = roll(state, (1, 5))
+        ada = current_player(state)
+        bea = state.players[1]
+        self.assertEqual(ada.credits, RULES.start_credits + 500)
+        self.assertEqual(bea.credits, RULES.start_credits + 450)
+
+    def test_station_iv_free_depot_goes_to_owner(self):
+        state = _own(self.state, "Station_4", "bea")
+        state = _seat(state, "ada", node_id="Uranus_Oberon")
+        supply = state.station_supply
+        state = roll(state, (1, 2))
+        ada = current_player(state)
+        bea = state.players[1]
+        self.assertEqual(ada.unplaced_stations, RULES.start_stations)
+        self.assertEqual(bea.unplaced_stations, RULES.start_stations + 1)
+        self.assertEqual(state.station_supply, supply - 1)
+
+    def test_owned_station_charges_no_rent(self):
+        state = _own(self.state, "Station_1", "bea")
+        state = _seat(state, "ada", node_id="Lab_Earth")
+        state = roll(state, (1, 5))
+        self.assertEqual(current_player(state).credits, RULES.start_credits + 500)
+        self.assertNotIn("rent_paid", _kinds(state))
 
 
 class TestRent(unittest.TestCase):
@@ -410,36 +474,36 @@ class TestHooks(unittest.TestCase):
             buy_deed(self.state)
         with self.assertRaises(TurnError):
             choose_destination(self.state, "Earth_Moon")
-        moved = roll(self.state, (2, 3))
+        moved = _roll_past_station_offer(self.state, (2, 3))
         with self.assertRaises(TurnError):
             roll(moved, (1, 2))
 
 
 class TestTurnOrder(unittest.TestCase):
     def test_end_turn_advances_and_wraps(self):
-        state = roll(new_game(("ada", "bea", "cy")), (2, 3))
+        state = _roll_past_station_offer(new_game(("ada", "bea", "cy")), (2, 3))
         self.assertEqual(state.phase, POST_ROLL)
         state = end_turn(state)
         self.assertEqual(state.turn_index, 1)
         self.assertEqual(state.phase, PRE_ROLL)
         self.assertIsNone(state.last_roll)
         self.assertEqual(current_player(state).id, "bea")
-        state = roll(state, (2, 3))
+        state = _roll_past_station_offer(state, (2, 3))
         state = end_turn(state)
         self.assertEqual(current_player(state).id, "cy")
-        state = roll(state, (2, 3))
+        state = _roll_past_station_offer(state, (2, 3))
         state = end_turn(state)
         self.assertEqual(current_player(state).id, "ada")
 
     def test_end_turn_skips_an_eliminated_seat(self):
         state = _seat(new_game(("ada", "bea", "cy")), "bea", eliminated=True)
-        state = roll(state, (2, 3))
+        state = _roll_past_station_offer(state, (2, 3))
         state = end_turn(state)
         self.assertEqual(current_player(state).id, "cy")
 
     def test_one_player_left_ends_the_game(self):
         state = _seat(new_game(("ada", "bea")), "bea", eliminated=True)
-        state = roll(state, (2, 3))
+        state = _roll_past_station_offer(state, (2, 3))
         state = end_turn(state)
         self.assertEqual(state.phase, GAME_OVER)
         self.assertEqual(state.log[-1].kind, "game_over")

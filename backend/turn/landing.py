@@ -133,39 +133,58 @@ def _arrival_bonuses(state, player, option, board):
     node = _node(board, player.node_id)
     if node.bonus is None:
         return state, player, events
+    recipient_id = _station_bonus_recipient(state, player.id, node)
+    if recipient_id == player.id:
+        return _grant_station_bonus(state, player, node, board, events, visitor_id=player.id)
+    owner = _player(state, recipient_id)
+    state, owner, events = _grant_station_bonus(
+        state, owner, node, board, events, visitor_id=player.id,
+    )
+    return state, player, events
+
+
+def _station_bonus_recipient(state, visitor_id, node):
+    """Who collects a Trader Station landing bonus when `visitor_id` stops there."""
+    held = state.deeds.get(node.id)
+    if held is None or held.owner_id in (None, visitor_id):
+        return visitor_id
+    return held.owner_id
+
+
+def _grant_station_bonus(state, recipient, node, board, events, *, visitor_id):
     if node.bonus.type == "credits":
-        player = replace(player, credits=player.credits + node.bonus.amount)
-        state = _put_player(state, player)
+        recipient = replace(recipient, credits=recipient.credits + node.bonus.amount)
+        state = _put_player(state, recipient)
         events.append(Event(
             kind="station_bonus",
-            player_id=player.id,
+            player_id=recipient.id,
             node_id=node.id,
             amount=node.bonus.amount,
             detail="credits",
         ))
-        return state, player, events
+        return state, recipient, events
     if node.bonus.type != "free_station":
         raise TurnError(f"unknown station bonus {node.bonus.type!r}")
     grant = node.bonus.amount
     if state.station_supply < grant:
         events.append(Event(
             kind="station_unavailable",
-            player_id=player.id,
+            player_id=visitor_id,
             node_id=node.id,
             amount=grant,
         ))
-        return state, player, events
-    player = replace(player, unplaced_stations=player.unplaced_stations + grant)
-    state = _put_player(state, player)
+        return state, recipient, events
+    recipient = replace(recipient, unplaced_stations=recipient.unplaced_stations + grant)
+    state = _put_player(state, recipient)
     state = replace(state, station_supply=state.station_supply - grant)
     events.append(Event(
         kind="station_bonus",
-        player_id=player.id,
+        player_id=recipient.id,
         node_id=node.id,
         amount=grant,
         detail="free_station",
     ))
-    return state, player, events
+    return state, recipient, events
 
 
 def _resolve_landing(state, player, board, events, *, arrived, stayed):
@@ -191,7 +210,7 @@ def _resolve_landing(state, player, board, events, *, arrived, stayed):
         return _with_log(replace(state, phase=TAKEOVER, pending=pending), *events)
     # Rent again only when the ship fails to leave. A new landing on someone
     # else's deed also owes rent. An unowned deed is offered only on arrival.
-    if owned_by_other and (arrived or stayed):
+    if owned_by_other and (arrived or stayed) and node.kind != "station":
         return _charge_rent(state, player, board, events)
     if arrived and node.deed is not None and deed is not None and deed.owner_id is None:
         price = purchase_price(state, player.node_id, board)

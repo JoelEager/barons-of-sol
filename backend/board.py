@@ -24,7 +24,7 @@ KINDS = frozenset({
 })
 WELL_KINDS = frozenset({"well_orbit", "well_pull"})
 BONUS_TYPES = frozenset({"credits", "free_station"})
-PROPERTY_KINDS = frozenset({"body", "dock", "lab"})
+PROPERTY_KINDS = frozenset({"body", "dock", "lab", "station"})
 
 _TOP_KEYS = frozenset({
     "id", "groups", "rules", "nodes",

@@ -5,6 +5,7 @@ import {
   currentTierIndex,
   rentIfPurchased,
   visitorFuelPrice,
+  stationLandingIncome,
   visitorRent,
 } from "../../src/deeds/deedEconomics";
 
@@ -44,5 +45,11 @@ describe("deedEconomics", () => {
   it("reports the current tier index for an owned deed", () => {
     expect(currentTierIndex(deeds, "Jupiter_Io")).toBe(2);
     expect(currentTierIndex(deeds, "Venus")).toBeNull();
+  });
+
+  it("reads Trader Station landing income from the board", () => {
+    expect(stationLandingIncome("Station_1")).toEqual({ type: "credits", amount: 450 });
+    expect(stationLandingIncome("Station_4")).toEqual({ type: "free_station", amount: 1 });
+    expect(stationLandingIncome("Mars")).toBeNull();
   });
 });

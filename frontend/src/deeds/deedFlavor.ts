@@ -198,4 +198,40 @@ export const DEED_FLAVOR: Record<string, DeedFlavorEntry> = {
     text: "Titan is the only moon known to have a dense nitrogen atmosphere and standing lakes of liquid methane.",
     sourceUrl: "https://science.nasa.gov/saturn/moons/titan/",
   },
+  Station_1: {
+    text: "The Sun holds about 99.8 percent of all the mass in the solar system.",
+    sourceUrl: "https://science.nasa.gov/sun/facts/",
+  },
+  Station_2: {
+    text: "Jupiter has the shortest day of any planet, spinning once about every 10 hours.",
+    sourceUrl: "https://science.nasa.gov/jupiter/facts/",
+  },
+  Station_3: {
+    text: "Vesta, the largest asteroid in the main belt between Mars and Jupiter, is about 329 miles across.",
+    sourceUrl: "https://science.nasa.gov/solar-system/asteroids/facts/",
+  },
+  Station_4: {
+    text: "Uranus is circled by 13 faint rings.",
+    sourceUrl: "https://science.nasa.gov/uranus/facts/",
+  },
+  Station_5: {
+    text: "Winds on Mars can whip up dust storms that cover much of the planet for months.",
+    sourceUrl: "https://science.nasa.gov/mars/facts/",
+  },
+  Station_6: {
+    text: "A year on Saturn lasts about 29.4 Earth years.",
+    sourceUrl: "https://science.nasa.gov/saturn/facts/",
+  },
+  Station_7: {
+    text: "Saturn's rings reach up to 175,000 miles from the planet, yet the main rings are typically only about 30 feet thick.",
+    sourceUrl: "https://science.nasa.gov/saturn/facts/",
+  },
+  Station_8: {
+    text: "Launched in 1977, Voyager 1 is the farthest spacecraft from Earth and crossed into interstellar space in 2012.",
+    sourceUrl: "https://science.nasa.gov/mission/voyager/voyager-1/",
+  },
+  Station_9: {
+    text: "A single year on Neptune lasts about 165 Earth years.",
+    sourceUrl: "https://science.nasa.gov/neptune/facts/",
+  },
 };

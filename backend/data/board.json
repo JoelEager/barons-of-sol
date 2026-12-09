@@ -11,7 +11,8 @@
     "Neptune",
     "Pluto",
     "Labs",
-    "Docks"
+    "Docks",
+    "Stations"
   ],
   "rules": {
     "startCredits": 2000,
@@ -116,6 +117,22 @@
       "bonus": {
         "type": "credits",
         "amount": 450
+      },
+      "deed": {
+        "price": 3000,
+        "group": "Stations",
+        "rent": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "fuel": []
       }
     },
     {
@@ -292,6 +309,22 @@
       "bonus": {
         "type": "credits",
         "amount": 200
+      },
+      "deed": {
+        "price": 2500,
+        "group": "Stations",
+        "rent": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "fuel": []
       }
     },
     {
@@ -497,6 +530,22 @@
       "bonus": {
         "type": "credits",
         "amount": 600
+      },
+      "deed": {
+        "price": 3500,
+        "group": "Stations",
+        "rent": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "fuel": []
       }
     },
     {
@@ -676,6 +725,22 @@
       "bonus": {
         "type": "free_station",
         "amount": 1
+      },
+      "deed": {
+        "price": 3500,
+        "group": "Stations",
+        "rent": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "fuel": []
       }
     },
     {
@@ -789,6 +854,22 @@
       "bonus": {
         "type": "credits",
         "amount": 400
+      },
+      "deed": {
+        "price": 3000,
+        "group": "Stations",
+        "rent": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "fuel": []
       }
     },
     {
@@ -1188,6 +1269,22 @@
       "bonus": {
         "type": "credits",
         "amount": 250
+      },
+      "deed": {
+        "price": 2500,
+        "group": "Stations",
+        "rent": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "fuel": []
       }
     },
     {
@@ -1362,6 +1459,22 @@
       "bonus": {
         "type": "credits",
         "amount": 500
+      },
+      "deed": {
+        "price": 3500,
+        "group": "Stations",
+        "rent": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "fuel": []
       }
     },
     {
@@ -1493,6 +1606,22 @@
       "bonus": {
         "type": "credits",
         "amount": 300
+      },
+      "deed": {
+        "price": 2500,
+        "group": "Stations",
+        "rent": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "fuel": []
       }
     },
     {
@@ -1804,6 +1933,22 @@
       "bonus": {
         "type": "credits",
         "amount": 350
+      },
+      "deed": {
+        "price": 3000,
+        "group": "Stations",
+        "rent": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "fuel": []
       }
     },
     {

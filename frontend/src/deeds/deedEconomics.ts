@@ -85,3 +85,12 @@ export function visitorFuelPrice(
   const count = countGroupDeeds(deeds, held.owner_id, deed.group);
   return deed.fuel[count - 1] ?? null;
 }
+
+/** Landing bonus shown on Trader Station deed cards. */
+export function stationLandingIncome(
+  nodeId: string,
+): { type: "credits"; amount: number } | { type: "free_station"; amount: number } | null {
+  const node = nodesById().get(nodeId);
+  if (!node || node.kind !== "station" || !node.bonus) return null;
+  return { type: node.bonus.type, amount: node.bonus.amount };
+}

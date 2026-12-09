@@ -35,6 +35,7 @@ export const GROUP_NAMES: Record<GroupId, string> = {
   Pluto: "Pluto",
   Labs: "Research Labs",
   Docks: "Space Docks",
+  Stations: "Trader Stations",
 };
 
 export const GROUP_COLORS: Record<GroupId, string> = {
@@ -49,6 +50,7 @@ export const GROUP_COLORS: Record<GroupId, string> = {
   Pluto: "pink",
   Labs: "grey",
   Docks: "white",
+  Stations: "#3cf2ff",
 };
 
 export const SPECTATOR_ID = "spectator";
