@@ -67,18 +67,6 @@ function renderDeedMap(onOpenDeed = vi.fn()) {
   return { svg, onOpenDeed };
 }
 
-function ship(node_id: string): PlayerRow {
-  return {
-    id: "ada",
-    name: "Ada",
-    node_id,
-    credits: 1995,
-    fuel: 20,
-    unplaced_stations: 0,
-    eliminated: false,
-  };
-}
-
 function shipNode(): string {
   const match = document.querySelector(".ships > g")?.getAttribute("transform") ?? "";
   return /translate\(([-\d.]+) ([-\d.]+)\)/.exec(match)?.slice(1).join(",") ?? match;

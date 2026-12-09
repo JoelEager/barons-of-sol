@@ -5,7 +5,6 @@
 
   interface Props {
     gameId: string;
-    joinUrl: string;
     copyHint: string;
     busy: boolean;
     token: string;
@@ -25,7 +24,6 @@
 
   let {
     gameId,
-    joinUrl,
     copyHint,
     busy,
     token,
@@ -92,7 +90,7 @@
     </button>
   </div>
   {#if menuOpen}
-    <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
+  
     <div class="backdrop" onclick={close} role="presentation"></div>
     <div class="dropdown">
       <div class="actions">

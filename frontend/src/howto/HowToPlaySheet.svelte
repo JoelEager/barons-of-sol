@@ -56,7 +56,7 @@
 <svelte:window onkeydown={open ? onKeydown : undefined} />
 
 {#snippet richText(text: string)}
-  {#each parseHowToText(text) as seg}{#if seg.em}<em>{seg.text}</em>{:else}{seg.text}{/if}{/each}
+  {#each parseHowToText(text) as seg, i (i)}{#if seg.em}<em>{seg.text}</em>{:else}{seg.text}{/if}{/each}
 {/snippet}
 
 {#if open}
@@ -85,12 +85,12 @@
           {#if section.title}
             <h3 id="howto-h-{section.id}">{section.title}</h3>
           {/if}
-          {#each section.body ?? [] as paragraph}
+          {#each section.body ?? [] as paragraph, i (i)}
             <p>{@render richText(paragraph)}</p>
           {/each}
           {#if section.bullets}
             <ul>
-              {#each section.bullets as item}
+              {#each section.bullets as item, i (i)}
                 <li>{@render richText(item)}</li>
               {/each}
             </ul>

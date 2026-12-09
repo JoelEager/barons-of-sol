@@ -141,7 +141,9 @@
   function capturePointer(target: Element, pointerId: number) {
     try {
       target.setPointerCapture?.(pointerId);
-    } catch {}
+    } catch {
+      // Pointer capture is a nicety, not a requirement.
+    }
   }
 
   function onNodePointerDown(event: PointerEvent, node: BoardNode) {

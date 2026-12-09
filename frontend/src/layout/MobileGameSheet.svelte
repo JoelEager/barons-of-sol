@@ -22,7 +22,6 @@
     myTurn: boolean;
     currentPlayerId?: string;
     hasToken: boolean;
-    showDiceInputs: boolean;
     dieA: number;
     dieB: number;
     pickDice: () => [number, number] | null;
@@ -42,7 +41,6 @@
     myTurn,
     currentPlayerId = "",
     hasToken,
-    showDiceInputs,
     dieA = $bindable(),
     dieB = $bindable(),
     pickDice,

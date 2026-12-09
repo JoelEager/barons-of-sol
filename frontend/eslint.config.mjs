@@ -22,6 +22,9 @@ export default tseslint.config(
       // no-undef only understands plain-JS scope; Svelte templates and TS
       // type references trip it. The TS checker covers those files instead.
       "no-undef": "off",
+      // Bare references inside $effect are how Svelte 5 declares reactive
+      // dependencies; they are intentional unused expressions.
+      "@typescript-eslint/no-unused-expressions": "off",
     },
   },
   {

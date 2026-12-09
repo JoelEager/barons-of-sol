@@ -574,12 +574,10 @@
       {playerId}
       {token}
       {gameId}
-      {joinUrl}
       {copyHint}
       {busy}
       {error}
       {devToolsAvailable}
-      {diceOverride}
       bind:dieA
       bind:dieB
       {fitTick}

@@ -55,7 +55,7 @@
   >
     {#if current && !motionPaused}
       <g class="lightspeed" pointer-events="none">
-        {#each streaks as streak}
+        {#each streaks as streak (streak.d)}
           <path
             class="streak"
             d={streak.d}

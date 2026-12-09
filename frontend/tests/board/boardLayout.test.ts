@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { board, nodesById } from "../../src/board/board";
+import { nodesById } from "../../src/board/board";
 import {
   boardLayout,
   buildBoardEdges,

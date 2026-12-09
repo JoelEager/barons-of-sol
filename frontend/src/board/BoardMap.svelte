@@ -123,6 +123,7 @@
   }
 
   const drawnShips = $derived.by(() => {
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- scratch map, not state
     const byNode = new Map<string, DrawnShip[]>();
     for (const player of players) {
       if (player.eliminated || !player.node_id) continue;
@@ -296,7 +297,7 @@
 </script>
 
 <section class="board-wrap" aria-label="Solar system board">
-  <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+
   <svg
     bind:this={svgEl}
     class="board"

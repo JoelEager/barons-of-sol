@@ -26,12 +26,10 @@
     playerId: string;
     token: string;
     gameId: string;
-    joinUrl: string;
     copyHint: string;
     busy: boolean;
     error: string;
     devToolsAvailable: boolean;
-    diceOverride: boolean;
     dieA: number;
     dieB: number;
     fitTick: number;
@@ -55,12 +53,10 @@
     playerId,
     token,
     gameId,
-    joinUrl,
     copyHint,
     busy,
     error,
     devToolsAvailable,
-    diceOverride,
     dieA = $bindable(),
     dieB = $bindable(),
     fitTick,
@@ -207,7 +203,6 @@
       <div class="hud top-left" use:shieldMapGestures>
         <GameMenuPill
           {gameId}
-          {joinUrl}
           {copyHint}
           {busy}
           {token}
@@ -290,7 +285,6 @@
         {myTurn}
         currentPlayerId={displayedCurrentPlayerId}
         hasToken={Boolean(token)}
-        showDiceInputs={devToolsAvailable && diceOverride}
         bind:dieA
         bind:dieB
         {pickDice}

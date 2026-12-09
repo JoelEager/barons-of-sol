@@ -82,7 +82,7 @@ describe("shipMotion", () => {
   it("skips sleepWhileVisible while hidden", async () => {
     vi.useFakeTimers();
     try {
-      let hidden = true;
+      const hidden = true;
       const done = sleepWhileVisible(60000, () => hidden).then(() => "done");
       await vi.runAllTimersAsync();
       await expect(done).resolves.toBe("done");

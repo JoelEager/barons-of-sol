@@ -4,7 +4,7 @@
   import { groupColor, playerShipColor } from "../board/boardLayout";
   import { GROUP_NAMES } from "../config";
   import { shieldMapGestures } from "../layout/panelGesture";
-  import type { DeedRow, PlayerRow, PublicState } from "../api";
+  import type { DeedRow, PublicState } from "../api";
 
   interface Props {
     gameState: PublicState;
@@ -45,6 +45,7 @@
   );
 
   function deedDisplayGroups(playerId: string): DeedDisplayGroup[] {
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- scratch map, not state
     const byGroup = new Map<string, string[]>();
     for (const nodeId of deedList(playerId)) {
       const groupId = nodesById().get(nodeId)?.deed?.group ?? "Unknown";

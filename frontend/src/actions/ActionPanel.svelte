@@ -252,7 +252,7 @@
       <div class="row tight">
         <select bind:value={placeNode}>
           <option value="">Pick body</option>
-          {#each placeTargets as nodeId}
+          {#each placeTargets as nodeId (nodeId)}
             <option value={nodeId}>{nodeLabel(nodeId)}</option>
           {/each}
         </select>
@@ -269,7 +269,7 @@
       <div class="row tight">
         <select bind:value={sellDeedNode}>
           <option value="">Pick deed</option>
-          {#each myDeeds as nodeId}
+          {#each myDeeds as nodeId (nodeId)}
             <option value={nodeId}>{nodeLabel(nodeId)}</option>
           {/each}
         </select>
@@ -286,7 +286,7 @@
   {#if flareCardId}<FlareCard cardId={flareCardId} />{/if}
   <p class="label">Choose where to land.</p>
   <div class="row">
-    {#each landings as dest}
+    {#each landings as dest (dest.nodeId)}
       <button
         type="button"
         onclick={() => act("choose_destination", { destination_id: dest.nodeId })}
@@ -354,7 +354,7 @@
     <div class="row">
       <select bind:value={sellDeedNode}>
         <option value="">Pick deed to sell</option>
-        {#each myDeeds as nodeId}
+        {#each myDeeds as nodeId (nodeId)}
           <option value={nodeId}>{nodeLabel(nodeId)}</option>
         {/each}
       </select>
@@ -398,7 +398,7 @@
     <div class="row">
       <select bind:value={deedPickNode}>
         <option value="">Pick deed</option>
-        {#each deedPick.options as option}
+        {#each deedPick.options as option (option.value)}
           <option value={option.value}>{option.label}</option>
         {/each}
       </select>

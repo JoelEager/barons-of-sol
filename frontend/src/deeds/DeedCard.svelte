@@ -138,7 +138,6 @@
           <h3 class="bos-display">Group</h3>
           <ul>
             {#each members as memberId (memberId)}
-              {@const memberNode = nodesById().get(memberId)}
               <li class:here={memberId === nodeId}>
                 <span
                   class="dot"
