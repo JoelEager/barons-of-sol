@@ -281,6 +281,7 @@
   }
   .fuel-meter {
     display: flex;
+    flex-direction: row-reverse;
     gap: 1px;
     min-width: 0;
     align-items: center;
