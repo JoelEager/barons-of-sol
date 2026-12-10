@@ -170,7 +170,7 @@ def declare_bankruptcy(state, *, board=None):
     that. Call this when selling to The Syndicate cannot cover the debt, or
     when the player would rather the creditor take the deeds than the Syndicate.
     """
-    del board
+    board = get_board() if board is None else board
     _require_phase(state, DEBT)
     pending = state.pending
     if not isinstance(pending, DebtDue):
@@ -178,6 +178,8 @@ def declare_bankruptcy(state, *, board=None):
     player = current_player(state)
     if player.credits >= pending.amount:
         raise TurnError("the debt can be paid")
+    if player.credits + _liquidation_value(state, player.id, board) >= pending.amount:
+        raise TurnError("sell deeds or Fuel Depots to cover the debt")
     creditor = _player(state, pending.creditor_id)
     deeds = dict(state.deeds)
     for node_id, held in deeds.items():
@@ -214,6 +216,17 @@ def resolve_stranded(state, *, board=None):
         raise TurnError("no ship is stranded")
     player = _player(state, pending.player_id)
     return _eliminate(state, player, "stranded")
+
+def _liquidation_value(state, player_id, board):
+    """What The Syndicate would pay for everything `player_id` still holds:
+    unplaced Fuel Depots plus the buyback price of each owned deed."""
+    player = _player(state, player_id)
+    total = player.unplaced_stations * board.rules.station_price
+    for node_id, held in state.deeds.items():
+        if held.owner_id == player_id:
+            total += buyback_price(state, node_id, board)
+    return total
+
 
 def _eliminate(state, player, detail):
     """Drop `player` from the game; holdings return to The Syndicate.

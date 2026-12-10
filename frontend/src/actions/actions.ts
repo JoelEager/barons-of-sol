@@ -177,6 +177,36 @@ export function deedSaleValue(
   return node.deed.price + (held.has_station ? board.rules.stationPrice : 0);
 }
 
+/** Credits plus what The Syndicate pays for every deed and Fuel Depot held. */
+export function liquidationValue(
+  player: PlayerRow,
+  deeds: Record<string, DeedRow>,
+): number {
+  let total = player.credits + player.unplaced_stations * board.rules.stationPrice;
+  for (const nodeId of ownedDeedIds(player.id, deeds)) {
+    total += deedSaleValue(nodeId, deeds) ?? 0;
+  }
+  return total;
+}
+
+export function canDeclareBankruptcy(
+  player: PlayerRow,
+  deeds: Record<string, DeedRow>,
+  amount: unknown,
+): Affordance {
+  if (typeof amount !== "number" || !Number.isInteger(amount) || amount < 0) {
+    return { ok: false, reason: "No debt is owed" };
+  }
+  if (liquidationValue(player, deeds) >= amount) {
+    return {
+      ok: false,
+      reason: `Sell deeds or ${FUEL_DEPOT_NAME_PLURAL}, or trade, to cover the deficit`,
+      cause: "credits",
+    };
+  }
+  return { ok: true };
+}
+
 export function placeStationTargets(
   playerId: string,
   deeds: Record<string, DeedRow>,

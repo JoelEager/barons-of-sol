@@ -435,6 +435,31 @@ describe("game action affordances", () => {
     expect(document.querySelector(".deed-compact")?.textContent).toContain("795");
   });
 
+  it("gates declaring bankruptcy on whether assets can cover the debt", () => {
+    const pending = { kind: "debt", amount: 1035, creditor_id: "bea", node_id: "Mercury" };
+    // 30 + 975 for Venus with its depot falls short of the 1035 rent.
+    renderActionPanel({
+      phase: "debt",
+      pending,
+      player: player({ credits: 30, unplaced_stations: 0 }),
+      deeds: { Venus: { owner_id: "ada", has_station: true } },
+    });
+    expect(actionButton("Declare bankruptcy")?.disabled).toBe(false);
+    expect(document.body.textContent).toContain("get a better price");
+
+    if (rendered) unmount(rendered);
+    rendered = undefined;
+    // 100 + 975 covers the debt — sell or trade instead.
+    renderActionPanel({
+      phase: "debt",
+      pending,
+      player: player({ credits: 100, unplaced_stations: 0 }),
+      deeds: { Venus: { owner_id: "ada", has_station: true } },
+    });
+    expect(actionButton("Declare bankruptcy")?.disabled).toBe(true);
+    expect(document.body.textContent).toContain("cover the deficit");
+  });
+
   it("disables accepting a takeover when its price is unaffordable", () => {
     const pending = { kind: "takeover", node_id: "Mars", price: 180, owner_id: "bea" };
     renderActionPanel({ phase: "takeover", pending, player: player({ credits: 180 }) });

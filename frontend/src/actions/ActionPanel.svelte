@@ -3,6 +3,7 @@
   import {
     canBuyDeed,
     canBuyStationTokens,
+    canDeclareBankruptcy,
     canEndTurn,
     canRefuel,
     canSellDeed,
@@ -13,6 +14,7 @@
     fusionPelletPrice,
     isOnSpaceBar,
     landingOptions,
+    liquidationValue,
     nodeLabel,
     ownedDeedIds,
     pelletsToFillTank,
@@ -100,6 +102,19 @@
     me ? canSellTokens(gameState.phase, me) : ({ ok: false, reason: "—" } as Affordance),
   );
   const sellDeedRule = $derived(canSellDeed(gameState.phase));
+  const bankruptcyRule = $derived(
+    me
+      ? canDeclareBankruptcy(me, gameState.deeds, pending?.amount)
+      : ({ ok: false, reason: "—" } as Affordance),
+  );
+  const bankruptcyNote = $derived.by(() => {
+    if (!me || pending?.kind !== "debt") return "";
+    const total = liquidationValue(me, gameState.deeds);
+    if (bankruptcyRule.ok) {
+      return `Credits and assets total ${total} ${CURRENCY_NAME}. Declare bankruptcy or trade with other players to get a better price.`;
+    }
+    return `Credits and assets total ${total} ${CURRENCY_NAME}. Sell assets or trade to cover the deficit.`;
+  });
   const rollRule = $derived(
     me
       ? canRoll(gameState.phase, me, gameState.deeds, hasToken)
@@ -439,8 +454,15 @@
     </div>
   {/if}
   <div class="row">
-    <button type="button" onclick={() => act("declare_bankruptcy")}>Declare bankruptcy</button>
+    <button
+      type="button"
+      disabled={!bankruptcyRule.ok}
+      onclick={() => act("declare_bankruptcy")}
+    >Declare bankruptcy</button>
   </div>
+  {#if bankruptcyNote}
+    <p>{bankruptcyNote}</p>
+  {/if}
 {:else if gameState.phase === "stranded"}
   {@render actionHelpLine()}
   <p>You lost.</p>

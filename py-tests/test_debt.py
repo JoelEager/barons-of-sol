@@ -125,7 +125,8 @@ class TestDebt(unittest.TestCase):
         self.assertEqual(state.players[1].credits, RULES.start_credits + 1035)
 
     def test_bankruptcy_gives_the_creditor_what_is_left(self):
-        state = _mercury_debt(credits=100, unplaced_stations=2)
+        # 50 + 975 for Venus with its depot falls short of the 1035 rent.
+        state = _mercury_debt(credits=50, unplaced_stations=0)
         state = _own(state, "Venus", "ada", has_station=True)
         done = declare_bankruptcy(state)
         self.assertEqual(done.phase, GAME_OVER)
@@ -137,10 +138,21 @@ class TestDebt(unittest.TestCase):
         self.assertEqual(done.deeds["Venus"].owner_id, "bea")
         self.assertTrue(done.deeds["Venus"].has_station)
         # The 1035 is not paid on top of the assets she already took.
-        self.assertEqual(done.players[1].credits, RULES.start_credits + 100)
-        self.assertEqual(done.players[1].unplaced_stations, RULES.start_stations + 2)
+        self.assertEqual(done.players[1].credits, RULES.start_credits + 50)
+        self.assertEqual(done.players[1].unplaced_stations, RULES.start_stations)
         self.assertEqual(done.log[-1].kind, "game_over")
         self.assertEqual(done.log[-1].player_id, "bea")
+
+    def test_bankruptcy_is_refused_while_assets_can_cover_the_debt(self):
+        # 100 + 975 for Venus with its depot covers the 1035.
+        state = _mercury_debt(credits=100, unplaced_stations=0)
+        state = _own(state, "Venus", "ada", has_station=True)
+        with self.assertRaises(TurnError):
+            declare_bankruptcy(state)
+        # Unplaced Fuel Depots count toward the same total.
+        state = _mercury_debt(credits=0, unplaced_stations=3)
+        with self.assertRaises(TurnError):
+            declare_bankruptcy(state)
 
     def test_bankruptcy_is_refused_when_the_debt_can_be_paid(self):
         state = _mercury_debt(credits=0)

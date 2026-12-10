@@ -177,7 +177,7 @@ class TestE2ESmoke(unittest.TestCase):
             tokens["bea"],
             version,
             "dev_tune_seat",
-            {"node_id": "Earth", "fuel": 25, "credits": 100},
+            {"node_id": "Earth", "fuel": 25, "credits": 100, "unplaced_stations": 0},
         )
         version, state = auto_play_once(h, game_id, version, tokens, state, (1, 3), plan="roll")
         bump()

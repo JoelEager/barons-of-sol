@@ -29,9 +29,13 @@ def _dev_grant(state, node_id, *, owner_id=None, has_station=False):
     return replace(state, deeds=deeds)
 
 
-def _dev_tune(state, *, credits=None, fuel=None, node_id=None):
+def _dev_tune(state, *, credits=None, fuel=None, node_id=None, unplaced_stations=None):
     board = get_board()
     player = current_player(state)
+    if unplaced_stations is not None:
+        if not isinstance(unplaced_stations, int) or unplaced_stations < 0:
+            raise ActionError("unplaced_stations must be a non-negative integer")
+        player = replace(player, unplaced_stations=unplaced_stations)
     if credits is not None:
         if not isinstance(credits, int) or credits < 0:
             raise ActionError("credits must be a non-negative integer")
