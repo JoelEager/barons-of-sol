@@ -97,7 +97,7 @@ function actionButton(label: string): HTMLButtonElement | undefined {
 }
 
 describe("player cards", () => {
-  it("uses the short fuel label and readable card text", () => {
+  it("shows stats, fuel gauge, and readable card text", () => {
     rendered = mount(PlayerCards, {
       target: document.body,
       props: {
@@ -113,9 +113,12 @@ describe("player cards", () => {
     });
     flushSync();
     const meta = document.querySelector(".meta")!;
-    expect(meta.textContent).toContain("14 Pellets");
     expect(meta.textContent).toContain("2 Depots");
-    expect(meta.textContent).not.toContain("Fusion");
+    expect(meta.textContent).not.toContain("Pellets");
+    const meter = document.querySelector('[role="meter"]')!;
+    expect(meter.getAttribute("aria-valuenow")).toBe("14");
+    expect(meter.querySelectorAll(".fuel-segment.filled")).toHaveLength(14);
+    expect(document.querySelector(".fuel-value")!.textContent).toBe("14");
     expect(Number.parseFloat(getComputedStyle(meta).fontSize)).toBeGreaterThan(12);
     expect(Number.parseFloat(getComputedStyle(document.querySelector(".name")!).fontSize))
       .toBeGreaterThan(14);

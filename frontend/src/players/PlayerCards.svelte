@@ -3,7 +3,8 @@
   import DeedGroupList from "../deeds/DeedGroupList.svelte";
   import { board, nodesById, type GroupId } from "../board/board";
   import { groupColor, playerShipColor } from "../board/boardLayout";
-  import { GROUP_NAMES } from "../config";
+  import { FUEL_UNIT_NAME, GROUP_NAMES } from "../config";
+  import { buildFuelGaugeModel } from "./fuelGaugeModel";
   import { shieldMapGestures } from "../layout/panelGesture";
   import type { DeedRow, PublicState } from "../api";
 
@@ -85,6 +86,13 @@
     {@const isTurn = activePlayerId === player.id}
     {@const deedsForPlayer = deedList(player.id)}
     {@const open = expandedIds.includes(player.id)}
+    {@const fuelGauge = player.eliminated
+      ? null
+      : buildFuelGaugeModel(
+          player.fuel,
+          board.rules.maxFuel,
+          board.rules.lowFuelThreshold,
+        )}
     <article
       class="card"
       class:turn={isTurn}
@@ -116,10 +124,34 @@
             <span class="meta">Eliminated</span>
           {:else}
             <span class="meta bos-tabular">
-              {player.credits} Cr · {player.fuel} Pellets · {player.unplaced_stations} Depots
+              {player.credits} Cr · {player.unplaced_stations} Depots · {deedsForPlayer.length}
+              {deedsForPlayer.length === 1 ? "deed" : "deeds"}
             </span>
+            {#if fuelGauge}
+              <span class="fuel-row">
+                <span class="fuel-label">{FUEL_UNIT_NAME}</span>
+                <span
+                  class="fuel-meter"
+                  role="meter"
+                  aria-valuemin={0}
+                  aria-valuemax={board.rules.maxFuel}
+                  aria-valuenow={fuelGauge.displayFuel}
+                  aria-label="{FUEL_UNIT_NAME} {fuelGauge.displayFuel} of {board.rules.maxFuel}"
+                >
+                  {#each fuelGauge.segments as segment (segment.index)}
+                    <span
+                      class="fuel-segment"
+                      class:filled={segment.filled}
+                      class:takeover={segment.inTakeoverBand}
+                      aria-hidden="true"
+                    ></span>
+                  {/each}
+                </span>
+                <span class="fuel-value bos-tabular">{fuelGauge.displayFuel}</span>
+              </span>
+            {/if}
             <span class="meta loc">
-              {nodeLabel(player.node_id)} · {deedsForPlayer.length} {deedsForPlayer.length === 1 ? "deed" : "deeds"}
+              {nodeLabel(player.node_id)}
             </span>
           {/if}
         </span>
@@ -230,6 +262,58 @@
   .loc {
     font-size: 0.82rem;
     color: var(--bos-text-dim);
+  }
+  .fuel-row {
+    display: grid;
+    grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto;
+    gap: 0.2rem 0.3rem;
+    align-items: center;
+    max-width: 100%;
+    font-size: 0.72rem;
+    line-height: 1.2;
+  }
+  .fuel-label {
+    color: var(--bos-text-dim);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+  .fuel-meter {
+    display: flex;
+    gap: 1px;
+    min-width: 0;
+    align-items: center;
+  }
+  .fuel-segment {
+    flex: 1 1 0;
+    min-width: 2px;
+    height: 0.48rem;
+    border-radius: 1px;
+    box-sizing: border-box;
+    border: 1px solid transparent;
+  }
+  .fuel-segment.takeover:not(.filled) {
+    border-color: var(--bos-fuel-low);
+    opacity: 0.42;
+  }
+  .fuel-segment.takeover.filled {
+    background: var(--bos-fuel-low);
+    border-color: var(--bos-fuel-low);
+  }
+  .fuel-segment:not(.takeover):not(.filled) {
+    border-color: var(--bos-fuel);
+    opacity: 0.42;
+  }
+  .fuel-segment:not(.takeover).filled {
+    background: var(--bos-fuel);
+    border-color: var(--bos-fuel);
+  }
+  .fuel-value {
+    color: var(--bos-text-muted);
+    font-size: 0.86rem;
+    line-height: 1;
+    flex-shrink: 0;
   }
   .chevron {
     color: var(--bos-neon-cyan);
