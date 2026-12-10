@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { DeedRow, PlayerRow } from "../api";
-  import { nodesById } from "../board/board";
+  import { board, nodesById } from "../board/board";
   import { NODE_NAMES } from "../board/nodeNames";
   import { groupColor, playerShipColor } from "../board/boardLayout";
   import {
@@ -58,15 +58,18 @@
   const stationIncome = $derived(
     node?.kind === "station" ? stationLandingIncome(nodeId) : null,
   );
+  const depotPrice = $derived(
+    node?.kind === "station" ? board.rules.stationPrice : null,
+  );
   const incomeLabel = $derived.by(() => {
     if (!stationIncome) return "";
     if (stationIncome.type === "credits") {
-      return `${stationIncome.amount} ${CURRENCY_NAME}`;
+      return `${stationIncome.amount}`;
     }
     const count = stationIncome.amount;
     return count === 1
-      ? `1 free ${FUEL_DEPOT_NAME}`
-      : `${count} free ${FUEL_DEPOT_NAME_PLURAL}`;
+      ? `1 ${FUEL_DEPOT_NAME}`
+      : `${count} ${FUEL_DEPOT_NAME_PLURAL}`;
   });
 
   function memberOwnerColor(memberId: string): string {
@@ -78,12 +81,14 @@
 {#if node && deed}
   {#if compact}
     <article class="deed-compact bos-panel" aria-label={`${NODE_NAMES[node.id] ?? node.id} deed summary`}>
-      <div class="compact-grid bos-tabular" class:station-compact={!!stationIncome}>
+      <div class="compact-grid bos-tabular">
         <span class="k">{CURRENCY_NAME}</span>
         <span class="v">{deed.price}</span>
         {#if stationIncome}
           <span class="k">Income</span>
           <span class="v income-span">{incomeLabel}</span>
+          <span class="k">{FUEL_DEPOT_NAME} price</span>
+          <span class="v">{depotPrice}</span>
         {:else}
           <span class="k">Rent</span>
           <span class="v">{compactRentIfBought}</span>
@@ -108,10 +113,14 @@
       </header>
 
       {#if stationIncome}
-        <div class="hero bos-tabular station-income-hero">
+        <div class="hero bos-tabular">
           <div class="hero-stat">
             <span class="hero-label">Landing income</span>
             <span class="hero-value income-value">{incomeLabel}</span>
+          </div>
+          <div class="hero-stat">
+            <span class="hero-label">{FUEL_DEPOT_NAME} price</span>
+            <span class="hero-value">{depotPrice}</span>
           </div>
         </div>
         <p class="station-deed-note">
@@ -207,9 +216,6 @@
     font-size: 0.78rem;
     line-height: 1.2;
   }
-  .compact-grid.station-compact {
-    grid-template-columns: auto 1fr auto 1fr;
-  }
   .compact-grid .income-span {
     font-size: 0.72rem;
     line-height: 1.15;
@@ -267,9 +273,6 @@
     margin: 0.15rem 0 0;
     color: var(--bos-text-muted);
     font-size: 0.78rem;
-  }
-  .station-income-hero {
-    grid-template-columns: 1fr;
   }
   .income-value {
     font-size: 1rem;
