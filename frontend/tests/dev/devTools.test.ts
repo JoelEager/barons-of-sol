@@ -54,18 +54,32 @@ describe("currentTurnPlayerHasShip", () => {
 
 describe("tuneSeatArgs", () => {
   it("omits fields the user left empty", () => {
-    expect(tuneSeatArgs({ credits: "", fuel: "", nodeId: "" })).toEqual({});
-    expect(tuneSeatArgs({ credits: "500", fuel: "", nodeId: "" })).toEqual({
+    expect(
+      tuneSeatArgs({ playerId: "", credits: "", fuel: "", unplacedStations: "", nodeId: "" }),
+    ).toEqual({});
+    expect(
+      tuneSeatArgs({ playerId: "", credits: "500", fuel: "", unplacedStations: "", nodeId: "" }),
+    ).toEqual({
       credits: 500,
     });
-    expect(tuneSeatArgs({ credits: "", fuel: "12", nodeId: "Mars" })).toEqual({
+    expect(
+      tuneSeatArgs({ playerId: "", credits: "", fuel: "12", unplacedStations: "", nodeId: "Mars" }),
+    ).toEqual({
       fuel: 12,
       node_id: "Mars",
     });
+    expect(
+      tuneSeatArgs({ playerId: "", credits: "", fuel: "", unplacedStations: "0", nodeId: "" }),
+    ).toEqual({ unplaced_stations: 0 });
+    expect(
+      tuneSeatArgs({ playerId: "bea", credits: "7", fuel: "", unplacedStations: "", nodeId: "" }),
+    ).toEqual({ player_id: "bea", credits: 7 });
   });
 
   it("rejects non-integer and negative numbers", () => {
-    expect(tuneSeatArgs({ credits: "-5", fuel: "1.5", nodeId: "" })).toEqual({});
+    expect(
+      tuneSeatArgs({ playerId: "", credits: "-5", fuel: "1.5", unplacedStations: "", nodeId: "" }),
+    ).toEqual({});
   });
 });
 

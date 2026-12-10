@@ -24,7 +24,10 @@ def apply_player_action(
         raise TurnError("AI players are controlled by the server")
     if action in SEAT_ACTIONS:
         return auto_advance(apply_action(state, action, {**args, "player_id": player_id}))
-    assert_can_act(state, player_id)
+    # Dev actions are registered only by the local playtest API; any human
+    # seat may run them, regardless of whose turn it is.
+    if not action.startswith("dev_"):
+        assert_can_act(state, player_id)
     roll = default_roll_dice if roll_dice is None else roll_dice
     args = with_roll_dice(
         action, args, roll_dice=roll, accept_client_dice=accept_client_dice

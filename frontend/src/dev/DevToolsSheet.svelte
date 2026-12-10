@@ -2,6 +2,7 @@
   import { tick } from "svelte";
   import { trapTabKey } from "../deeds/deedCardA11y";
   import type { PublicState } from "../api";
+  import { FUEL_DEPOT_NAME_PLURAL } from "../config";
   import {
     DEED_NODES,
     LANDABLE_NODES,
@@ -47,8 +48,10 @@
   let panelEl: HTMLDivElement | undefined = $state();
   let returnFocusEl: HTMLElement | null = null;
 
+  let tuneSeat = $state("");
   let tuneCredits = $state("");
   let tuneFuel = $state("");
+  let tuneStations = $state("");
   let tuneNode = $state("");
   let shipNode = $state("");
   let shipFuel = $state("");
@@ -65,7 +68,13 @@
 
   const tuneReady = $derived(
     Object.keys(
-      tuneSeatArgs({ credits: tuneCredits, fuel: tuneFuel, nodeId: tuneNode }),
+      tuneSeatArgs({
+        playerId: tuneSeat,
+        credits: tuneCredits,
+        fuel: tuneFuel,
+        unplacedStations: tuneStations,
+        nodeId: tuneNode,
+      }),
     ).length > 0,
   );
   const shipReady = $derived(placeShipArgs(shipNode, shipFuel) !== null);
@@ -97,8 +106,10 @@
 
   function submitTune() {
     const args = tuneSeatArgs({
+      playerId: tuneSeat,
       credits: tuneCredits,
       fuel: tuneFuel,
+      unplacedStations: tuneStations,
       nodeId: tuneNode,
     });
     if (Object.keys(args).length) act("dev_tune_seat", args);
@@ -181,15 +192,20 @@
           </div>
           <p class="hint">Applies to the next roll only, then turns itself off.</p>
         {/if}
-        <p class="hint">
-          Seat edits apply to the current turn's player:
-          <strong>{currentName}</strong>.
-        </p>
       </section>
 
       <section class="block" aria-labelledby="devtools-tune">
-        <h3 id="devtools-tune">Tune current seat</h3>
+        <h3 id="devtools-tune">Tune seat</h3>
         <div class="fields">
+          <label>
+            Seat
+            <select bind:value={tuneSeat}>
+              <option value="">current player ({currentName})</option>
+              {#each players as player (player.id)}
+                <option value={player.id}>{player.name} ({player.id})</option>
+              {/each}
+            </select>
+          </label>
           <label>
             Credits
             <input type="number" min="0" placeholder="unchanged" bind:value={tuneCredits} />
@@ -197,6 +213,10 @@
           <label>
             Fuel
             <input type="number" min="0" placeholder="unchanged" bind:value={tuneFuel} />
+          </label>
+          <label>
+            {FUEL_DEPOT_NAME_PLURAL}
+            <input type="number" min="0" placeholder="unchanged" bind:value={tuneStations} />
           </label>
           <label>
             Node

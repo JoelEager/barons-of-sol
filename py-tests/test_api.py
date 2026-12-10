@@ -253,6 +253,44 @@ class TestApi(unittest.TestCase):
         body = json.loads(granted["body"])
         self.assertTrue(body["state"]["deeds"]["Mercury"]["has_station"])
 
+    def test_dev_tune_seat_targets_any_seat_from_any_caller(self):
+        created = self._call(
+            "POST", "/api/games", {"players": ["ada", "bea"], "firstPlayer": "ada"}
+        )
+        game = json.loads(created["body"])
+        bea_token = game["seats"][1]["token"]
+        # Bea calls a dev action while it is Ada's turn, tuning herself.
+        tuned = self._call(
+            "POST",
+            f"/api/games/{game['gameId']}/actions",
+            {
+                "version": 1,
+                "action": "dev_tune_seat",
+                "args": {"player_id": "bea", "credits": 7, "unplaced_stations": 0},
+            },
+            headers={"x-player-token": bea_token},
+        )
+        self.assertEqual(tuned["statusCode"], 200)
+        body = json.loads(tuned["body"])
+        bea = next(p for p in body["state"]["players"] if p["id"] == "bea")
+        self.assertEqual(bea["credits"], 7)
+        self.assertEqual(bea["unplaced_stations"], 0)
+        # Without player_id it still defaults to the current player.
+        retuned = self._call(
+            "POST",
+            f"/api/games/{game['gameId']}/actions",
+            {
+                "version": body["version"],
+                "action": "dev_tune_seat",
+                "args": {"credits": 42},
+            },
+            headers={"x-player-token": bea_token},
+        )
+        self.assertEqual(retuned["statusCode"], 200)
+        body = json.loads(retuned["body"])
+        ada = next(p for p in body["state"]["players"] if p["id"] == "ada")
+        self.assertEqual(ada["credits"], 42)
+
     def test_rename_player_anytime(self):
         created = self._call(
             "POST", "/api/games", {"players": ["ada", "bea"], "firstPlayer": "ada"}

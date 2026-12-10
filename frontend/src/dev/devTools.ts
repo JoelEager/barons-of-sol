@@ -27,8 +27,10 @@ export function deedSupportsStation(nodeId: string): boolean {
 }
 
 export interface TuneSeatFields {
+  playerId: string;
   credits: string | number | null;
   fuel: string | number | null;
+  unplacedStations: string | number | null;
   nodeId: string;
 }
 
@@ -37,8 +39,11 @@ export function tuneSeatArgs(fields: TuneSeatFields): Record<string, unknown> {
   const args: Record<string, unknown> = {};
   const credits = parseNonNegInt(fields.credits);
   const fuel = parseNonNegInt(fields.fuel);
+  const unplacedStations = parseNonNegInt(fields.unplacedStations);
+  if (fields.playerId) args.player_id = fields.playerId;
   if (credits !== null) args.credits = credits;
   if (fuel !== null) args.fuel = fuel;
+  if (unplacedStations !== null) args.unplaced_stations = unplacedStations;
   if (fields.nodeId) args.node_id = fields.nodeId;
   return args;
 }
