@@ -183,10 +183,11 @@ describe("recent games", () => {
   });
 
   it("describes how long ago a game was played", () => {
-    expect(describeLastPlayed(NOW, NOW + 60_000)).toBe("today");
-    expect(describeLastPlayed(NOW, NOW + DAY_MS)).toBe("yesterday");
+    expect(describeLastPlayed(NOW, NOW + 60_000)).toBe("0 hours ago");
+    expect(describeLastPlayed(NOW, NOW + 3_600_000)).toBe("1 hour ago");
+    expect(describeLastPlayed(NOW, NOW + 23 * 3_600_000)).toBe("23 hours ago");
+    expect(describeLastPlayed(NOW, NOW + DAY_MS)).toBe("1 day ago");
     expect(describeLastPlayed(NOW, NOW + 5 * DAY_MS)).toBe("5 days ago");
-    expect(describeLastPlayed(NOW, NOW + 21 * DAY_MS)).toBe("3 weeks ago");
   });
 
   it("lists recent games in the lobby and resumes one on click", async () => {

@@ -63,12 +63,10 @@ export function recordRecentGame(
 }
 
 export function describeLastPlayed(lastPlayedAt: number, now = Date.now()): string {
-  const days = Math.floor((now - lastPlayedAt) / 86_400_000);
-  if (days <= 0) return "today";
-  if (days === 1) return "yesterday";
-  if (days < 14) return `${days} days ago`;
-  const weeks = Math.floor(days / 7);
-  return `${weeks} ${weeks === 1 ? "week" : "weeks"} ago`;
+  const hours = Math.floor((now - lastPlayedAt) / 3_600_000);
+  if (hours < 24) return `${hours} ${hours === 1 ? "hour" : "hours"} ago`;
+  const days = Math.floor(hours / 24);
+  return `${days} ${days === 1 ? "day" : "days"} ago`;
 }
 
 function isRecentGame(value: unknown): value is RecentGame {
