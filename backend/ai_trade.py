@@ -2,7 +2,8 @@
 
 Rent is valued from the whole trade's before-and-after ownership. A deed's
 buyback price is added once. Credits move at face value. The AI counters
-at most once per negotiation, and only by shifting Credits.
+at most once per negotiation, and only by repricing Credits. Deals keep the
+credit cushion unless they still grow the AI's Credits.
 """
 
 from dataclasses import replace
@@ -31,7 +32,7 @@ def plan_ai_trade(state) -> tuple[str, dict]:
     )
     ai_credits = _credits(state, ai_id)
     if net >= 0:
-        if ai_credits - paid + received_credits >= AI_TRADE_CREDIT_CUSHION:
+        if _cushion_ok(ai_credits, ai_credits - paid + received_credits):
             return ("accept_trade", {})
         return ("decline_trade", {})
     if offer.ai_countered or offer.counters_used >= MAX_TRADE_COUNTERS:
@@ -112,10 +113,18 @@ def group_income(deeds, board, owner_id, group):
 
 
 def _counter_terms(state, offer, ai_id, other_id, paid, received_credits, net):
-    shift = ((-net + 49) // 50) * 50
-    cut = min(paid, shift)
-    new_paid = paid - cut
-    new_received = received_credits + (shift - cut)
+    """Reprice the deal's Credits from scratch; the deed legs stay.
+
+    The counter asks for, or pays, a round figure covering the value gap by
+    less than 50 — independent of the Credits originally offered.
+    """
+    value = net - received_credits + paid
+    if value < 0:
+        new_paid = 0
+        new_received = ((-value + 49) // 50) * 50
+    else:
+        new_received = 0
+        new_paid = (value // 50) * 50
     if ai_id == offer.opener_id:
         give_credits = new_paid
         get_credits = new_received
@@ -134,7 +143,8 @@ def _counter_terms(state, offer, ai_id, other_id, paid, received_credits, net):
         )
     except TurnError:
         return None
-    if _credits(state, ai_id) - new_paid + new_received < AI_TRADE_CREDIT_CUSHION:
+    ai_credits = _credits(state, ai_id)
+    if not _cushion_ok(ai_credits, ai_credits - new_paid + new_received):
         return None
     if _credits(state, other_id) < new_received:
         return None
@@ -154,6 +164,11 @@ def _ownership_after(deeds, ai_id, other_id, given, received):
     for node_id in received:
         updated[node_id] = replace(updated[node_id], owner_id=ai_id)
     return updated
+
+
+def _cushion_ok(before, after):
+    """Post-trade Credits are safe at the cushion, or when the deal grows them."""
+    return after >= AI_TRADE_CREDIT_CUSHION or after > before
 
 
 def _credits(state, player_id):

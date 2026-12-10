@@ -102,30 +102,58 @@ class TestAiTradeValue(unittest.TestCase):
         self.assertEqual(plan_ai_step(rich), ("decline_trade", {}))
 
         metis = _own(_table(), "Jupiter_Metis", "ada")
-        # Worth 200, priced at 250. The 50 gap rounds up to a 50 credit cut.
-        priced = propose_trade(metis, "bea", ("Jupiter_Metis",), 0, (), 250)
+        # Worth 200. Priced at 250 or 201, the counter reprices it at 200.
+        for ask in (250, 201):
+            priced = propose_trade(metis, "bea", ("Jupiter_Metis",), 0, (), ask)
+            self.assertEqual(
+                plan_ai_step(priced),
+                ("counter_trade", {
+                    "give_deeds": ["Jupiter_Metis"],
+                    "give_credits": 0,
+                    "get_deeds": [],
+                    "get_credits": 200,
+                }),
+            )
+
+    def test_a_poor_ai_still_deals_when_its_credits_grow(self):
+        state = _seat(_own(_table(), "Jupiter_Metis", "bea"), "bea", credits=35)
+        # Worth 200, priced at 250. Under the cushion after, but richer than before.
+        offered = propose_trade(state, "bea", (), 250, ("Jupiter_Metis",), 0)
+        self.assertEqual(plan_ai_step(offered), ("accept_trade", {}))
+
+        # Priced at 100, the counter asks up to the 200 the deed is worth.
+        short = propose_trade(state, "bea", (), 100, ("Jupiter_Metis",), 0)
         self.assertEqual(
-            plan_ai_step(priced),
+            plan_ai_step(short),
             ("counter_trade", {
-                "give_deeds": ["Jupiter_Metis"],
-                "give_credits": 0,
-                "get_deeds": [],
-                "get_credits": 200,
+                "give_deeds": [],
+                "give_credits": 200,
+                "get_deeds": ["Jupiter_Metis"],
+                "get_credits": 0,
             }),
         )
-        odd = propose_trade(metis, "bea", ("Jupiter_Metis",), 0, (), 201)
-        self.assertEqual(plan_ai_step(odd)[1]["get_credits"], 151)
 
-    def test_pay_cut_comes_before_asking_the_other_side_for_more(self):
+        # A deed swap that moves no Credits still breaks the cushion.
+        swap = propose_trade(
+            _own(state, "Mercury", "ada"),
+            "bea",
+            ("Mercury",),
+            0,
+            ("Jupiter_Metis",),
+            0,
+        )
+        self.assertEqual(plan_ai_step(swap), ("decline_trade", {}))
+
+    def test_the_counter_ignores_the_credits_on_the_table(self):
         state = _own(_table(), "Jupiter_Metis", "bea")
-        # AI gives Metis (worth 200) and 30 credits, and receives 10.
-        # Net is -220, so the shift is 250: wipe the 30, then ask for 220 more.
+        # AI gives Metis (worth 200) and 30 credits, and receives 10. The
+        # counter drops both legs and just reprices the deed at 200.
         offered = propose_trade(state, "bea", (), 10, ("Jupiter_Metis",), 30)
         self.assertEqual(
             plan_ai_step(offered),
             ("counter_trade", {
                 "give_deeds": [],
-                "give_credits": 230,
+                "give_credits": 200,
                 "get_deeds": ["Jupiter_Metis"],
                 "get_credits": 0,
             }),
