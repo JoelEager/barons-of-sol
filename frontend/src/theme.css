@@ -10,6 +10,8 @@
 
   --bos-accent: #ff6b2e;
   --bos-accent-glow: rgba(255, 107, 46, 0.45);
+  --bos-fuel-low: var(--bos-accent);
+  --bos-fuel: #c93bff;
   --bos-neon-cyan: #3cf2ff;
   --bos-neon-magenta: #ff3ecf;
   --bos-chrome: linear-gradient(135deg, #ffd27a 0%, #ff6b2e 45%, #c93bff 100%);
