@@ -15,6 +15,7 @@ from turn.trade import MAX_TRADE_COUNTERS, _validate_terms
 
 AI_TRADE_RENT_MULTIPLIER = 3
 AI_TRADE_CREDIT_CUSHION = 1000
+AI_TRADE_STATION_PREMIUM = 0.3
 
 
 def plan_ai_trade(state) -> tuple[str, dict]:
@@ -79,8 +80,17 @@ def trade_net(
         rent_gain += AI_TRADE_RENT_MULTIPLIER * (ai_gained + other_lost)
         rent_cost += AI_TRADE_RENT_MULTIPLIER * (ai_lost + other_gained)
     buyback_gain = sum(buyback_price(state, node_id, board) for node_id in deeds_received)
-    buyback_cost = sum(buyback_price(state, node_id, board) for node_id in deeds_given)
+    buyback_cost = sum(_ask_price(state, node_id, board) for node_id in deeds_given)
     return (buyback_gain + rent_gain) - (buyback_cost + rent_cost) + credits_received - credits_paid
+
+
+def _ask_price(state, node_id, board):
+    """Buyback price the AI will accept for a deed. Trader Stations carry a
+    premium: their landing income never shows up in the rent math."""
+    price = buyback_price(state, node_id, board)
+    if board.node(node_id).kind == "station":
+        price += round(price * AI_TRADE_STATION_PREMIUM)
+    return price
 
 
 def group_income(deeds, board, owner_id, group):

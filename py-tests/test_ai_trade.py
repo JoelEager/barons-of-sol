@@ -65,6 +65,30 @@ class TestAiTradeValue(unittest.TestCase):
         # 230 + 65 + 260 buyback, plus 3 × (605 lost + 605 gained).
         self.assertEqual(trade_net(held, "bea", "ada", moons, (), 0, 0), -4185)
 
+    def test_the_ai_charges_a_premium_to_part_with_a_trader_station(self):
+        state = _seat(_own(_table(), "Station_1", "bea"), "ada", credits=5000)
+        self.assertEqual(
+            trade_net(state, "bea", "ada", ("Station_1",), (), 0, 0),
+            -3900,
+        )
+        placed = _own(state, "Station_1", "bea", has_station=True)
+        self.assertEqual(
+            trade_net(placed, "bea", "ada", ("Station_1",), (), 0, 0),
+            -4550,
+        )
+        priced = propose_trade(state, "bea", (), 3900, ("Station_1",), 0)
+        self.assertEqual(plan_ai_step(priced), ("accept_trade", {}))
+        short = propose_trade(state, "bea", (), 3850, ("Station_1",), 0)
+        self.assertEqual(
+            plan_ai_step(short),
+            ("counter_trade", {
+                "give_deeds": [],
+                "give_credits": 3900,
+                "get_deeds": ["Station_1"],
+                "get_credits": 0,
+            }),
+        )
+
     def test_ai_accepts_declines_for_cushion_and_counters_once(self):
         owned = _own(_table(), "Mercury", "ada")
         acceptable = propose_trade(owned, "bea", ("Mercury",), 0, (), 500)
