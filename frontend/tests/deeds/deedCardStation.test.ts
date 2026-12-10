@@ -29,7 +29,7 @@ describe("Trader Station deed card", () => {
     expect(text).not.toContain("Fuel tiers");
   });
 
-  it("shows the depot price in the compact layout", () => {
+  it("keeps the compact layout to price and income", () => {
     rendered = mount(DeedCard, {
       target: document.body,
       props: {
@@ -41,7 +41,7 @@ describe("Trader Station deed card", () => {
     });
     flushSync();
     const grid = document.querySelector(".compact-grid")!;
-    expect(grid.textContent).toContain(FUEL_DEPOT_NAME);
-    expect(grid.textContent).toContain(String(board.rules.stationPrice));
+    expect(grid.textContent).toContain("Income");
+    expect(grid.textContent).not.toContain(FUEL_DEPOT_NAME);
   });
 });

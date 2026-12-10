@@ -86,9 +86,7 @@
         <span class="v">{deed.price}</span>
         {#if stationIncome}
           <span class="k">Income</span>
-          <span class="v income-span">{incomeLabel}</span>
-          <span class="k">{FUEL_DEPOT_NAME} price</span>
-          <span class="v">{depotPrice}</span>
+          <span class="v">{incomeLabel}</span>
         {:else}
           <span class="k">Rent</span>
           <span class="v">{compactRentIfBought}</span>
@@ -204,10 +202,6 @@
     position: relative;
     font-size: 0.78rem;
     line-height: 1.2;
-  }
-  .compact-grid .income-span {
-    font-size: 0.72rem;
-    line-height: 1.15;
   }
   .compact-grid {
     display: grid;
