@@ -64,17 +64,6 @@ export function buildHowToSections(): HowToSection[] {
       ],
     },
     {
-      id: "trading",
-      title: "Trading",
-      bullets: [
-        "Only the player whose turn it is can open a trade, and only before rolling, after landing, or while settling a debt. The turn does not pass.",
-        `Deeds and ${CURRENCY_NAME} can be traded. A placed ${FUEL_DEPOT_NAME} stays on its deed. Unplaced ${FUEL_DEPOT_NAME_PLURAL} and ${FUEL_UNIT_NAME} cannot be traded. Each side gives something, and at least one deed changes hands.`,
-        "The other player can counter up to two times, three offers in all. Whoever the offer is waiting on can accept or decline.",
-        "Each other player can decline only two negotiations you open with them during your turn. Accepted trades do not count, so several small sales can cover a debt.",
-        "An AI player never opens a trade. It answers immediately when one is offered.",
-      ],
-    },
-    {
       id: "solar-flare",
       title: "Solar Flares",
       body: [
@@ -97,6 +86,15 @@ export function buildHowToSections(): HowToSection[] {
         `Out of money: if you can't pay rent, you have to sell ${FUEL_DEPOT_NAME_PLURAL} and/or deeds back to ${BANK_NAME}. If that still doesn't cover the debt, you're bankrupt, and what's left goes to the player you owed.`,
         `Out of fuel: you need at least ${board.rules.minFuelToDepart} ${FUEL_UNIT_NAME} to leave a planet or moon. Trying to leave one with less than that or drawing a ${FLARE_DECK_NAME} card that costs more fuel than you have strands you.`,
         `Camping: you will be eliminated if you end your turn on the same space ${board.rules.campTurnLimit} times in a row.`,
+      ],
+    },
+    {
+      id: "trading",
+      title: "Trading",
+      bullets: [
+        `Deeds and ${CURRENCY_NAME} can be traded. A placed ${FUEL_DEPOT_NAME} stays on its deed. Unplaced ${FUEL_DEPOT_NAME_PLURAL} and ${FUEL_UNIT_NAME} cannot be traded.`,
+        "Players can counter offer up to two times, three offers in all. After two declines from the same player, you will not be able to send them another offer that turn.",
+        "AI players never open a trade. They answer immediately when one is offered.",
       ],
     },
     {
