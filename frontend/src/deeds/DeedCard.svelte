@@ -138,40 +138,29 @@
           </div>
         </div>
 
-        <div class="tables">
-          <table>
-            <caption>Rent tiers ({CURRENCY_NAME})</caption>
-            <thead>
-              <tr><th scope="col">Holdings</th><th scope="col">Rate</th></tr>
-            </thead>
-            <tbody>
-              {#each deed.rent ?? [] as amount, index (index)}
-                <tr class:current={tierIndex === index}>
-                  <td>{index + 1}</td>
-                  <td>{amount}</td>
-                </tr>
-              {/each}
-            </tbody>
-          </table>
-          {#if deed.fuel.length > 0}
-            <table>
-              <caption>Fuel tiers ({CURRENCY_NAME})</caption>
-              <thead>
-                <tr><th scope="col">Holdings</th><th scope="col">Price</th></tr>
-              </thead>
-              <tbody>
-                {#each deed.fuel as amount, index (index)}
-                  <tr class:current={tierIndex === index}>
-                    <td>{index + 1}</td>
-                    <td>{amount}</td>
-                  </tr>
-                {/each}
-              </tbody>
-            </table>
-          {:else}
-            <p class="no-fuel">No {FUEL_UNIT_NAME_SINGULAR.toLowerCase()} sales at this location.</p>
-          {/if}
-        </div>
+        <table>
+          <caption>Tier rates ({CURRENCY_NAME})</caption>
+          <thead>
+            <tr>
+              <th scope="col">Holdings</th>
+              <th scope="col">Rent</th>
+              {#if deed.fuel.length > 0}
+                <th scope="col">{FUEL_UNIT_NAME_SINGULAR}</th>
+              {/if}
+            </tr>
+          </thead>
+          <tbody>
+            {#each deed.rent ?? [] as amount, index (index)}
+              <tr class:current={tierIndex === index}>
+                <td>{index + 1}</td>
+                <td>{amount}</td>
+                {#if deed.fuel.length > 0}
+                  <td>{deed.fuel[index] ?? "—"}</td>
+                {/if}
+              </tr>
+            {/each}
+          </tbody>
+        </table>
       {/if}
 
       {#if members.length > 0}
@@ -309,11 +298,6 @@
     color: var(--bos-neon-cyan);
     text-shadow: 0 0 12px rgba(60, 242, 255, 0.35);
   }
-  .tables {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.45rem;
-  }
   table {
     width: 100%;
     border-collapse: collapse;
@@ -341,13 +325,6 @@
     background: rgba(60, 242, 255, 0.12);
     color: var(--bos-neon-cyan);
     font-weight: 600;
-  }
-  .no-fuel {
-    margin: 0;
-    font-size: 0.72rem;
-    color: var(--bos-text-dim);
-    font-style: italic;
-    align-self: center;
   }
   .members h3 {
     margin: 0 0 0.2rem;
@@ -400,10 +377,5 @@
     margin: 0;
     font-size: 0.68rem;
     color: var(--bos-text-dim);
-  }
-  @media (max-width: 420px) {
-    .tables {
-      grid-template-columns: 1fr;
-    }
   }
 </style>
