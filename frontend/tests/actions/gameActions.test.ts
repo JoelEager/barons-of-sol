@@ -124,6 +124,30 @@ describe("player cards", () => {
       .toBeGreaterThan(14);
   });
 
+  it("focuses the map on a player's rocket from the location row", () => {
+    const focused: string[] = [];
+    rendered = mount(PlayerCards, {
+      target: document.body,
+      props: {
+        gameState: {
+          phase: "pre_roll",
+          currentPlayerId: "ada",
+          players: [player()],
+          deeds,
+        },
+        viewerId: "ada",
+        deeds,
+        onFocusShip: (id: string) => focused.push(id),
+      },
+    });
+    flushSync();
+    const locate = document.querySelector<HTMLButtonElement>(".locate-btn")!;
+    expect(locate.getAttribute("aria-label")).toContain("Ada");
+    locate.click();
+    expect(focused).toEqual(["ada"]);
+    expect(document.querySelector(".card")!.classList.contains("expanded")).toBe(false);
+  });
+
   it("allows multiple player cards to be expanded at once", () => {
     rendered = mount(PlayerCards, {
       target: document.body,

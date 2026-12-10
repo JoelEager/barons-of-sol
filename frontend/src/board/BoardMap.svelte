@@ -38,6 +38,7 @@
   import { runShipBreakupPreview } from "./shipBreakupPreview";
   import type { ShipPose } from "./shipMotion";
   import {
+    SHIP_FOCUS_WIDTH_SVG,
     viewportFitInArea,
     viewportFocusOnPoint,
     type MapInsets,
@@ -320,6 +321,26 @@
 
   export function resetView() {
     fitToVisibleArea();
+  }
+
+  export function focusShip(playerId: string) {
+    const ship = drawnShips.find((row) => row.id === playerId && !row.hidden);
+    const nodeId =
+      ship?.pose.nodeId ?? players.find((p) => p.id === playerId)?.node_id;
+    const pos = nodeId ? positions.get(nodeId) : undefined;
+    if (!nodeId || !pos) return;
+    const node = boardNodesById.get(nodeId);
+    const off = ship
+      ? shipRingOffset(ship.index, ship.total, Boolean(node?.deed))
+      : { dx: 0, dy: 0 };
+    const box = rect();
+    viewport = viewportFocusOnPoint(
+      { x: pos.x + off.dx, y: pos.y + off.dy },
+      { width: box.width, height: box.height },
+      overlayInsets,
+      SHIP_FOCUS_WIDTH_SVG,
+    );
+    syncMapWidth();
   }
 
   onMount(() => {

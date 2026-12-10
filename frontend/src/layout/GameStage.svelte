@@ -278,6 +278,7 @@
             deeds={snapshot.state.deeds}
             currentPlayerId={displayedCurrentPlayerId}
             onOpenDeed={(nodeId) => openDeedCard(nodeId, false)}
+            onFocusShip={(id) => boardMap?.focusShip(id)}
           />
         </div>
 
@@ -361,6 +362,7 @@
         }}
         onOpenDeed={(nodeId) => openDeedCard(nodeId, false)}
         onOpenHowTo={openHowToPlay}
+        onFocusShip={(id) => boardMap?.focusShip(id)}
       />
       {#if error}
         <p class="mobile-error" use:shieldMapGestures>{error}</p>

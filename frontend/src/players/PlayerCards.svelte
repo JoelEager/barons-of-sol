@@ -15,6 +15,7 @@
     compact?: boolean;
     currentPlayerId?: string;
     onOpenDeed?: (nodeId: string) => void;
+    onFocusShip?: (playerId: string) => void;
   }
 
   let {
@@ -24,6 +25,7 @@
     compact = true,
     currentPlayerId = "",
     onOpenDeed,
+    onFocusShip,
   }: Props = $props();
 
   let expandedIds = $state<string[]>([]);
@@ -100,63 +102,90 @@
       class:eliminated={player.eliminated}
       class:expanded={open}
     >
-      <button
-        type="button"
-        class="card-head"
-        aria-expanded={open}
-        onclick={() => toggle(player.id)}
-      >
+      <div class="card-top">
         <span
           class="swatch"
           style={`background: ${playerShipColor(player.id)}`}
           aria-hidden="true"
         ></span>
-        <span class="info">
-          <span class="name">
-            {player.name}
-            {#if isTurn && gameState.phase !== "game_over"}
-              <span class="badge turn">●</span>
-            {/if}
-            {#if player.is_ai}<span class="badge ai">AI</span>{/if}
-            {#if player.id === viewerId}<span class="badge you">you</span>{/if}
-          </span>
-          {#if player.eliminated}
-            <span class="meta">Eliminated</span>
-          {:else}
-            <span class="meta bos-tabular">
-              {player.credits} Cr · {player.unplaced_stations} Depots · {deedsForPlayer.length}
-              {deedsForPlayer.length === 1 ? "deed" : "deeds"}
-            </span>
-            {#if fuelGauge}
-              <span class="fuel-row">
-                <span class="fuel-label">{FUEL_UNIT_NAME}</span>
-                <span
-                  class="fuel-meter"
-                  role="meter"
-                  aria-valuemin={0}
-                  aria-valuemax={board.rules.maxFuel}
-                  aria-valuenow={fuelGauge.displayFuel}
-                  aria-label="{FUEL_UNIT_NAME} {fuelGauge.displayFuel} of {board.rules.maxFuel}"
-                >
-                  {#each fuelGauge.segments as segment (segment.index)}
-                    <span
-                      class="fuel-segment"
-                      class:filled={segment.filled}
-                      class:takeover={segment.inTakeoverBand}
-                      aria-hidden="true"
-                    ></span>
-                  {/each}
-                </span>
-                <span class="fuel-value bos-tabular">{fuelGauge.displayFuel}</span>
+        <div class="head-col">
+          <button
+            type="button"
+            class="card-head"
+            aria-expanded={open}
+            onclick={() => toggle(player.id)}
+          >
+            <span class="info">
+              <span class="name">
+                {player.name}
+                {#if isTurn && gameState.phase !== "game_over"}
+                  <span class="badge turn">●</span>
+                {/if}
+                {#if player.is_ai}<span class="badge ai">AI</span>{/if}
+                {#if player.id === viewerId}<span class="badge you">you</span>{/if}
               </span>
-            {/if}
-            <span class="meta loc">
-              {nodeLabel(player.node_id)}
+              {#if player.eliminated}
+                <span class="meta">Eliminated</span>
+              {:else}
+                <span class="meta bos-tabular">
+                  {player.credits} Cr · {player.unplaced_stations} Depots · {deedsForPlayer.length}
+                  {deedsForPlayer.length === 1 ? "deed" : "deeds"}
+                </span>
+                {#if fuelGauge}
+                  <span class="fuel-row">
+                    <span class="fuel-label">{FUEL_UNIT_NAME}</span>
+                    <span
+                      class="fuel-meter"
+                      role="meter"
+                      aria-valuemin={0}
+                      aria-valuemax={board.rules.maxFuel}
+                      aria-valuenow={fuelGauge.displayFuel}
+                      aria-label="{FUEL_UNIT_NAME} {fuelGauge.displayFuel} of {board.rules.maxFuel}"
+                    >
+                      {#each fuelGauge.segments as segment (segment.index)}
+                        <span
+                          class="fuel-segment"
+                          class:filled={segment.filled}
+                          class:takeover={segment.inTakeoverBand}
+                          aria-hidden="true"
+                        ></span>
+                      {/each}
+                    </span>
+                    <span class="fuel-value bos-tabular">{fuelGauge.displayFuel}</span>
+                  </span>
+                {/if}
+              {/if}
             </span>
+          </button>
+          {#if !player.eliminated}
+            <div class="loc-row">
+              {#if onFocusShip}
+                <button
+                  type="button"
+                  class="locate-btn"
+                  style={`color: ${playerShipColor(player.id)}`}
+                  aria-label={`Center map on ${player.name}'s rocket`}
+                  title="Center map on rocket"
+                  onclick={() => onFocusShip(player.id)}
+                >
+                  <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                    <circle cx="8" cy="8" r="4.6" fill="none" stroke="currentColor" stroke-width="1.3" />
+                    <circle cx="8" cy="8" r="1.4" fill="currentColor" />
+                    <path
+                      d="M8 1v2.6M8 12.4V15M1 8h2.6M12.4 8H15"
+                      stroke="currentColor"
+                      stroke-width="1.3"
+                      stroke-linecap="round"
+                    />
+                  </svg>
+                </button>
+              {/if}
+              <span class="meta loc">{nodeLabel(player.node_id)}</span>
+            </div>
           {/if}
-        </span>
+        </div>
         <span class="chevron" aria-hidden="true">{open ? "▾" : "▸"}</span>
-      </button>
+      </div>
       {#if open && deedsForPlayer.length > 0}
         <div class="deeds">
           <DeedGroupList groups={deedDisplayGroups(player.id)} {deeds} {onOpenDeed} />
@@ -219,19 +248,63 @@
   .card.eliminated {
     opacity: 0.55;
   }
+  .card-top {
+    display: flex;
+    gap: 0.45rem;
+    align-items: stretch;
+    box-sizing: border-box;
+    padding: 0.45rem 0.5rem;
+    min-height: 2.5rem;
+  }
+  .head-col {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+  }
   .card-head {
     display: flex;
     gap: 0.45rem;
     align-items: flex-start;
     width: 100%;
-    padding: 0.45rem 0.5rem;
+    padding: 0;
     border: none;
     background: transparent;
     text-align: left;
     cursor: pointer;
     font: inherit;
     color: var(--bos-text);
-    min-height: 2.5rem;
+  }
+  .loc-row {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+  }
+  .locate-btn {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.1rem;
+    height: 1.1rem;
+    padding: 0;
+    border: 1px solid var(--bos-border);
+    border-radius: var(--bos-radius-sm);
+    background: rgba(12, 20, 36, 0.6);
+    cursor: pointer;
+    line-height: 1;
+  }
+  .locate-btn:hover {
+    border-color: var(--bos-neon-cyan);
+  }
+  .locate-btn:focus-visible {
+    outline: 2px solid var(--bos-focus);
+    outline-offset: 1px;
+  }
+  .locate-btn svg {
+    width: 0.75rem;
+    height: 0.75rem;
   }
   .swatch {
     width: 0.55rem;

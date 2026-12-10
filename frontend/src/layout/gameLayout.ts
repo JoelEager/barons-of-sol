@@ -100,6 +100,9 @@ export function isMobileLayout(viewportWidth: number): boolean {
 /** SVG coordinate width for the default mobile “follow ship” zoom (see orrery mockup mobile-focus). */
 export const MOBILE_MAP_FOCUS_WIDTH_SVG = 300;
 
+/** SVG coordinate width for the player-card “locate ship” zoom — looser than follow mode. */
+export const SHIP_FOCUS_WIDTH_SVG = 520;
+
 /** Center the viewport on a board point with a fixed SVG width (mobile follow mode). */
 export function viewportFocusOnPoint(
   point: { x: number; y: number },

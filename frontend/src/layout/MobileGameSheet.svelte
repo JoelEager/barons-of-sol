@@ -30,6 +30,7 @@
     onSheetHeight?: (px: number) => void;
     onOpenDeed?: (nodeId: string) => void;
     onOpenHowTo?: (sectionId?: HowToSectionId) => void;
+    onFocusShip?: (playerId: string) => void;
   }
 
   let {
@@ -48,6 +49,7 @@
     onSheetHeight,
     onOpenDeed,
     onOpenHowTo,
+    onFocusShip,
   }: Props = $props();
 
   let tab = $state<Tab>("action");
@@ -166,6 +168,7 @@
         compact={false}
         currentPlayerId={activePlayerId}
         {onOpenDeed}
+        {onFocusShip}
       />
     {/if}
   </div>
