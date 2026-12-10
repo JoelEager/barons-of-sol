@@ -151,7 +151,9 @@ paths rather than using `"Resource": "*"`.
         "cloudformation:ExecuteChangeSet",
         "cloudformation:GetTemplateSummary",
         "cloudformation:TagResource",
-        "cloudformation:UntagResource"
+        "cloudformation:UntagResource",
+        "cloudformation:GetTemplate",
+        "cloudformation:DescribeStackResource"
       ],
       "Resource": [
         "arn:aws:cloudformation:us-east-1:<ACCOUNT_ID>:stack/barons-of-sol/*",
