@@ -80,7 +80,7 @@ export function primaryActionHelp(ctx: ActionHelpContext): ActionHelpLine | null
 
   if (phase === "trade_offer") {
     return {
-      reason: "Respond to the trade, or counter with new terms.",
+      reason: "Accept, decline, or counter with new terms.",
       rule: "trading",
     };
   }

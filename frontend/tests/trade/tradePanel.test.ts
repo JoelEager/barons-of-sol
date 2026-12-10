@@ -180,6 +180,10 @@ describe("trade entry", () => {
       closeTradeSheet();
       flushSync();
     }
+    button("Respond to trade offer")!.click();
+    flushSync();
+    await tick();
+    expect(tradeDialog()).toBeTruthy();
     button("Counter")!.click();
     flushSync();
     await tick();

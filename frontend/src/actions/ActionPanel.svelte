@@ -24,11 +24,7 @@
   import { primaryActionHelp } from "./actionPanelHelp";
   import type { HowToSectionId } from "../howto/howToSections";
   import TradeSheet from "../trade/TradeSheet.svelte";
-  import {
-    MAX_TRADE_COUNTERS,
-    parseTradeOffer,
-    viewerTerms,
-  } from "../trade/tradeModel";
+  import { parseTradeOffer } from "../trade/tradeModel";
   import { playerDisplayName } from "../players/playerNames";
   import {
     BANK_NAME,
@@ -146,7 +142,6 @@
       tradeOffer.get_credits,
     ].join("|");
   });
-  const viewerTrade = $derived(tradeOffer ? viewerTerms(tradeOffer, playerId) : null);
 
   const actionHelp = $derived(
     primaryActionHelp({
@@ -166,7 +161,7 @@
     Boolean(gameState.players.find((player) => player.id === actingId)?.is_ai),
   );
 
-  function showTrade(next: "compose" | "counter") {
+  function showTrade(next: "compose" | "respond" | "counter") {
     tradeIntent = next;
     tradeOpen = true;
   }
@@ -266,20 +261,9 @@
   <p>AI is taking this turn.</p>
 {:else if !iCanAct}
   <p>Waiting for {actingName}.</p>
-{:else if gameState.phase === "trade_offer" && tradeOffer && viewerTrade}
-  <p>Counter {tradeOffer.counters_used} of {MAX_TRADE_COUNTERS}</p>
-  <p>
-    You give {viewerTrade.giveDeeds.map((id) => nodeLabel(id)).join(", ") || "no deeds"}
-    and {viewerTrade.giveCredits} {CURRENCY_NAME}.
-    You get {viewerTrade.getDeeds.map((id) => nodeLabel(id)).join(", ") || "no deeds"}
-    and {viewerTrade.getCredits} {CURRENCY_NAME}.
-  </p>
+{:else if gameState.phase === "trade_offer" && tradeOffer}
   <div class="row">
-    <button type="button" onclick={() => act("accept_trade")}>Accept</button>
-    {#if tradeOffer.counters_used < MAX_TRADE_COUNTERS}
-      <button type="button" onclick={() => showTrade("counter")}>Counter</button>
-    {/if}
-    <button type="button" onclick={() => act("decline_trade")}>Decline</button>
+    <button type="button" onclick={() => showTrade("respond")}>Respond to trade offer</button>
   </div>
   {@render actionHelpLine()}
 {:else if gameState.phase === "pre_roll" || gameState.phase === "post_roll"}
