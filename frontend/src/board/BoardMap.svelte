@@ -4,6 +4,7 @@
   import {
     buildBoardEdges,
     groupColor,
+    LAYOUT_MIN_NODE_DISTANCE,
     layoutById,
     layoutViewBox,
     nodeDisplayLabel,
@@ -239,7 +240,13 @@
   });
 
   function nodeClickAction(node: BoardNode): "deed" | null {
-    return node.deed && onOpenDeed ? "deed" : null;
+    const hasCard =
+      node.deed ||
+      node.start ||
+      node.kind === "space" ||
+      node.kind === "space_bar" ||
+      node.kind.startsWith("well_");
+    return hasCard && onOpenDeed ? "deed" : null;
   }
 
   function nodeFromTarget(target: EventTarget | null): BoardNode | null {
@@ -487,6 +494,10 @@
   function nodeRadius(node: BoardNode): number {
     return bodyDiskRadius(node);
   }
+
+  // Invisible click target for small icon markers; sized so neighbors' hit
+  // circles can't overlap while the layout's minimum node gap holds.
+  const ICON_HIT_RADIUS = LAYOUT_MIN_NODE_DISTANCE / 2 - 1;
 </script>
 
 <section class="board-wrap" aria-label="Solar system board">
@@ -664,23 +675,25 @@
             {/if}
           {:else}
             {@const icon = locationIconPath(node.kind, node)}
-            <g
-              class:deed-inspect={clickAction === "deed"}
-              transform={`scale(${locationIconScale(node.kind)})`}
-            >
-              {#if icon}
-                <path
-                  d={icon}
-                  fill={locationIconFill(node.kind)}
-                  fill-rule="nonzero"
-                  stroke="#05070f"
-                  stroke-width={node.kind === "space" || node.kind === "space_bar" || node.kind === "well_orbit" || node.kind === "well_pull" ? 0.35 : 0.8}
-                  stroke-linejoin="round"
-                  stroke-linecap="round"
-                  paint-order="stroke fill"
-                  filter={landable ? "url(#glow-legal)" : undefined}
-                />
+            <g class:deed-inspect={clickAction === "deed"}>
+              {#if clickAction}
+                <circle class="node-hit" r={ICON_HIT_RADIUS} fill="transparent" />
               {/if}
+              <g transform={`scale(${locationIconScale(node.kind)})`}>
+                {#if icon}
+                  <path
+                    d={icon}
+                    fill={locationIconFill(node.kind)}
+                    fill-rule="nonzero"
+                    stroke="#05070f"
+                    stroke-width={node.kind === "space" || node.kind === "space_bar" || node.kind === "well_orbit" || node.kind === "well_pull" ? 0.35 : 0.8}
+                    stroke-linejoin="round"
+                    stroke-linecap="round"
+                    paint-order="stroke fill"
+                    filter={landable ? "url(#glow-legal)" : undefined}
+                  />
+                {/if}
+              </g>
             </g>
           {/if}
           {#if showsMapLabel(node.kind)}

@@ -6,6 +6,7 @@
   import {
     BANK_NAME,
     CURRENCY_NAME,
+    FLARE_DECK_NAME,
     FUEL_DEPOT_NAME,
     FUEL_DEPOT_NAME_PLURAL,
     FUEL_UNIT_NAME_SINGULAR,
@@ -61,6 +62,17 @@
   const depotPrice = $derived(
     node?.kind === "station" ? board.rules.stationPrice : null,
   );
+  const infoNote = $derived.by(() => {
+    if (node?.kind === "space")
+      return "Open space. Ships can stop here but nothing happens.";
+    if (node?.kind === "well_orbit")
+      return "Transit only; ships can't stop here. If a move would end here, the ship continues orbiting instead.";
+    if (node?.kind === "well_pull")
+      return "Transit only; ships can't stop here. If a move would end here, the ship lands on the preceding planet instead.";
+    if (node?.kind === "space_bar")
+      return `When starting your turn here you draw a ${FLARE_DECK_NAME} card instead of rolling to move.`;
+    return "";
+  });
   const incomeLabel = $derived.by(() => {
     if (!stationIncome) return "";
     if (stationIncome.type === "credits") {
@@ -78,8 +90,8 @@
   }
 </script>
 
-{#if node && deed}
-  {#if compact}
+{#if node && (deed || node.start || infoNote)}
+  {#if compact && deed}
     <article class="deed-compact bos-panel" aria-label={`${NODE_NAMES[node.id] ?? node.id} deed summary`}>
       <div class="compact-grid bos-tabular">
         <span class="k">{CURRENCY_NAME}</span>
@@ -105,12 +117,30 @@
         <div class="head-text">
           <h2 id="deed-card-title" class="bos-display">{NODE_NAMES[node.id] ?? node.id}</h2>
           <p class="sub">
-            {deed.price} {CURRENCY_NAME} · {ownerLabel === "Unowned" ? "Unowned" : `Owned by ${ownerLabel}`}
+            {#if deed}
+              {deed.price} {CURRENCY_NAME} · {ownerLabel === "Unowned" ? "Unowned" : `Owned by ${ownerLabel}`}
+            {:else}
+              Not for sale
+            {/if}
           </p>
         </div>
       </header>
 
-      {#if stationIncome}
+      {#if node.start}
+        <div class="hero bos-tabular">
+          <div class="hero-stat">
+            <span class="hero-label">Landing income</span>
+            <span class="hero-value">{board.rules.landEarthCredits}</span>
+          </div>
+          <div class="hero-stat">
+            <span class="hero-label">{FUEL_UNIT_NAME_SINGULAR}</span>
+            <span class="hero-value">{board.rules.earthFuelPrice}</span>
+          </div>
+        </div>
+        <p class="station-deed-note">
+          Passing {NODE_NAMES[node.id] ?? node.id} pays {board.rules.passEarthCredits} {CURRENCY_NAME}.
+        </p>
+      {:else if stationIncome}
         <div class="hero bos-tabular">
           <div class="hero-stat">
             <span class="hero-label">Landing income</span>
@@ -124,7 +154,7 @@
         <p class="station-deed-note">
           No rent. If purchased and another player lands here, this income goes to the owner instead.
         </p>
-      {:else}
+      {:else if deed}
         <div class="hero bos-tabular">
           <div class="hero-stat">
             <span class="hero-label">Rent</span>
@@ -159,6 +189,8 @@
             {/each}
           </tbody>
         </table>
+      {:else}
+        <p class="station-deed-note">{infoNote}</p>
       {/if}
 
       {#if members.length > 0}
@@ -188,7 +220,9 @@
         <p class="flavor">{flavor}</p>
       {/if}
 
-      <p class="syndicate-note">{BANK_NAME} holds unowned deeds.</p>
+      {#if deed}
+        <p class="syndicate-note">{BANK_NAME} holds unowned deeds.</p>
+      {/if}
     </div>
   {/if}
 {/if}

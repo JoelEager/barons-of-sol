@@ -450,6 +450,52 @@ describe("deed inspection", () => {
     expect(onOpenDeed).toHaveBeenCalledWith("Dock_Solar");
   });
 
+  it("opens the Earth card from the start node's disk", () => {
+    const { svg, onOpenDeed } = renderDeedMap();
+    const marker = nodeByName("Earth").querySelector("circle.deed-pointer")!;
+    const capture = vi.fn();
+    Object.assign(svg, { setPointerCapture: capture, releasePointerCapture: vi.fn() });
+
+    pointer(marker, "pointerdown", 100);
+    pointer(marker, "pointerup", 100);
+    marker.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+
+    expect(onOpenDeed).toHaveBeenCalledWith("Earth");
+  });
+
+  it.each([
+    ["Earth-Jupiter Lane 1", "Space_Earth_Jupiter_1"],
+    ["Saturn Gravity Well 1", "Well_Saturn_1"],
+    ["Uranus Space Bar", "SpaceBar_Uranus"],
+  ])("opens the %s card from its node icon", (name, nodeId) => {
+    const { svg, onOpenDeed } = renderDeedMap();
+    const icon = nodeByName(name).querySelector(".deed-inspect")!;
+    const target = icon.querySelector("path") ?? icon;
+    const capture = vi.fn();
+    Object.assign(svg, { setPointerCapture: capture, releasePointerCapture: vi.fn() });
+
+    pointer(target, "pointerdown", 100);
+    expect(capture).not.toHaveBeenCalled();
+    pointer(target, "pointerup", 100);
+    target.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+
+    expect(onOpenDeed).toHaveBeenCalledWith(nodeId);
+  });
+
+  it("opens the lane card from the hit area covering the icon's empty center", () => {
+    const { svg, onOpenDeed } = renderDeedMap();
+    const hit = nodeByName("Earth-Jupiter Lane 1").querySelector(".node-hit")!;
+    const capture = vi.fn();
+    Object.assign(svg, { setPointerCapture: capture, releasePointerCapture: vi.fn() });
+
+    pointer(hit, "pointerdown", 100);
+    expect(capture).not.toHaveBeenCalled();
+    pointer(hit, "pointerup", 100);
+    hit.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+
+    expect(onOpenDeed).toHaveBeenCalledWith("Space_Earth_Jupiter_1");
+  });
+
   it("captures a deed-marker gesture once it becomes a drag and suppresses inspection", async () => {
     const { svg, onOpenDeed } = renderDeedMap();
     const marker = nodeByName("Mars").querySelector("circle.deed-pointer")!;
