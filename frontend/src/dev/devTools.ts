@@ -21,6 +21,11 @@ export const DEED_NODES: BoardNode[] = board.nodes
   .filter((node) => node.deed)
   .sort((a, b) => a.id.localeCompare(b.id));
 
+/** Depots only sit on bodies (planets and moons), matching the place_station rule. */
+export function deedSupportsStation(nodeId: string): boolean {
+  return board.nodes.find((node) => node.id === nodeId)?.kind === "body";
+}
+
 export interface TuneSeatFields {
   credits: string | number | null;
   fuel: string | number | null;

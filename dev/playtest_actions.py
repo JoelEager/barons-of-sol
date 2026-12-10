@@ -16,11 +16,13 @@ def register_playtest_actions():
 def _dev_grant(state, node_id, *, owner_id=None, has_station=False):
     board = get_board()
     try:
-        board.node(node_id)
+        node = board.node(node_id)
     except Exception as exc:
         raise ActionError("unknown node") from exc
-    if board.node(node_id).deed is None:
+    if node.deed is None:
         raise ActionError("this node has no deed")
+    if has_station and node.kind != "body":
+        raise ActionError("a Fuel Depot goes on a planet or moon")
     owner_id = owner_id or current_player(state).id
     deeds = dict(state.deeds)
     deeds[node_id] = DeedState(owner_id=owner_id, has_station=has_station)

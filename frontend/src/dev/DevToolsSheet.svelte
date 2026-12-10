@@ -6,6 +6,7 @@
     DEED_NODES,
     LANDABLE_NODES,
     currentTurnPlayerHasShip,
+    deedSupportsStation,
     grantDeedArgs,
     placeShipArgs,
     tuneSeatArgs,
@@ -69,6 +70,7 @@
   );
   const shipReady = $derived(placeShipArgs(shipNode, shipFuel) !== null);
   const deedReady = $derived(deedNode !== "");
+  const deedIsBody = $derived(deedSupportsStation(deedNode));
   const breakupPreviewReady = $derived(currentTurnPlayerHasShip(gameState));
 
   function onKeydown(event: KeyboardEvent) {
@@ -108,7 +110,7 @@
   }
 
   function submitDeed() {
-    const args = grantDeedArgs(deedNode, deedOwner, deedStation);
+    const args = grantDeedArgs(deedNode, deedOwner, deedStation && deedIsBody);
     if (args) act("dev_grant_deed", args);
   }
 
@@ -271,7 +273,14 @@
             </select>
           </label>
           <label class="inline">
-            <input type="checkbox" bind:checked={deedStation} />
+            <input
+              type="checkbox"
+              checked={deedStation && deedIsBody}
+              disabled={!deedIsBody}
+              onchange={(event) => {
+                deedStation = event.currentTarget.checked;
+              }}
+            />
             Station built
           </label>
         </div>

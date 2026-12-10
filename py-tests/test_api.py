@@ -222,6 +222,37 @@ class TestApi(unittest.TestCase):
         )
         self.assertEqual(wrong["statusCode"], 400)
 
+    def test_dev_grant_deed_rejects_station_off_body(self):
+        created = self._call(
+            "POST", "/api/games", {"players": ["ada", "bea"], "firstPlayer": "ada"}
+        )
+        game = json.loads(created["body"])
+        token = game["seats"][0]["token"]
+        docked = self._call(
+            "POST",
+            f"/api/games/{game['gameId']}/actions",
+            {
+                "version": 1,
+                "action": "dev_grant_deed",
+                "args": {"node_id": "Dock_Solar", "has_station": True},
+            },
+            headers={"x-player-token": token},
+        )
+        self.assertEqual(docked["statusCode"], 400)
+        granted = self._call(
+            "POST",
+            f"/api/games/{game['gameId']}/actions",
+            {
+                "version": 1,
+                "action": "dev_grant_deed",
+                "args": {"node_id": "Mercury", "has_station": True},
+            },
+            headers={"x-player-token": token},
+        )
+        self.assertEqual(granted["statusCode"], 200)
+        body = json.loads(granted["body"])
+        self.assertTrue(body["state"]["deeds"]["Mercury"]["has_station"])
+
     def test_rename_player_anytime(self):
         created = self._call(
             "POST", "/api/games", {"players": ["ada", "bea"], "firstPlayer": "ada"}
