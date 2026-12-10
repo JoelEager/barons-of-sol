@@ -417,7 +417,10 @@
       type="button"
       disabled={!sellTokensRule.ok}
       onclick={() => act("sell_tokens", { count: 1 })}
-    >Sell 1 {FUEL_DEPOT_NAME} to {BANK_NAME}</button>
+    >Sell 1 {FUEL_DEPOT_NAME}</button>
+    {#if myTurn}
+      <button type="button" onclick={() => showTrade("compose")}>Trade</button>
+    {/if}
   </div>
   {#if myDeeds.length > 0}
     <div class="sub"></div>
@@ -437,9 +440,6 @@
   {/if}
   <div class="row">
     <button type="button" onclick={() => act("declare_bankruptcy")}>Declare bankruptcy</button>
-    {#if myTurn}
-      <button type="button" onclick={() => showTrade("compose")}>Trade</button>
-    {/if}
   </div>
 {:else if gameState.phase === "stranded"}
   {@render actionHelpLine()}
