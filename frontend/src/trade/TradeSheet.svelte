@@ -225,7 +225,10 @@
   });
 
   $effect(() => {
-    if (!open) return;
+    if (!open) {
+      if (mode !== "compose") sessionKey = "";
+      return;
+    }
     const key = offerSession();
     if (sessionKey === key) return;
     sessionKey = key;

@@ -207,6 +207,29 @@ describe("trade entry", () => {
     expect(tradeDialog()).toBeTruthy();
   });
 
+  it("reopens the offer view after closing the sheet from counter mode", async () => {
+    await mountHost({
+      gameState: openTradeOffer(),
+      playerId: "bea",
+      myTurn: false,
+      myMove: true,
+    });
+    expect(tradeDialog()).toBeTruthy();
+    button("Counter")!.click();
+    flushSync();
+    await tick();
+    expect(document.getElementById("trade-title")?.textContent).toBe("Counter trade");
+    closeTradeSheet();
+    flushSync();
+
+    button("Respond to trade offer")!.click();
+    flushSync();
+    await tick();
+    expect(tradeDialog()).toBeTruthy();
+    expect(document.getElementById("trade-title")?.textContent).toBe("Trade offer");
+    expect(button("Accept")).toBeTruthy();
+  });
+
   it("closes the trade sheet when switching from acting partner to the waiting turn owner", async () => {
     await mountHost({
       gameState: openTradeOffer(),
