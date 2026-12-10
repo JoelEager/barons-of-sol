@@ -288,9 +288,6 @@
         {:else}
           {@render review()}
         {/if}
-        {#if step !== "review"}
-          {@render impactBox()}
-        {/if}
       {:else}
         {#if mode === "compose"}
           <div class="partner-row">
