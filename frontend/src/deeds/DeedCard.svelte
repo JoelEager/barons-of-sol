@@ -54,6 +54,9 @@
   const compactRentIfBought = $derived(
     buyerId ? (rentIfPurchased(deeds, nodeId, buyerId) ?? heroRent) : heroRent,
   );
+  const compactPrice = $derived(
+    (deed?.price ?? 0) + (held?.has_station ? board.rules.stationPrice : 0),
+  );
 
   const members = $derived(groupId ? groupMemberNodeIds(groupId) : []);
   const stationIncome = $derived(
@@ -95,7 +98,7 @@
     <article class="deed-compact bos-panel" aria-label={`${NODE_NAMES[node.id] ?? node.id} deed summary`}>
       <div class="compact-grid bos-tabular">
         <span class="k">{CURRENCY_NAME}</span>
-        <span class="v">{deed.price}</span>
+        <span class="v">{compactPrice}</span>
         {#if stationIncome}
           <span class="k">Income</span>
           <span class="v">{incomeLabel}</span>

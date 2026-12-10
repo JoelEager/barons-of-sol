@@ -426,6 +426,15 @@ describe("game action affordances", () => {
     expect(actionButton("Decline")?.disabled).toBe(false);
   });
 
+  it("adds the Fuel Depot price to the compact deed price when one is installed", () => {
+    renderActionPanel({
+      phase: "buy",
+      deeds: { Mars: { owner_id: null, has_station: true } },
+      pending: { kind: "buy", node_id: "Mars", price: 795 },
+    });
+    expect(document.querySelector(".deed-compact")?.textContent).toContain("795");
+  });
+
   it("disables accepting a takeover when its price is unaffordable", () => {
     const pending = { kind: "takeover", node_id: "Mars", price: 180, owner_id: "bea" };
     renderActionPanel({ phase: "takeover", pending, player: player({ credits: 180 }) });
