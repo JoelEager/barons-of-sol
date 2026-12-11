@@ -16,8 +16,8 @@ system buying deeds on planets, moons, and space stations, then charging rent
 to anyone who lands on them. Moving burns Fusion Pellets, refueled at
 docks and Fuel Depots, and rolling doubles draws a Solar Flare card. Players who 
 go bankrupt, run out of fuel, or camp on one space for five turns are
-eliminated, and the last player left wins. 
-Join a table with a game code, no accounts needed.
+eliminated, and the last player left wins. Join a table with a game code, no accounts 
+required.
 
 ## Repository structure
 

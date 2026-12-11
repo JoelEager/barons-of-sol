@@ -103,8 +103,8 @@
       Circle the solar system buying deeds on planets, moons, and space stations,
       then charge rent to anyone who lands on them. Moving burns {FUEL_UNIT_NAME},
       refueled at docks and {FUEL_DEPOT_NAME_PLURAL}, and rolling doubles draws
-      a {FLARE_DECK_NAME} card. Players who go bankrupt, run out of fuel, or camp on one
-      space for {board.rules.campTurnLimit} turns are eliminated, and the last player left wins.
+      a {FLARE_DECK_NAME} card. Players who go bankrupt or get stuck due to low fuel 
+      are eliminated, and the last player left wins.
     </p>
   </header>
   <section class="panel lobby">
