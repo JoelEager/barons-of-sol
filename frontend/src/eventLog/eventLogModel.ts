@@ -255,6 +255,8 @@ export function turnEventFragment(event: GameEvent, subjectId: string): string |
       return "Declared bankruptcy";
     case "eliminated":
       return "Eliminated";
+    case "camp_warning":
+      return `Camping at ${spaceLabel(event.node_id)}; ${event.amount ?? 0} ${event.amount === 1 ? "turn" : "turns"} left to move`;
     case "stranded":
       return `Stranded at ${spaceLabel(event.node_id)}`;
     case "game_started":
@@ -399,6 +401,8 @@ export function describeEvent(
       return `${who} collected ${event.amount ?? 0} ${CURRENCY_NAME} at ${spaceLabel(event.node_id)}`;
     case "station_unavailable":
       return `${who} could not claim ${event.amount ?? 0} free ${event.amount === 1 ? FUEL_DEPOT_NAME : FUEL_DEPOT_NAME_PLURAL} at ${spaceLabel(event.node_id)} — supply empty`;
+    case "camp_warning":
+      return `${who} is camping at ${spaceLabel(event.node_id)}; ${event.amount ?? 0} ${event.amount === 1 ? "turn" : "turns"} left to move`;
     case "eliminated":
       return `${who} was eliminated (${(event.detail ?? "out").replaceAll("_", " ")})`;
     case "renamed":

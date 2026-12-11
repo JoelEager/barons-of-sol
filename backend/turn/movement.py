@@ -105,14 +105,22 @@ def end_turn(state, *, board=None):
     board = get_board() if board is None else board
     _require_phase(state, POST_ROLL)
     player = current_player(state)
-    if player.node_id == player.camp_node_id:
-        camp_turns = player.camp_turns + 1
-    else:
-        camp_turns = 1
+    camped_again = player.node_id == player.camp_node_id
+    camp_turns = player.camp_turns + 1 if camped_again else 1
     if camp_turns >= board.rules.camp_turn_limit:
         return _eliminate(state, player, "camping")
     state = _put_player(
         state,
         replace(player, camp_node_id=player.node_id, camp_turns=camp_turns),
     )
+    if camped_again:
+        state = _with_log(
+            state,
+            Event(
+                kind="camp_warning",
+                player_id=player.id,
+                node_id=player.node_id,
+                amount=board.rules.camp_turn_limit - camp_turns,
+            ),
+        )
     return _advance(state)

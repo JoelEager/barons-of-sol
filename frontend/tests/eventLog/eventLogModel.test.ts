@@ -202,6 +202,19 @@ describe("describeEvent", () => {
     expect(describeEvent(log[1], labels, log, 1)).toContain("already there");
   });
 
+  it("warns how many turns remain before camping elimination", () => {
+    const log: GameEvent[] = [
+      ev({ kind: "camp_warning", node_id: "Mars", amount: 3 }),
+      ev({ kind: "camp_warning", node_id: "Mars", amount: 1 }),
+    ];
+    expect(describeEvent(log[0], labels, log, 0)).toBe(
+      "Ada is camping at Mars; 3 turns left to move",
+    );
+    expect(describeEvent(log[1], labels, log, 1)).toBe(
+      "Ada is camping at Mars; 1 turn left to move",
+    );
+  });
+
   it("names old and new seats on renamed", () => {
     const log: GameEvent[] = [
       ev({ kind: "renamed", player_id: "ada", detail: "Captain Ada" }),
@@ -232,6 +245,16 @@ describe("describeEvent", () => {
 });
 
 describe("summarizeTurn", () => {
+  it("counts the turns left on a camp warning", () => {
+    const events = [
+      { event: ev({ kind: "camp_warning", node_id: "Mars", amount: 3 }), logIndex: 0 },
+      { event: ev({ kind: "camp_warning", node_id: "Mars", amount: 1 }), logIndex: 1 },
+    ];
+    expect(summarizeTurn(events, "ada")).toBe(
+      "Camping at Mars; 3 turns left to move; Camping at Mars; 1 turn left to move",
+    );
+  });
+
   it("builds a short line from key outcomes", () => {
     const events = [
       { event: ev({ kind: "moved", node_id: "Mars" }), logIndex: 0 },

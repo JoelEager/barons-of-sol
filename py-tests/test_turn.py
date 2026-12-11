@@ -552,6 +552,7 @@ class TestCamping(unittest.TestCase):
         self.assertEqual(ada.camp_node_id, "Earth")
         self.assertEqual(ada.camp_turns, 1)
         self.assertIn("turn_ended", _kinds(state))
+        self.assertNotIn("camp_warning", _kinds(state))
 
     def test_ending_on_the_same_node_counts_up(self):
         state = _seat(
@@ -562,6 +563,27 @@ class TestCamping(unittest.TestCase):
         ada = state.players[0]
         self.assertFalse(ada.eliminated)
         self.assertEqual(ada.camp_turns, 4)
+
+    def test_the_camp_count_ticking_up_logs_a_warning(self):
+        state = _seat(
+            new_game(("ada", "bea")), "ada", node_id="Mars", camp_node_id="Mars", camp_turns=2
+        )
+        state = replace(state, phase=POST_ROLL)
+        state = end_turn(state)
+        self.assertEqual(state.log[-2].kind, "camp_warning")
+        self.assertEqual(state.log[-2].player_id, "ada")
+        self.assertEqual(state.log[-2].node_id, "Mars")
+        self.assertEqual(state.log[-2].amount, RULES.camp_turn_limit - 3)
+        self.assertEqual(state.log[-1].kind, "turn_ended")
+
+    def test_starting_a_new_camp_count_logs_no_warning(self):
+        state = _seat(
+            new_game(("ada", "bea")), "ada", node_id="Venus", camp_node_id="Mars", camp_turns=4
+        )
+        state = replace(state, phase=POST_ROLL)
+        state = end_turn(state)
+        self.assertNotIn("camp_warning", _kinds(state))
+        self.assertEqual(state.log[-1].kind, "turn_ended")
 
     def test_landing_elsewhere_resets_the_camp_count(self):
         state = _seat(
@@ -592,6 +614,7 @@ class TestCamping(unittest.TestCase):
         self.assertEqual(state.log[-2].node_id, "Mars")
         self.assertEqual(state.log[-1].kind, "turn_ended")
         self.assertEqual(current_player(state).id, "bea")
+        self.assertNotIn("camp_warning", _kinds(state))
 
     def test_camping_returns_the_holdings_to_the_syndicate(self):
         state = _seat(

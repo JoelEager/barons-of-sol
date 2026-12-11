@@ -57,6 +57,40 @@ describe("toastEntries window", () => {
     ]);
   });
 
+  it("keeps the viewer's camp warning up until they roll again", () => {
+    const events: GameEvent[] = [
+      ev({ kind: "moved", node_id: "Mars", dice: [3, 4] }),
+      ev({ kind: "camp_warning", node_id: "Mars", amount: 3 }),
+      ev({ kind: "turn_ended", player_id: "ada", other_id: "bea" }),
+      ev({ kind: "turn_ended", player_id: "bea", other_id: "ada" }),
+    ];
+    expect(texts(events)).toEqual(["Camping at Mars; 3 turns left to move"]);
+
+    const afterRoll: GameEvent[] = [
+      ...events,
+      ev({ kind: "moved", node_id: "Venus", dice: [1, 2] }),
+    ];
+    expect(texts(afterRoll)).toEqual([]);
+  });
+
+  it("says one turn left to move on the turn before elimination", () => {
+    const events: GameEvent[] = [
+      ev({ kind: "moved", node_id: "Mars", dice: [3, 4] }),
+      ev({ kind: "camp_warning", node_id: "Mars", amount: 1 }),
+      ev({ kind: "turn_ended", player_id: "ada", other_id: "bea" }),
+    ];
+    expect(texts(events)).toEqual(["Camping at Mars; 1 turn left to move"]);
+  });
+
+  it("does not toast another player's camp warning", () => {
+    const events: GameEvent[] = [
+      ev({ kind: "turn_ended", player_id: "ada", other_id: "bea" }),
+      ev({ kind: "camp_warning", player_id: "bea", node_id: "Mars", amount: 2 }),
+      ev({ kind: "turn_ended", player_id: "bea", other_id: "ada" }),
+    ];
+    expect(texts(events)).toEqual([]);
+  });
+
   it("returns nothing for empty logs and unknown players", () => {
     expect(toastEntries([], "ada", labels)).toEqual([]);
     expect(toastEntries([ev({ kind: "rent_paid", other_id: "ada", amount: 10 })], "", labels)).toEqual([]);

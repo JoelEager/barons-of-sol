@@ -46,19 +46,27 @@ const CONSEQUENCE_KINDS = new Set([
   "landed_earth",
   "bankrupt",
   "eliminated",
+  "camp_warning",
 ]);
 
 /**
  * Toast entries become visible after the viewer's last `turn_ended` and stay
  * until their next roll, or appear after that roll and clear at `turn_ended`.
  * Both lifetimes share one boundary: the latest event that is the viewer's
- * `turn_ended` or a dice-bearing event of theirs.
+ * `turn_ended` or a dice-bearing event of theirs. A `camp_warning` is logged
+ * right before the viewer's `turn_ended`, so the boundary reaches back one
+ * event to keep it up until they roll again.
  */
 function toastWindowStart(events: GameEvent[], playerId: string): number {
   for (let index = events.length - 1; index >= 0; index--) {
     const event = events[index];
     if (event.player_id !== playerId) continue;
-    if (event.kind === "turn_ended") return index + 1;
+    if (event.kind === "turn_ended") {
+      const prior = index > 0 ? events[index - 1] : undefined;
+      return prior?.kind === "camp_warning" && prior.player_id === playerId
+        ? index - 1
+        : index + 1;
+    }
     if (event.dice && event.dice.length > 0) return index + 1;
   }
   return 0;
@@ -147,6 +155,7 @@ function consequenceFragment(
         : "";
       return { tone: "negative", text: `Declared bankruptcy${handoff}` };
     }
+    case "camp_warning":
     case "eliminated": {
       const fragment = turnEventFragment(event, playerId);
       return fragment ? { tone: "negative", text: fragment } : null;
