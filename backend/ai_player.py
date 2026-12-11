@@ -3,17 +3,20 @@
 During a free-action phase, the AI buys Fuel Depots until it holds three
 unplaced while at a Trader Station, limited by its Credits and the supply.
 If it has few fuel pellets on its own station-eligible body, it first places
-a Fuel Depot there and then refuels for free. It otherwise refuels to the
-minimum needed to depart before rolling, or fills its tank after moving when
-it can afford the entire purchase. It never places Fuel Depots on remote
-properties.
+a Fuel Depot there and then refuels for free. It otherwise refuels before
+rolling toward a tunable target, selling a deed when the Credits in hand
+cannot cover the fill; after moving it buys as much of a full tank as the
+Credits cover. A partial buy still lifts the tank to the departure minimum.
+It never places Fuel Depots on remote properties.
 
 It chooses randomly among offered destinations and deed claims, always
 accepts affordable purchase and takeover offers, and resolves other
-required choices without further planning. When in debt, it sells all
-unplaced Fuel Depots, then owned deeds one at a time, before declaring
-bankruptcy. It never opens a trade. When a trade is waiting on it, it
-answers from `ai_trade` and does not wait for a browser decision.
+required choices without further planning. When in debt, it sells just
+enough unplaced Fuel Depots to cover what it owes while keeping one in
+reserve, then owned deeds one at a time, and the last depot only once the
+deeds are gone, before declaring bankruptcy. It never opens a trade. When
+a trade is waiting on it, it answers from `ai_trade` and does not wait
+for a browser decision.
 """
 
 import secrets
@@ -43,6 +46,8 @@ from turn import (
 
 STATION_TOKEN_TARGET = 3
 FUEL_DEPOT_PLACEMENT_THRESHOLD = 16
+PRE_ROLL_FUEL_TARGET = 9
+DEBT_TOKEN_RESERVE = 1
 
 
 def plan_ai_step(state: GameState) -> tuple[str, dict] | None:
@@ -76,18 +81,29 @@ def plan_ai_step(state: GameState) -> tuple[str, dict] | None:
     if state.phase == STRANDED:
         return ("resolve_stranded", {})
     if state.phase == DEBT:
-        if player.unplaced_stations:
-            return ("sell_tokens", {"count": player.unplaced_stations})
+        board = get_board()
+        needed = max(
+            0,
+            -(-(state.pending.amount - player.credits) // board.rules.station_price),
+        )
+        sellable = player.unplaced_stations - DEBT_TOKEN_RESERVE
+        if needed and sellable > 0:
+            return ("sell_tokens", {"count": min(sellable, needed)})
         owned = _owned_deeds(state, player.id)
         if owned:
             return ("sell_deed", {"node_id": _choice(owned)})
+        if needed and player.unplaced_stations:
+            return ("sell_tokens", {"count": min(player.unplaced_stations, needed)})
         return ("declare_bankruptcy", {})
     raise TurnError(f"AI cannot act during {state.phase}")
 
 
 def _free_action_step(state, player, *, pre_roll):
     board = get_board()
-    target = board.rules.min_fuel_to_depart if pre_roll else board.rules.max_fuel
+    if pre_roll:
+        target = max(PRE_ROLL_FUEL_TARGET, board.rules.min_fuel_to_depart)
+    else:
+        target = board.rules.max_fuel
     if board.node(player.node_id).kind == "station":
         needed = max(0, STATION_TOKEN_TARGET - player.unplaced_stations)
         count = min(needed, state.station_supply, player.credits // board.rules.station_price)
@@ -103,7 +119,14 @@ def _free_action_step(state, player, *, pre_roll):
     sale = for_sale(state.deeds, player.node_id, player.id, board)
     if sale is not None and player.fuel < target:
         pellets = min(target, board.rules.max_fuel) - player.fuel
-        if player.credits >= sale.price * pellets:
+        if pre_roll and sale.price and player.credits < sale.price * pellets:
+            owned = _owned_deeds(state, player.id)
+            if owned:
+                return ("sell_deed", {"node_id": _choice(owned)})
+        if sale.price:
+            pellets = min(pellets, player.credits // sale.price)
+        pellets = max(pellets, board.rules.min_fuel_to_depart - player.fuel)
+        if pellets and player.credits >= sale.price * pellets:
             return ("refuel", {"pellets": pellets})
     return ("roll" if pre_roll else "end_turn", {})
 

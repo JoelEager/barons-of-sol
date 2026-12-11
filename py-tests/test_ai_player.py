@@ -16,6 +16,7 @@ from turn import (
     CHOOSE_MOVE,
     DEBT,
     POST_ROLL,
+    PRE_ROLL,
     TAKEOVER,
     BuyOffer,
     ChooseMove,
@@ -172,10 +173,10 @@ class TestAiPlayer(unittest.TestCase):
         )
         action, args = plan_ai_step(state)
         state = apply_action(state, action, args)
-        self.assertEqual(plan_ai_step(state), ("refuel", {"pellets": 1}))
+        self.assertEqual(plan_ai_step(state), ("refuel", {"pellets": 8}))
         action, args = plan_ai_step(state)
         state = apply_action(state, action, args)
-        self.assertEqual(state.players[1].fuel, 2)
+        self.assertEqual(state.players[1].fuel, 9)
         self.assertEqual(state.players[1].credits, get_board().rules.start_credits)
         self.assertTrue(state.deeds["Mercury"].has_station)
 
@@ -206,6 +207,110 @@ class TestAiPlayer(unittest.TestCase):
             ("end_turn", {}),
         )
 
+    def test_ai_buys_a_partial_fill_post_roll_when_short_on_credits(self):
+        def post_roll_at_mercury(credits):
+            state = _ai_game()
+            return replace(
+                state,
+                players=tuple(
+                    replace(player, node_id="Mercury", fuel=2, credits=credits)
+                    if player.is_ai else player
+                    for player in state.players
+                ),
+                turn_index=1,
+                phase=POST_ROLL,
+                deeds={
+                    **state.deeds,
+                    "Mercury": replace(
+                        state.deeds["Mercury"], owner_id="ada", has_station=True
+                    ),
+                },
+            )
+
+        self.assertEqual(
+            plan_ai_step(post_roll_at_mercury(100)), ("refuel", {"pellets": 4})
+        )
+        self.assertEqual(
+            plan_ai_step(post_roll_at_mercury(575)), ("refuel", {"pellets": 23})
+        )
+        self.assertEqual(plan_ai_step(post_roll_at_mercury(24)), ("end_turn", {}))
+
+    def test_ai_refuels_toward_the_pre_roll_target(self):
+        def pre_roll_at_mercury(fuel, credits):
+            state = _ai_game()
+            return replace(
+                state,
+                players=tuple(
+                    replace(
+                        player, node_id="Mercury", fuel=fuel, credits=credits
+                    )
+                    if player.is_ai else player
+                    for player in state.players
+                ),
+                turn_index=1,
+                deeds={
+                    **state.deeds,
+                    "Mercury": replace(
+                        state.deeds["Mercury"], owner_id="ada", has_station=True
+                    ),
+                },
+            )
+
+        # Mercury sells at 25 Credits a pellet: a 100-Credit fill to the
+        # 9-pellet target, then the largest partial fill the Credits cover
+        # when there are no deeds to sell.
+        self.assertEqual(
+            plan_ai_step(pre_roll_at_mercury(5, 200)), ("refuel", {"pellets": 4})
+        )
+        self.assertEqual(
+            plan_ai_step(pre_roll_at_mercury(5, 75)), ("refuel", {"pellets": 3})
+        )
+        self.assertEqual(
+            plan_ai_step(pre_roll_at_mercury(5, 24)), ("roll", {})
+        )
+        # Below the departure minimum the buy is still forced up to it.
+        self.assertEqual(
+            plan_ai_step(pre_roll_at_mercury(1, 50)), ("refuel", {"pellets": 2})
+        )
+        self.assertEqual(plan_ai_step(pre_roll_at_mercury(1, 10)), ("roll", {}))
+        self.assertEqual(plan_ai_step(pre_roll_at_mercury(9, 0)), ("roll", {}))
+
+    def test_ai_sells_a_deed_to_cover_the_pre_roll_fill(self):
+        def at_mercury(phase):
+            state = _ai_game()
+            return replace(
+                state,
+                players=tuple(
+                    replace(player, node_id="Mercury", fuel=2, credits=50)
+                    if player.is_ai else player
+                    for player in state.players
+                ),
+                turn_index=1,
+                phase=phase,
+                deeds={
+                    **state.deeds,
+                    "Mercury": replace(
+                        state.deeds["Mercury"], owner_id="ada", has_station=True
+                    ),
+                    "Venus": replace(state.deeds["Venus"], owner_id="bea"),
+                },
+            )
+
+        # The 175-Credit fill needs cash the sale of Venus provides; the
+        # post-roll window settles for what the Credits in hand buy.
+        state = at_mercury(PRE_ROLL)
+        self.assertEqual(
+            plan_ai_step(state), ("sell_deed", {"node_id": "Venus"})
+        )
+        action, args = plan_ai_step(state)
+        state = apply_action(state, action, args)
+        self.assertEqual(
+            plan_ai_step(state), ("refuel", {"pellets": 7})
+        )
+        self.assertEqual(
+            plan_ai_step(at_mercury(POST_ROLL)), ("refuel", {"pellets": 2})
+        )
+
     def test_ai_randomly_selects_a_flare_deed(self):
         state = replace(
             _ai_game(),
@@ -218,6 +323,45 @@ class TestAiPlayer(unittest.TestCase):
                 plan_ai_step(state),
                 ("choose_flare_deed", {"node_id": "Venus"}),
             )
+
+    def test_ai_sells_only_the_tokens_needed_to_cover_a_debt(self):
+        def debt_state(tokens, credits, amount, deeds_owned=()):
+            state = _ai_game()
+            deeds = dict(state.deeds)
+            for node_id in deeds_owned:
+                deeds[node_id] = replace(deeds[node_id], owner_id="bea")
+            return replace(
+                state,
+                players=tuple(
+                    replace(
+                        player, credits=credits, unplaced_stations=tokens
+                    )
+                    if player.is_ai else player
+                    for player in state.players
+                ),
+                turn_index=1,
+                phase=DEBT,
+                pending=DebtDue("bea", "ada", amount, "Mercury"),
+                deeds=deeds,
+            )
+
+        # 1000 short: two 500-Credit depot sales cover it and no more.
+        self.assertEqual(
+            plan_ai_step(debt_state(3, 100, 1100)), ("sell_tokens", {"count": 2})
+        )
+        self.assertEqual(
+            plan_ai_step(debt_state(3, 500, 600)), ("sell_tokens", {"count": 1})
+        )
+        # One depot stays in reserve while owned deeds are still on hand;
+        # the reserve depot sells only once the deeds are gone.
+        state = debt_state(2, 100, 100000, deeds_owned=("Venus",))
+        self.assertEqual(plan_ai_step(state), ("sell_tokens", {"count": 1}))
+        state = apply_action(state, "sell_tokens", {"count": 1})
+        self.assertEqual(plan_ai_step(state), ("sell_deed", {"node_id": "Venus"}))
+        state = apply_action(state, "sell_deed", {"node_id": "Venus"})
+        self.assertEqual(plan_ai_step(state), ("sell_tokens", {"count": 1}))
+        state = apply_action(state, "sell_tokens", {"count": 1})
+        self.assertEqual(plan_ai_step(state), ("declare_bankruptcy", {}))
 
     def test_ai_liquidates_tokens_before_bankruptcy(self):
         state = replace(
