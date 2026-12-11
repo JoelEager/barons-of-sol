@@ -504,16 +504,18 @@
   <p>Phase <code>{gameState.phase}</code> — no actions mapped.</p>
 {/if}
 
-<TradeSheet
-  open={tradeOpen}
-  intent={tradeIntent}
-  {gameState}
-  viewerId={playerId}
-  onClose={hideTrade}
-  onDone={finishTrade}
-  {act}
-  {onOpenDeed}
-/>
+{#key playerId}
+  <TradeSheet
+    open={tradeOpen}
+    intent={tradeIntent}
+    {gameState}
+    viewerId={playerId}
+    onClose={hideTrade}
+    onDone={finishTrade}
+    {act}
+    {onOpenDeed}
+  />
+{/key}
 
 <style>
   .row {
