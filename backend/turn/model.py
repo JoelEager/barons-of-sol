@@ -47,6 +47,7 @@ class Player:
     unplaced_stations: int = 0
     eliminated: bool = False
     is_ai: bool = False
+    is_hotseat: bool = False
     camp_node_id: str = ""
     camp_turns: int = 0
 

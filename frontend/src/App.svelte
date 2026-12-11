@@ -14,7 +14,8 @@
     type TabAttentionController,
   } from "./layout/tabAttention";
   import { playerDisplayName } from "./players/playerNames";
-  import { aiSeatIds, lobbySeats } from "./players/lobby";
+  import { aiSeatIds, hotseatSeatIds, lobbySeats } from "./players/lobby";
+  import { hotseatFollowSeat } from "./players/hotseat";
   import { activateSeat, clearGameFromUrl, saveHostSeatTokens, syncGameInUrl } from "./players/seatSwitch";
   import { isSpectator, SPECTATOR_ID } from "./players/spectator";
   import { shouldPollGame, shouldReplaceSnapshot } from "./polling";
@@ -52,6 +53,7 @@
   let dieB = $state(1);
   let hostCount = $state(2);
   let aiSeats = $state<string[]>([]);
+  let hotseatSeats = $state<string[]>([]);
   let devToolsAvailable = $state(false);
   let devToolsOpen = $state(false);
   let devFirstPlayer = $state("");
@@ -92,7 +94,9 @@
     ),
   );
 
-  const configuredSeats = $derived(lobbySeats(ALL_SEATS.slice(0, hostCount), aiSeats));
+  const configuredSeats = $derived(
+    lobbySeats(ALL_SEATS.slice(0, hostCount), aiSeats, hotseatSeats),
+  );
 
   const joinUrl = $derived.by(() => {
     if (!gameId || typeof window === "undefined") return "";
@@ -220,11 +224,15 @@
       if (shouldReplaceSnapshot(snapshot, next)) {
         snapshot = next;
       }
+      const viewedSeat = next.state.players.find((player) => player.id === playerId);
       if (
         !isSpectator(playerId) &&
-        next.state.players.find((player) => player.id === playerId)?.is_ai
+        viewedSeat &&
+        (viewedSeat.is_ai || (viewedSeat.is_hotseat && !token))
       ) {
-        playerId = next.state.players.find((player) => !player.is_ai)?.id ?? playerId;
+        playerId =
+          next.state.players.find((player) => !player.is_ai && !player.is_hotseat)?.id ??
+          playerId;
         token = "";
         syncGameInUrl(gameId);
       }
@@ -292,6 +300,7 @@
         players,
         names,
         aiSeatIds(ALL_SEATS, aiSeats, hostCount),
+        hotseatSeatIds(ALL_SEATS, hotseatSeats, hostCount),
         devToolsAvailable
           ? createGameExtras({
               firstPlayer: devFirstPlayer,
@@ -390,7 +399,7 @@
     busy = true;
     error = "";
     try {
-      snapshot = await sendAction(gameId, token, snapshot.version, action, args);
+      snapshot = await sendAction(gameId, token, snapshot.version, action, args, playerId);
       trackRecentGame(snapshot.expiresAt);
     } catch (err) {
       error = err instanceof Error ? err.message : "action failed";
@@ -461,6 +470,21 @@
   function bumpMapFit() {
     fitTick += 1;
   }
+
+  $effect(() => {
+    const state = snapshot?.state;
+    if (!state) return;
+    const follow = hotseatFollowSeat(
+      state.players,
+      playerId,
+      state.actingPlayerId || state.currentPlayerId,
+      Boolean(token),
+    );
+    if (follow) {
+      playerId = follow;
+      persistSession();
+    }
+  });
 
   $effect(() => {
     if (shouldPollGame(snapshot, playerId, Boolean(token), refreshFailed)) {
@@ -568,6 +592,7 @@
       {playerId}
       bind:hostCount
       bind:aiSeats
+      bind:hotseatSeats
       bind:devFirstPlayer
       bind:devFlareCard
       bind:devStateText

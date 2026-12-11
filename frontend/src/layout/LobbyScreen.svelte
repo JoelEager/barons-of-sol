@@ -9,7 +9,12 @@
   } from "../config";
   import { board } from "../board/board";
   import { describeLastPlayed, type RecentGame } from "../recentGames";
-  import { lobbySeats, setSeatAi, type LobbySeat } from "../players/lobby";
+  import {
+    lobbySeats,
+    setSeatKind,
+    type LobbySeat,
+    type SeatKind,
+  } from "../players/lobby";
   import { isSpectator, SPECTATOR_ID } from "../players/spectator";
 
   interface Props {
@@ -17,6 +22,7 @@
     playerId: string;
     hostCount: number;
     aiSeats: string[];
+    hotseatSeats: string[];
     devFirstPlayer: string;
     devFlareCard: string;
     devStateText: string;
@@ -37,6 +43,7 @@
     playerId,
     hostCount = $bindable(),
     aiSeats = $bindable(),
+    hotseatSeats = $bindable(),
     devFirstPlayer = $bindable(),
     devFlareCard = $bindable(),
     devStateText = $bindable(),
@@ -165,23 +172,30 @@
         <label class="inline">
           {seat.name}
           <select
-            value={seat.isAi ? "ai" : "human"}
+            value={seat.kind}
             disabled={seat.id === allSeats[0]}
             onchange={(event) => {
-              aiSeats = setSeatAi(
+              const next = setSeatKind(
                 allSeats,
                 aiSeats,
+                hotseatSeats,
                 seat.id,
-                event.currentTarget.value === "ai",
+                event.currentTarget.value as SeatKind,
               );
+              aiSeats = next.aiSeats;
+              hotseatSeats = next.hotseatSeats;
             }}
           >
             <option value="human">Human</option>
             <option value="ai">AI</option>
+            <option value="hotseat">Hotseat</option>
           </select>
         </label>
       {/each}
-      <p class="hint">The host remains human. Configure any or all other seats as AI.</p>
+      <p class="hint">
+        The host remains human. Configure any or all other seats as AI. Hotseat players share a computer
+        with the host. Players can change their name once the game starts.
+      </p>
     </fieldset>
     {#if devToolsAvailable}
       <details class="dev-options">
@@ -219,6 +233,9 @@
     {/if}
     <div class="row">
       <button type="button" disabled={busy} onclick={hostGame}>Create game</button>
+    <span class="hint">
+      After you start the game, copy the join link from the menu to invite any other human players or spectators.
+    </span>
     </div>
   </section>
   {#if error}<p class="error lobby-error">{error}</p>{/if}

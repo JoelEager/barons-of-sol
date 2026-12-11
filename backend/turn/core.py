@@ -23,7 +23,14 @@ from .model import (
 )
 
 def new_game(
-    player_ids, *, names=None, board=None, flare_deck=None, ai_players=(), first_player=None
+    player_ids,
+    *,
+    names=None,
+    board=None,
+    flare_deck=None,
+    ai_players=(),
+    hotseat_players=(),
+    first_player=None,
 ):
     """Deal a game. Seat order is the order of `player_ids`.
 
@@ -42,6 +49,11 @@ def new_game(
         raise TurnError("AI players must be seats in this game")
     if len(ai_players) >= len(ids):
         raise TurnError("at least one player must be human")
+    hotseat_players = frozenset(hotseat_players)
+    if not hotseat_players <= set(ids):
+        raise TurnError("hot seat players must be seats in this game")
+    if hotseat_players & ai_players:
+        raise TurnError("a seat cannot be both AI and hot seat")
     if first_player is None:
         start_index = 0
     elif first_player in ids:
@@ -62,6 +74,7 @@ def new_game(
             fuel=rules.start_fuel,
             unplaced_stations=rules.start_stations,
             is_ai=pid in ai_players,
+            is_hotseat=pid in hotseat_players,
         )
         for pid in ids
     )

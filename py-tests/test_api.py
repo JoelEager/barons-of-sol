@@ -163,6 +163,118 @@ class TestApi(unittest.TestCase):
         )
         self.assertEqual(join_ai["statusCode"], 403)
 
+    def test_hotseat_seats_share_the_host_token(self):
+        created = self._call(
+            "POST",
+            "/api/games",
+            {
+                "players": ["ada", "bea", "cy"],
+                "hotseatPlayers": ["bea"],
+                "firstPlayer": "bea",
+            },
+        )
+        self.assertEqual(created["statusCode"], 201)
+        game = json.loads(created["body"])
+        self.assertEqual(
+            [player.get("is_hotseat", False) for player in game["state"]["players"]],
+            [False, True, False],
+        )
+        # Hot seat seats own no token: only real humans get one.
+        self.assertEqual(
+            [seat["playerId"] for seat in game["seats"]], ["ada", "cy"]
+        )
+        host_token = game["seats"][0]["token"]
+        cy_token = game["seats"][1]["token"]
+
+        joined = self._call(
+            "POST", f"/api/games/{game['gameId']}/join", {"playerId": "bea"}
+        )
+        self.assertEqual(joined["statusCode"], 403)
+
+        # Without a named seat the host token still plays the host seat only.
+        wrong_seat = self._call(
+            "POST",
+            f"/api/games/{game['gameId']}/actions",
+            {"version": 1, "action": "roll", "args": {"dice": [1, 2]}},
+            headers={"x-player-token": host_token},
+        )
+        self.assertEqual(wrong_seat["statusCode"], 400)
+
+        rolled = self._call(
+            "POST",
+            f"/api/games/{game['gameId']}/actions",
+            {
+                "version": 1,
+                "action": "roll",
+                "args": {"dice": [1, 2]},
+                "playerId": "bea",
+            },
+            headers={"x-player-token": host_token},
+        )
+        self.assertEqual(rolled["statusCode"], 200)
+        self.assertEqual(json.loads(rolled["body"])["state"]["last_roll"], [1, 2])
+
+    def test_hotseat_impersonation_is_limited_to_the_host_token(self):
+        created = self._call(
+            "POST",
+            "/api/games",
+            {
+                "players": ["ada", "bea", "cy"],
+                "hotseatPlayers": ["bea"],
+                "firstPlayer": "bea",
+            },
+        )
+        game = json.loads(created["body"])
+        host_token = game["seats"][0]["token"]
+        cy_token = game["seats"][1]["token"]
+
+        # A remote player's token cannot drive the hot seat.
+        denied = self._call(
+            "POST",
+            f"/api/games/{game['gameId']}/actions",
+            {
+                "version": 1,
+                "action": "roll",
+                "args": {"dice": [1, 2]},
+                "playerId": "bea",
+            },
+            headers={"x-player-token": cy_token},
+        )
+        self.assertEqual(denied["statusCode"], 403)
+
+        # Nor can the host token claim a remote player's seat.
+        denied = self._call(
+            "POST",
+            f"/api/games/{game['gameId']}/actions",
+            {
+                "version": 1,
+                "action": "roll",
+                "args": {"dice": [1, 2]},
+                "playerId": "cy",
+            },
+            headers={"x-player-token": host_token},
+        )
+        self.assertEqual(denied["statusCode"], 403)
+
+    def test_hotseat_roster_validation(self):
+        for hotseat_players in (["ada"], ["cy"], ["bea", "bea"], "bea"):
+            result = self._call(
+                "POST",
+                "/api/games",
+                {"players": ["ada", "bea"], "hotseatPlayers": hotseat_players},
+            )
+            self.assertEqual(result["statusCode"], 400)
+        overlapping = self._call(
+            "POST",
+            "/api/games",
+            {
+                "players": ["ada", "bea", "cy"],
+                "aiPlayers": ["cy"],
+                "hotseatPlayers": ["cy"],
+            },
+        )
+        self.assertEqual(overlapping["statusCode"], 400)
+
     def test_ai_roster_validation(self):
         for ai_players in (["ada", "bea"], ["cy"], ["bea", "bea"], "bea"):
             result = self._call(

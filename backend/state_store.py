@@ -49,22 +49,23 @@ class GameRecord:
 
 
 def create_game(
-    table_name, client, player_ids, *, names=None, ai_players=()
+    table_name, client, player_ids, *, names=None, ai_players=(), hotseat_players=()
 ) -> tuple[GameRecord, list[dict]]:
     game_id = secrets.token_urlsafe(12)
-    ai_players = frozenset(ai_players)
-    tokens = {
-        secrets.token_urlsafe(18): pid for pid in player_ids if pid not in ai_players
-    }
     state = auto_advance(
         new_game(
             tuple(player_ids),
             names=names,
             flare_deck=shuffled_deck_order(),
-            ai_players=ai_players,
+            ai_players=frozenset(ai_players),
+            hotseat_players=frozenset(hotseat_players),
             first_player=secrets.SystemRandom().choice(tuple(player_ids)),
         )
     )
+    tokenless = {p.id for p in state.players if p.is_ai or p.is_hotseat}
+    tokens = {
+        secrets.token_urlsafe(18): pid for pid in player_ids if pid not in tokenless
+    }
     version = 1
     expires_at = _expires_at()
     item = {
@@ -115,6 +116,8 @@ def join_game(table_name, client, game_id: str, player_id: str) -> dict:
     record = load_game(table_name, client, game_id)
     if _is_ai(record.state, player_id):
         raise ForbiddenError("AI players cannot be joined")
+    if _is_hotseat(record.state, player_id):
+        raise ForbiddenError("hot seat players share the host's token")
     for token, pid in record.tokens.items():
         if pid == player_id:
             return {
@@ -174,11 +177,10 @@ def perform_action(
     args,
     *,
     cfg=None,
+    player_id=None,
 ):
     record = load_game(table_name, client, game_id)
-    player_id = record.tokens.get(token)
-    if player_id is None:
-        raise ForbiddenError("invalid player token")
+    player_id = resolve_player_id(record, token, player_id)
     if _is_ai(record.state, player_id):
         raise ForbiddenError("AI players are controlled by the server")
     if record.version != expected_version:
@@ -217,6 +219,30 @@ def _is_ai(state, player_id):
     return any(
         player.id == player_id and player.is_ai for player in state.players
     )
+
+
+def _is_hotseat(state, player_id):
+    return any(
+        player.id == player_id and player.is_hotseat for player in state.players
+    )
+
+
+def resolve_player_id(record: GameRecord, token: str, requested) -> str:
+    """Seat an action runs as.
+
+    A hot seat seat owns no token of its own: the host's token (the first
+    seat) may act for it by naming the seat explicitly in the request.
+    """
+    player_id = record.tokens.get(token)
+    if player_id is None:
+        raise ForbiddenError("invalid player token")
+    if requested is None or requested == player_id:
+        return player_id
+    if player_id != record.state.players[0].id or not _is_hotseat(
+        record.state, requested
+    ):
+        raise ForbiddenError("token cannot act for that seat")
+    return requested
 
 
 def _get_item(table_name, client, game_id):

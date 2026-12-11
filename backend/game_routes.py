@@ -42,6 +42,18 @@ def handle_games(method, path, event, cfg, client, *, store=None, create_extras=
             raise StoreError(
                 "aiPlayers must contain unique seat ids and leave at least one human player"
             )
+        hotseat_players = body.get("hotseatPlayers", [])
+        if (
+            not isinstance(hotseat_players, list)
+            or any(not isinstance(pid, str) or not pid for pid in hotseat_players)
+            or len(set(hotseat_players)) != len(hotseat_players)
+            or not set(hotseat_players) <= set(players)
+            or players[0] in hotseat_players
+            or set(hotseat_players) & set(ai_players)
+        ):
+            raise StoreError(
+                "hotseatPlayers must contain unique non-host, non-AI seat ids"
+            )
         extras = create_extras(body) if create_extras else {}
         record, seats = store.create_game(
             cfg["table_name"],
@@ -49,6 +61,7 @@ def handle_games(method, path, event, cfg, client, *, store=None, create_extras=
             tuple(players),
             names=names,
             ai_players=tuple(ai_players),
+            hotseat_players=tuple(hotseat_players),
             **extras,
         )
         payload = store.public_view(record)
@@ -87,6 +100,9 @@ def handle_games(method, path, event, cfg, client, *, store=None, create_extras=
         if not isinstance(action, str) or not action:
             raise StoreError("action is required")
         args = body.get("args") if isinstance(body.get("args"), dict) else {}
+        player_id = body.get("playerId")
+        if player_id is not None and not isinstance(player_id, str):
+            raise StoreError("playerId must be a string")
         headers = _lower_headers(event)
         token = headers.get(_PLAYER_HEADER)
         if not token:
@@ -100,6 +116,7 @@ def handle_games(method, path, event, cfg, client, *, store=None, create_extras=
             action,
             args,
             cfg=cfg,
+            player_id=player_id,
         )
         return 200, {
             "gameId": game_id,

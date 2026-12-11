@@ -18,7 +18,9 @@ from state_store import (
     NotFoundError,
     StoreError,
     _is_ai,
+    _is_hotseat,
     public_view,
+    resolve_player_id,
 )
 from flare import shuffled_deck_order
 from turn import TurnError, new_game
@@ -54,13 +56,12 @@ def create_game(
     flare_deck=None,
     dev_state=None,
     ai_players=(),
+    hotseat_players=(),
     first_player=None,
 ) -> tuple[GameRecord, list[dict]]:
     game_id = secrets.token_urlsafe(12)
     ai_players = frozenset(ai_players)
-    tokens = {
-        secrets.token_urlsafe(18): pid for pid in player_ids if pid not in ai_players
-    }
+    hotseat_players = frozenset(hotseat_players)
     if dev_state is not None:
         state = state_from_document(dev_state)
         roster = tuple(player.id for player in state.players)
@@ -70,6 +71,11 @@ def create_game(
             player.id in ai_players and not player.is_ai for player in state.players
         ):
             raise StoreError("devState must mark every configured AI player")
+        if any(
+            player.id in hotseat_players and not player.is_hotseat
+            for player in state.players
+        ):
+            raise StoreError("devState must mark every configured hot seat player")
     else:
         if flare_deck is None:
             flare_deck = shuffled_deck_order()
@@ -80,9 +86,14 @@ def create_game(
             names=names,
             flare_deck=flare_deck,
             ai_players=ai_players,
+            hotseat_players=hotseat_players,
             first_player=first_player,
         )
     state = auto_advance(state)
+    tokenless = {p.id for p in state.players if p.is_ai or p.is_hotseat}
+    tokens = {
+        secrets.token_urlsafe(18): pid for pid in player_ids if pid not in tokenless
+    }
     version = 1
     expires_at = int(time.time()) + ROW_TTL_SECONDS
     item = {
@@ -130,6 +141,8 @@ def join_game(table_name, client, game_id: str, player_id: str) -> dict:
     record = load_game(table_name, client, game_id)
     if _is_ai(record.state, player_id):
         raise ForbiddenError("AI players cannot be joined")
+    if _is_hotseat(record.state, player_id):
+        raise ForbiddenError("hot seat players share the host's token")
     for token, pid in record.tokens.items():
         if pid == player_id:
             return {
@@ -169,11 +182,10 @@ def perform_action(
     args,
     *,
     cfg=None,
+    player_id=None,
 ):
     record = load_game(table_name, client, game_id)
-    player_id = record.tokens.get(token)
-    if player_id is None:
-        raise ForbiddenError("invalid player token")
+    player_id = resolve_player_id(record, token, player_id)
     if _is_ai(record.state, player_id):
         raise ForbiddenError("AI players are controlled by the server")
     if record.version != expected_version:

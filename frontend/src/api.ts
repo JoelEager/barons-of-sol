@@ -61,6 +61,7 @@ export interface PlayerRow {
   unplaced_stations: number;
   eliminated: boolean;
   is_ai?: boolean;
+  is_hotseat?: boolean;
   camp_node_id?: string;
   camp_turns?: number;
 }
@@ -92,12 +93,13 @@ export async function createGame(
   players: string[],
   names?: Record<string, string>,
   aiPlayers: string[] = [],
+  hotseatPlayers: string[] = [],
   extras: CreateGameExtras = {},
 ): Promise<GameSnapshot> {
   const res = await fetch("/api/games", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ players, names, aiPlayers, ...extras }),
+    body: JSON.stringify({ players, names, aiPlayers, hotseatPlayers, ...extras }),
   });
   return parseJson(res);
 }
@@ -137,6 +139,7 @@ export async function sendAction(
   version: number,
   action: string,
   args?: Record<string, unknown>,
+  playerId?: string,
 ): Promise<GameSnapshot> {
   const res = await fetch(`/api/games/${encodeURIComponent(gameId)}/actions`, {
     method: "POST",
@@ -144,7 +147,7 @@ export async function sendAction(
       "content-type": "application/json",
       "x-player-token": token,
     },
-    body: JSON.stringify({ version, action, args: args ?? {} }),
+    body: JSON.stringify({ version, action, args: args ?? {}, playerId }),
   });
   const body = await parseJson(res);
   return { gameId, ...body };
