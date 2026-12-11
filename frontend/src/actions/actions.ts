@@ -114,6 +114,45 @@ export function canRefuel(
   return { ok: true };
 }
 
+export interface PelletOption {
+  count: number;
+  label: string;
+  disabled: boolean;
+}
+
+export function pelletOptions(
+  player: PlayerRow,
+  deeds: Record<string, DeedRow>,
+): PelletOption[] {
+  const space = pelletsToFillTank(player);
+  const price = fusionPelletPrice(player, deeds);
+  if (space === 0 || price === null) return [];
+  const options: PelletOption[] = [];
+  for (let count = 1; count <= space; count += 1) {
+    const name = count === 1 ? FUEL_UNIT_NAME_SINGULAR : FUEL_UNIT_NAME;
+    options.push({
+      count,
+      label: `${count} ${name}`,
+      disabled: count * price > player.credits,
+    });
+  }
+  return options;
+}
+
+export function clampPelletCount(
+  selected: number,
+  player: PlayerRow,
+  deeds: Record<string, DeedRow>,
+): number {
+  const space = pelletsToFillTank(player);
+  if (space === 0) return 1;
+  let count = Math.min(Math.max(1, Math.floor(selected)), space);
+  const price = fusionPelletPrice(player, deeds);
+  if (price === null) return count;
+  while (count > 1 && count * price > player.credits) count -= 1;
+  return count;
+}
+
 function priceAffordance(credits: number, price: unknown, invalidReason: string): Affordance {
   if (typeof price !== "number" || !Number.isInteger(price) || price < 0) {
     return { ok: false, reason: invalidReason };

@@ -10,6 +10,7 @@
     canRoll,
     canSellTokens,
     canTakeover,
+    clampPelletCount,
     deedSaleValue,
     fusionPelletPrice,
     isOnSpaceBar,
@@ -17,6 +18,7 @@
     liquidationValue,
     nodeLabel,
     ownedDeedIds,
+    pelletOptions,
     pelletsToFillTank,
     placeStationTargets,
     stealTargets,
@@ -33,7 +35,7 @@
     CURRENCY_NAME,
     FLARE_CARDS,
     FUEL_DEPOT_NAME,
-    FUEL_UNIT_NAME_SINGULAR,
+    FUEL_UNIT_NAME,
   } from "../config";
   import DeedCard from "../deeds/DeedCard.svelte";
   import FlareCard from "./FlareCard.svelte";
@@ -66,10 +68,9 @@
   let placeNode = $state("");
   let sellDeedNode = $state("");
   let deedPickNode = $state("");
-  let moreActionsOpen = $state(false);
+  let dismissedTradeKey = $state("");
   let tradeOpen = $state(false);
   let tradeIntent = $state<"compose" | "respond" | "counter">("compose");
-  let dismissedTradeKey = $state("");
 
   const pending = $derived((gameState.pending ?? null) as Pending | null);
   const me = $derived(gameState.players.find((p) => p.id === playerId) ?? null);
@@ -87,14 +88,35 @@
   const buyTokens = $derived(
     me ? canBuyStationTokens(me, supply) : ({ ok: false, reason: "—" } as Affordance),
   );
-  const refuelRule = $derived(
+  let pelletCount = $state(1);
+  const refuelBase = $derived(
     me ? canRefuel(me, gameState.deeds) : ({ ok: false, reason: "—" } as Affordance),
   );
+  const refuelRule = $derived(
+    me ? canRefuel(me, gameState.deeds, pelletCount) : ({ ok: false, reason: "—" } as Affordance),
+  );
   const pelletPrice = $derived(me ? fusionPelletPrice(me, gameState.deeds) : null);
+  const pelletChoices = $derived(me ? pelletOptions(me, gameState.deeds) : []);
+  const refuelLabel = $derived(
+    pelletPrice === null
+      ? "Buy"
+      : pelletPrice === 0
+        ? "Refuel (0 Cr)"
+        : `Buy (${pelletCount * pelletPrice} Cr)`,
+  );
   const fillPellets = $derived(me ? pelletsToFillTank(me) : 0);
   const fillRule = $derived(
     me ? canRefuel(me, gameState.deeds, fillPellets) : ({ ok: false, reason: "—" } as Affordance),
   );
+  const myNodeId = $derived(me?.node_id ?? "");
+  $effect(() => {
+    playerId;
+    myNodeId;
+    pelletCount = 1;
+  });
+  $effect(() => {
+    if (me) pelletCount = clampPelletCount(pelletCount, me, gameState.deeds);
+  });
   const buyDeedRule = $derived(canBuyDeed(me?.credits ?? 0, pending?.price));
   const takeoverRule = $derived(canTakeover(me?.credits ?? 0, pending?.price));
   const endTurnRule = $derived(canEndTurn(gameState.phase, hasToken));
@@ -302,71 +324,82 @@
   </div>
   <div class="sub"></div>
   <div class="row tight">
-    <button
-      type="button"
-      class="compact"
-      disabled={!refuelRule.ok}
-      onclick={() => act("refuel", { pellets: 1 })}
-    >Buy 1 {FUEL_UNIT_NAME_SINGULAR}{pelletPrice !== null && fillPellets > 0 ? ` (${pelletPrice} Cr)` : ""}</button>
+    <span class="refuel-group">
+      <select
+        aria-label="Number of {FUEL_UNIT_NAME} to buy"
+        disabled={pelletChoices.length === 0 || !refuelBase.ok}
+        bind:value={() => pelletCount, (value) => (pelletCount = Number(value))}
+      >
+        {#each pelletChoices as option (option.count)}
+          <option value={option.count} disabled={option.disabled}>{option.label}</option>
+        {/each}
+      </select>
+      <button
+        type="button"
+        class="compact"
+        disabled={!refuelRule.ok}
+        onclick={() => {
+          void act("refuel", { pellets: pelletCount });
+          pelletCount = 1;
+        }}
+      >{refuelLabel}</button>
+    </span>
     <button
       type="button"
       class="compact"
       disabled={!fillRule.ok}
       onclick={() => act("refuel", { pellets: fillPellets })}
     >Fill Tank{pelletPrice !== null && fillPellets > 0 ? ` (${fillPellets * pelletPrice} Cr)` : ""}</button>
+  </div>
+  {@render actionHelpLine()}
+  <div class="row tight">
     <button
       type="button"
       class="compact"
       disabled={!buyTokens.ok}
       onclick={() => act("buy_stations", { count: 1 })}
     >Buy {FUEL_DEPOT_NAME}</button>
+    <button
+      type="button"
+      class="compact"
+      disabled={!sellTokensRule.ok}
+      onclick={() => act("sell_tokens", { count: 1 })}
+    >Sell {FUEL_DEPOT_NAME}</button>
   </div>
-  {@render actionHelpLine()}
-  <details class="more-actions" bind:open={moreActionsOpen}>
-    <summary><span class="chevron" aria-hidden="true">{moreActionsOpen ? "▾" : "▸"}</span> More actions</summary>
+  {#if me && me.unplaced_stations >= 1}
+    <p class="label">Place a {FUEL_DEPOT_NAME}:</p>
     <div class="row tight">
+      <select bind:value={placeNode}>
+        <option value="">Pick body</option>
+        {#each placeTargets as nodeId (nodeId)}
+          <option value={nodeId}>{nodeLabel(nodeId)}</option>
+        {/each}
+      </select>
       <button
         type="button"
         class="compact"
-        disabled={!sellTokensRule.ok}
-        onclick={() => act("sell_tokens", { count: 1 })}
-      >Sell {FUEL_DEPOT_NAME}</button>
+        disabled={!placeNode}
+        onclick={() => act("place_station", { node_id: placeNode })}
+      >Place</button>
     </div>
-    {#if me && me.unplaced_stations >= 1}
-      <p class="label">Place a {FUEL_DEPOT_NAME}:</p>
-      <div class="row tight">
-        <select bind:value={placeNode}>
-          <option value="">Pick body</option>
-          {#each placeTargets as nodeId (nodeId)}
-            <option value={nodeId}>{nodeLabel(nodeId)}</option>
-          {/each}
-        </select>
-        <button
-          type="button"
-          class="compact"
-          disabled={!placeNode}
-          onclick={() => act("place_station", { node_id: placeNode })}
-        >Place</button>
-      </div>
-    {/if}
-    {#if myDeeds.length > 0}
-      <p class="label">Sell deed to {BANK_NAME}:</p>
-      <div class="row tight">
-        <select bind:value={sellDeedNode}>
-          <option value="">Pick deed</option>
-          {#each sellDeedOptions as option (option.nodeId)}
-            <option value={option.nodeId}>{option.label}</option>
-          {/each}
-        </select>
-        <button
-          type="button"
-          class="compact"
-          disabled={!sellDeedNode || !sellDeedRule.ok}
-          onclick={() => act("sell_deed", { node_id: sellDeedNode })}
-        >Sell</button>
-      </div>
-    {/if}
-  </details>
+  {/if}
+  {#if myDeeds.length > 0}
+    <p class="label">Sell deed to {BANK_NAME}:</p>
+    <div class="row tight">
+      <select bind:value={sellDeedNode}>
+        <option value="">Pick deed</option>
+        {#each sellDeedOptions as option (option.nodeId)}
+          <option value={option.nodeId}>{option.label}</option>
+        {/each}
+      </select>
+      <button
+        type="button"
+        class="compact"
+        disabled={!sellDeedNode || !sellDeedRule.ok}
+        onclick={() => act("sell_deed", { node_id: sellDeedNode })}
+      >Sell</button>
+    </div>
+  {/if}
 {:else if gameState.phase === "choose_move"}
   {#if flareCardId}<FlareCard cardId={flareCardId} />{/if}
   <p class="label">Choose where to land.</p>
@@ -529,25 +562,13 @@
     gap: 0.35rem 0.5rem;
     margin-top: 0.35rem;
   }
+  .refuel-group {
+    display: flex;
+    gap: 0.35rem;
+    align-items: center;
+  }
   .sub {
     margin-top: 0.75rem;
-  }
-  .more-actions {
-    margin-top: 0.35rem;
-    font-size: 0.82rem;
-  }
-  .more-actions summary {
-    cursor: pointer;
-    color: var(--bos-neon-cyan);
-    font-weight: 600;
-    list-style: none;
-  }
-  .more-actions summary::-webkit-details-marker {
-    display: none;
-  }
-  .more-actions .chevron {
-    display: inline-block;
-    line-height: 1;
   }
   .label {
     margin: 0.35rem 0 0;

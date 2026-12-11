@@ -12,11 +12,13 @@ import {
   canRoll,
   canSellDeed,
   canSellTokens,
+  clampPelletCount,
   deedSaleValue,
   deedsGroupedByPlayer,
   flareEffectText,
   fusionPelletPrice,
   ownedDeedIds,
+  pelletOptions,
   pelletsToFillTank,
   placeStationTargets,
   placedStationCount,
@@ -94,6 +96,23 @@ function renderActionPanel({
 function actionButton(label: string): HTMLButtonElement | undefined {
   return [...document.querySelectorAll("button")]
     .find((button) => button.textContent?.startsWith(label));
+}
+
+function pelletSelect(): HTMLSelectElement {
+  return document.querySelector<HTMLSelectElement>(
+    'select[aria-label="Number of Fusion Pellets to buy"]',
+  )!;
+}
+
+function refuelButton(): HTMLButtonElement | undefined {
+  return document.querySelector<HTMLButtonElement>(".refuel-group button") ?? undefined;
+}
+
+function choosePellets(value: string) {
+  const select = pelletSelect();
+  select.value = value;
+  select.dispatchEvent(new Event("change", { bubbles: true }));
+  flushSync();
 }
 
 describe("player cards", () => {
@@ -246,6 +265,51 @@ describe("game action affordances", () => {
       .toBe(false);
   });
 
+  it("lists pellet counts with plain labels up to the tank's space", () => {
+    const options = pelletOptions(player({ fuel: 11, credits: 1000 }), deeds);
+    expect(options).toHaveLength(14);
+    expect(options[0]).toEqual({
+      count: 1,
+      label: "1 Fusion Pellet",
+      disabled: false,
+    });
+    expect(options[1].label).toBe("2 Fusion Pellets");
+    expect(options[13].label).toBe("14 Fusion Pellets");
+
+    const broke = pelletOptions(player({ fuel: 11, credits: 100 }), deeds);
+    expect(broke[3].disabled).toBe(false);
+    expect(broke[4].disabled).toBe(true);
+    expect(broke[13].disabled).toBe(true);
+
+    const free = pelletOptions(
+      player({ fuel: 11, node_id: "Venus", credits: 0 }),
+      deeds,
+    );
+    expect(free[0].label).toBe("1 Fusion Pellet");
+    expect(free.at(-1)?.label).toBe("14 Fusion Pellets");
+    expect(free.every((option) => !option.disabled)).toBe(true);
+
+    const oneSpace = pelletOptions(player({ fuel: 24, credits: 1000 }), deeds);
+    expect(oneSpace.map((option) => option.label)).toEqual(["1 Fusion Pellet"]);
+
+    expect(pelletOptions(player({ fuel: 25 }), deeds)).toEqual([]);
+    expect(pelletOptions(player({ fuel: 11, node_id: "Mars" }), deeds)).toEqual([]);
+  });
+
+  it("clamps the pellet count to tank space and affordability", () => {
+    const atEarth = player({ fuel: 11, credits: 1000 });
+    expect(clampPelletCount(1, atEarth, deeds)).toBe(1);
+    expect(clampPelletCount(0, atEarth, deeds)).toBe(1);
+    expect(clampPelletCount(99, atEarth, deeds)).toBe(14);
+    expect(clampPelletCount(14, player({ fuel: 11, credits: 100 }), deeds)).toBe(4);
+    expect(clampPelletCount(4, player({ fuel: 11, credits: 100 }), deeds)).toBe(4);
+    expect(clampPelletCount(9, player({ fuel: 11, credits: 0 }), deeds)).toBe(1);
+    expect(clampPelletCount(9, player({ fuel: 25 }), deeds)).toBe(1);
+    expect(
+      clampPelletCount(14, player({ fuel: 11, node_id: "Venus", credits: 0 }), deeds),
+    ).toBe(14);
+  });
+
   it("allows buying a deed only with a valid affordable offer", () => {
     expect(canBuyDeed(375, 375).ok).toBe(true);
     expect(canBuyDeed(374, 375).ok).toBe(false);
@@ -332,16 +396,25 @@ describe("game action affordances", () => {
     expect(canRoll("pre_roll", player(), deeds, false).ok).toBe(false);
   });
 
-  it("shows the pellet price, removes remote wording, and gates end turn", () => {
+  it("shows the pellet dropdown, removes remote wording, and gates end turn", () => {
     renderActionPanel({ phase: "pre_roll" });
     expect(document.body.textContent).toContain("Place a Fuel Depot:");
     expect(document.body.textContent).not.toContain("Place a Fuel Depot (remote):");
 
-    const buttons = [...document.querySelectorAll("button")];
-    const pelletButton = buttons.find((button) => button.textContent?.includes("Buy 1 Fusion Pellet"));
-    const endTurnButton = buttons.find((button) => button.textContent === "End turn");
-    expect(pelletButton?.textContent).toBe("Buy 1 Fusion Pellet (25 Cr)");
-    expect(pelletButton?.disabled).toBe(false);
+    const select = pelletSelect();
+    expect(select.disabled).toBe(false);
+    expect(select.value).toBe("1");
+    const labels = [...select.options].map((option) => option.textContent);
+    expect(labels[0]).toBe("1 Fusion Pellet");
+    expect(labels[1]).toBe("2 Fusion Pellets");
+    expect(labels.at(-1)).toBe("14 Fusion Pellets");
+    expect(labels.some((label) => label?.includes("Fill tank"))).toBe(false);
+    expect(refuelButton()?.textContent).toBe("Buy (25 Cr)");
+    expect(refuelButton()?.disabled).toBe(false);
+    expect(actionButton("Fill Tank")?.textContent).toBe("Fill Tank (350 Cr)");
+    expect(actionButton("Fill Tank")?.disabled).toBe(false);
+    const endTurnButton = [...document.querySelectorAll("button")]
+      .find((button) => button.textContent === "End turn");
     expect(endTurnButton?.disabled).toBe(true);
 
     if (rendered) unmount(rendered);
@@ -352,14 +425,32 @@ describe("game action affordances", () => {
     expect(enabledEndTurn?.disabled).toBe(false);
   });
 
+  it("sends the chosen pellet count and resets the dropdown after buying", () => {
+    const actions: { action: string; args?: Record<string, unknown> }[] = [];
+    renderActionPanel({
+      player: player({ fuel: 11, credits: 350 }),
+      act: (action, args) => actions.push({ action, args }),
+    });
+    choosePellets("5");
+    expect(refuelButton()?.textContent).toBe("Buy (125 Cr)");
+    refuelButton()?.click();
+    flushSync();
+    expect(actions).toEqual([{ action: "refuel", args: { pellets: 5 } }]);
+    expect(pelletSelect().value).toBe("1");
+    expect(refuelButton()?.textContent).toBe("Buy (25 Cr)");
+
+    choosePellets("14");
+    expect(pelletSelect().options[13].textContent).toBe("14 Fusion Pellets");
+    refuelButton()?.click();
+    expect(actions[1]).toEqual({ action: "refuel", args: { pellets: 14 } });
+  });
+
   it("fills the tank with the exact pellet count and displays its total cost", () => {
     const actions: { action: string; args?: Record<string, unknown> }[] = [];
     renderActionPanel({
       player: player({ fuel: 11, credits: 350 }),
       act: (action, args) => actions.push({ action, args }),
     });
-    expect(actionButton("Buy 1 Fusion Pellet")?.textContent).toBe("Buy 1 Fusion Pellet (25 Cr)");
-    expect(actionButton("Buy 1 Fusion Pellet")?.disabled).toBe(false);
     expect(actionButton("Fill Tank")?.textContent).toBe("Fill Tank (350 Cr)");
     expect(actionButton("Fill Tank")?.disabled).toBe(false);
 
@@ -367,37 +458,58 @@ describe("game action affordances", () => {
     expect(actions).toEqual([{ action: "refuel", args: { pellets: 14 } }]);
   });
 
-  it("keeps both fuel prices visible when the player cannot afford them", () => {
-    renderActionPanel({ player: player({ fuel: 11, credits: 100 }) });
-    expect(actionButton("Buy 1 Fusion Pellet")?.textContent).toBe("Buy 1 Fusion Pellet (25 Cr)");
-    expect(actionButton("Buy 1 Fusion Pellet")?.disabled).toBe(false);
+  it("disables unaffordable counts and clamps a stale selection", () => {
+    const actions: { action: string; args?: Record<string, unknown> }[] = [];
+    renderActionPanel({
+      player: player({ fuel: 11, credits: 100 }),
+      act: (action, args) => actions.push({ action, args }),
+    });
+    const select = pelletSelect();
+    expect(select.options[3].disabled).toBe(false);
+    expect(select.options[4].disabled).toBe(true);
     expect(actionButton("Fill Tank")?.textContent).toBe("Fill Tank (350 Cr)");
     expect(actionButton("Fill Tank")?.disabled).toBe(true);
+    choosePellets("5");
+    expect(select.value).toBe("4");
+    expect(refuelButton()?.textContent).toBe("Buy (100 Cr)");
+    refuelButton()?.click();
+    expect(actions).toEqual([{ action: "refuel", args: { pellets: 4 } }]);
 
     if (rendered) unmount(rendered);
     rendered = undefined;
     renderActionPanel({ player: player({ fuel: 11, credits: 0 }) });
-    expect(actionButton("Buy 1 Fusion Pellet")?.textContent).toBe("Buy 1 Fusion Pellet (25 Cr)");
-    expect(actionButton("Buy 1 Fusion Pellet")?.disabled).toBe(true);
-    expect(actionButton("Fill Tank")?.textContent).toBe("Fill Tank (350 Cr)");
+    expect(pelletSelect().value).toBe("1");
+    expect(pelletSelect().options[0].disabled).toBe(true);
+    expect(refuelButton()?.disabled).toBe(true);
     expect(actionButton("Fill Tank")?.disabled).toBe(true);
   });
 
-  it("hides fuel costs only for a full tank or unavailable fuel and supports free fills", () => {
+  it("disables refuel on a full tank or where fuel is not sold and refuels free on owned docks", () => {
     renderActionPanel({ player: player({ fuel: 25, credits: 0 }) });
-    expect(actionButton("Buy 1 Fusion Pellet")?.textContent).toBe("Buy 1 Fusion Pellet");
+    expect(pelletSelect().disabled).toBe(true);
+    expect(pelletSelect().options).toHaveLength(0);
+    expect(refuelButton()?.disabled).toBe(true);
     expect(actionButton("Fill Tank")?.textContent).toBe("Fill Tank");
     expect(actionButton("Fill Tank")?.disabled).toBe(true);
 
     if (rendered) unmount(rendered);
     rendered = undefined;
     renderActionPanel({ player: player({ fuel: 11, node_id: "Space_Earth_Jupiter_1" }) });
-    expect(actionButton("Buy 1 Fusion Pellet")?.textContent).toBe("Buy 1 Fusion Pellet");
+    expect(pelletSelect().disabled).toBe(true);
+    expect(refuelButton()?.textContent).toBe("Buy");
+    expect(refuelButton()?.disabled).toBe(true);
     expect(actionButton("Fill Tank")?.textContent).toBe("Fill Tank");
+    expect(actionButton("Fill Tank")?.disabled).toBe(true);
 
     if (rendered) unmount(rendered);
     rendered = undefined;
     renderActionPanel({ player: player({ fuel: 11, node_id: "Venus", credits: 0 }) });
+    expect(refuelButton()?.textContent).toBe("Refuel (0 Cr)");
+    expect(refuelButton()?.disabled).toBe(false);
+    const labels = [...pelletSelect().options].map((option) => option.textContent);
+    expect(labels[0]).toBe("1 Fusion Pellet");
+    expect(labels.at(-1)).toBe("14 Fusion Pellets");
+    expect(labels.some((label) => label?.includes("Fill tank"))).toBe(false);
     expect(actionButton("Fill Tank")?.textContent).toBe("Fill Tank (0 Cr)");
     expect(actionButton("Fill Tank")?.disabled).toBe(false);
   });
