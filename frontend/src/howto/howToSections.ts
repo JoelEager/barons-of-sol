@@ -95,7 +95,7 @@ export function buildHowToSections(): HowToSection[] {
       bullets: [
         `Deeds and ${CURRENCY_NAME} can be traded. A placed ${FUEL_DEPOT_NAME} stays on its deed. Unplaced ${FUEL_DEPOT_NAME_PLURAL} and ${FUEL_UNIT_NAME} cannot be traded.`,
         "Players can counter offer up to two times, three offers in all. After two declines from the same player, you will not be able to send them another offer that turn.",
-        "AI players never open a trade. They answer immediately when one is offered.",
+        "AI players never open a trade. However, they will counter when they receive an incoming offer they find unacceptable if an acceptable trade for those deeds is possible.",
       ],
     },
     {
