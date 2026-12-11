@@ -22,6 +22,8 @@ interface ShipAnimatorOptions {
   isMotionPaused: () => boolean;
   setPlaybackDeeds: (deeds: Record<string, DeedRow> | null) => void;
   setAnimatingPlayerId: (playerId: string) => void;
+  /** Eliminated players with a queued breakup, mapped to the node they lose on. */
+  getDoomedNodes?: () => Record<string, string>;
   onAnimationPlayerChange?: (playerId: string) => void;
 }
 
@@ -34,6 +36,7 @@ export function createShipAnimator({
   isMotionPaused,
   setPlaybackDeeds,
   setAnimatingPlayerId,
+  getDoomedNodes,
   onAnimationPlayerChange,
 }: ShipAnimatorOptions) {
   let knownNodes: Record<string, string> = {};
@@ -46,10 +49,21 @@ export function createShipAnimator({
     onAnimationPlayerChange?.(playerId);
   }
 
+  // A ship whose breakup is queued still has to fly to the node it loses
+  // on: present it to the move pipeline as if it were never eliminated.
+  function presentablePlayers(list: PlayerRow[]): PlayerRow[] {
+    const doomed = getDoomedNodes?.() ?? {};
+    return list.map((player) =>
+      player.eliminated && doomed[player.id]
+        ? { ...player, eliminated: false, node_id: doomed[player.id] }
+        : player,
+    );
+  }
+
   function snapToPlayers(origins: Record<string, string> = {}) {
     const poses: Record<string, ShipPose> = {};
     const known: Record<string, string> = {};
-    for (const player of getPlayers()) {
+    for (const player of presentablePlayers(getPlayers())) {
       if (player.eliminated || !player.node_id) continue;
       const nodeId = origins[player.id] ?? player.node_id;
       poses[player.id] = { nodeId, hopping: false };
@@ -79,7 +93,7 @@ export function createShipAnimator({
   }
 
   function sync(currentPlayers = getPlayers()) {
-    const list = currentPlayers;
+    const list = presentablePlayers(currentPlayers);
     // A hidden tab settles moves at once so the next turn isn't blocked on animation.
     const { poses, moves } = reserveShipOrigins(
       getShipPoses(),

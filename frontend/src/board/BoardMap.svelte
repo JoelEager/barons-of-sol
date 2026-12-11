@@ -125,8 +125,10 @@
     key: string;
     playerId: string;
     nodeId: string;
-    /** pending = cue delay, ship still drawn; wreck = ship hidden + wreck animating; holding = post-wreck hold (preview only). */
+    /** pending = cue delay or doomed flight, ship still drawn; wreck = ship hidden + wreck animating; holding = post-wreck hold (preview only). */
     phase: "pending" | "wreck" | "holding";
+    /** True once the elimination sound cue's scheduled delay has elapsed. */
+    wreckReady: boolean;
     /** Preview entries are released by the preview restore, not the wreck's onDone. */
     preview: boolean;
     x: number;
@@ -177,7 +179,15 @@
     }
     for (const breakup of breakups) {
       const hidden = breakup.phase !== "pending";
-      const list = byNode.get(breakup.nodeId) ?? [];
+      // A pending ship is drawn wherever its pose is, so a doomed ship still
+      // en route to the node it loses on hops across the map like a normal
+      // move. Once it explodes it keeps its ring slot on that node instead.
+      const pose = shipPoses[breakup.playerId] ?? {
+        nodeId: breakup.nodeId,
+        hopping: false,
+      };
+      const nodeId = hidden ? breakup.nodeId : pose.nodeId;
+      const list = byNode.get(nodeId) ?? [];
       const existing = list.find((ship) => ship.id === breakup.playerId);
       if (existing) {
         existing.hidden ||= hidden;
@@ -185,12 +195,12 @@
         list.push({
           id: breakup.playerId,
           name: breakup.playerId,
-          pose: { nodeId: breakup.nodeId, hopping: false },
+          pose,
           index: 0,
           total: 0,
           hidden,
         });
-        byNode.set(breakup.nodeId, list);
+        byNode.set(nodeId, list);
       }
     }
     const out: DrawnShip[] = [];
@@ -219,6 +229,13 @@
     },
     setAnimatingPlayerId: (playerId) => {
       animatingPlayerId = playerId;
+    },
+    getDoomedNodes: () => {
+      const doomed: Record<string, string> = {};
+      for (const breakup of breakups) {
+        if (!breakup.preview) doomed[breakup.playerId] = breakup.nodeId;
+      }
+      return doomed;
     },
     onAnimationPlayerChange: (playerId) => onAnimationPlayerChange?.(playerId),
   });
@@ -298,8 +315,10 @@
     const id = presentedCurrentPlayerId;
     if (!id) return null;
     const player = players.find((p) => p.id === id);
-    if (!player || player.eliminated || !player.node_id) return null;
-    return player.node_id;
+    if (player && !player.eliminated && player.node_id) return player.node_id;
+    return (
+      breakups.find((row) => row.playerId === id && !row.preview)?.nodeId ?? null
+    );
   }
 
   function fitToVisibleArea() {
@@ -403,6 +422,7 @@
             playerId,
             nodeId: player.node_id!,
             phase: "wreck",
+            wreckReady: false,
             preview: true,
             x: 0,
             y: 0,
@@ -466,14 +486,36 @@
         playerId: trigger.playerId,
         nodeId: trigger.nodeId,
         phase: "pending",
+        wreckReady: false,
         preview: false,
         x: 0,
         y: 0,
         seed: trigger.logIndex,
       },
     ];
-    const timer = setTimeout(() => startBreakupWreck(key), trigger.delayMs);
+    // With a pending breakup the animator flies the eliminated ship to the
+    // node it loses on; the wreck waits for that flight and the cue delay.
+    untrack(() => shipAnimator.sync());
+    const timer = setTimeout(() => {
+      const entry = breakups.find((row) => row.key === key);
+      if (entry) entry.wreckReady = true;
+    }, trigger.delayMs);
     breakupTimers.push(timer);
+  });
+
+  $effect(() => {
+    for (const breakup of breakups) {
+      if (
+        breakup.preview ||
+        breakup.phase !== "pending" ||
+        !breakup.wreckReady
+      ) {
+        continue;
+      }
+      const pose = shipPoses[breakup.playerId];
+      if (pose && (pose.nodeId !== breakup.nodeId || pose.hopping)) continue;
+      startBreakupWreck(breakup.key);
+    }
   });
 
   $effect(() => {

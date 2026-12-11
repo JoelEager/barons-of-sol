@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import BoardMap from "../../src/board/BoardMap.svelte";
 import BoardMapFitHarness from "./BoardMapFitHarness.svelte";
 import BoardMapHarness from "./BoardMapHarness.svelte";
+import BoardMapEliminationHarness from "./BoardMapEliminationHarness.svelte";
 import BoardMapPlaybackHarness from "./BoardMapPlaybackHarness.svelte";
 import type { PlayerRow } from "../../src/api";
 import { board } from "../../src/board/board";
@@ -234,6 +235,51 @@ describe("movement playback", () => {
     expect(hasOwnerRing("Mars")).toBe(true);
     expect(lightspeed("cy")).toBe(false);
     expect(lightspeed("bea")).toBe(true);
+    unmount(rendered);
+    rendered = undefined;
+  });
+});
+
+describe("elimination breakup", () => {
+  function shipAt(nodeId: string): boolean {
+    const { x, y } = shipTranslate();
+    const expected = expectedShipTranslate(nodeId);
+    return Math.hypot(x - expected.x, y - expected.y) < 0.5;
+  }
+
+  it("flies the ship to the node it loses on before the wreck plays", async () => {
+    const harness = mount(BoardMapEliminationHarness, { target: document.body });
+    rendered = harness as ReturnType<typeof mount>;
+    flushSync();
+
+    harness.eliminate([
+      {
+        kind: "moved",
+        player_id: "ada",
+        node_id: "Mars",
+        path: ["Earth", "Well_Earth_1", "Earth_Moon", "Mars"],
+      },
+      { kind: "eliminated", player_id: "ada", node_id: "Mars", detail: "bankrupt" },
+    ]);
+    flushSync();
+
+    // The ship is still drawn mid-flight; the wreck has not started.
+    expect(document.querySelector(".ship-breakup-wreck")).toBeNull();
+    expect(shipAt("Earth")).toBe(true);
+    expect(shipAt("Mars")).toBe(false);
+    expect(document.querySelector(".ships .rocket-inner.hopping")).not.toBeNull();
+
+    await vi.waitFor(
+      () => expect(document.querySelector(".ship-breakup-wreck")).not.toBeNull(),
+      { timeout: 3000 },
+    );
+    expect(document.querySelector('.ships [data-player-id="ada"]')).toBeNull();
+    const match = /translate\(([-\d.]+) ([-\d.]+)\)/.exec(
+      document.querySelector(".ship-breakup-wreck")?.getAttribute("transform") ?? "",
+    );
+    const expected = expectedShipTranslate("Mars");
+    expect(Number(match?.[1])).toBeCloseTo(expected.x, 1);
+    expect(Number(match?.[2])).toBeCloseTo(expected.y, 1);
     unmount(rendered);
     rendered = undefined;
   });
