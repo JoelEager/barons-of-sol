@@ -1,5 +1,6 @@
 """Persist games in DynamoDB with version-stamped optimistic concurrency."""
 
+import gzip
 import json
 import secrets
 import time
@@ -71,7 +72,7 @@ def create_game(
     item = {
         "pk": game_id,
         "version": version,
-        "state": json.dumps(state_to_document(state)),
+        "state": _marshal_state(state),
         "tokens": tokens,
         "expires_at": expires_at,
     }
@@ -142,7 +143,7 @@ def save_state(
     update = "SET #s = :state, #e = :expires"
     values = {
         ":expected": expected_version,
-        ":state": json.dumps(state_to_document(state)),
+        ":state": _marshal_state(state),
         ":expires": expires_at,
     }
     new_version = expected_version
@@ -261,11 +262,24 @@ def _expires_at():
     return int(time.time()) + ROW_TTL_SECONDS
 
 
+def _marshal_state(state) -> bytes:
+    return gzip.compress(
+        json.dumps(state_to_document(state)).encode("utf-8"), compresslevel=6
+    )
+
+
+def _unmarshal_state(attribute):
+    """Decode `state`: gzip Binary ("B"), or plain JSON ("S") for pre-compression rows."""
+    if "B" in attribute:
+        return gzip.decompress(attribute["B"]).decode("utf-8")
+    return attribute["S"]
+
+
 def _marshal_item(item):
     return {
         **_marshal_key(item["pk"]),
         "version": {"N": str(item["version"])},
-        "state": {"S": item["state"]},
+        "state": {"B": item["state"]},
         "tokens": {"M": {key: {"S": value} for key, value in item["tokens"].items()}},
         "expires_at": {"N": str(item["expires_at"])},
     }
@@ -276,7 +290,7 @@ def _unmarshal_item(item):
     return {
         "pk": item["pk"]["S"],
         "version": int(item["version"]["N"]),
-        "state": item["state"]["S"],
+        "state": _unmarshal_state(item["state"]),
         "tokens": tokens,
         "expires_at": int(item["expires_at"]["N"]) if "expires_at" in item else None,
     }
@@ -287,6 +301,8 @@ def _marshal_values(values):
     for key, value in values.items():
         if isinstance(value, int):
             out[key] = {"N": str(value)}
+        elif isinstance(value, bytes):
+            out[key] = {"B": value}
         else:
             out[key] = {"S": value}
     return out
