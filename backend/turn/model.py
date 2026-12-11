@@ -68,8 +68,9 @@ class DeedState:
 class ChooseMove:
     """A destination pick: dice choices carry no `card_id`.
 
-    `card_id` is set when a `choiceOf` Solar Flare advance offers the
-    pick; `choose_destination` then teleports instead of flying the roll.
+    `card_id` is set when a Solar Flare card offers the pick: an advance
+    card teleports to the chosen node, while a multiplier card flies the
+    rolled dice times its multiplier, free of the body-departure fuel toll.
     """
 
     destinations: tuple

@@ -3,6 +3,7 @@
 from dataclasses import replace
 
 from board import get_board
+from flare import get_card
 from movement import MovementError, legal_moves
 from .core import (
     _advance,
@@ -74,17 +75,25 @@ def choose_destination(state, destination_id, *, board=None):
     pending = state.pending
     if not isinstance(pending, ChooseMove) or destination_id not in pending.destinations:
         raise TurnError(f"{destination_id!r} is not one of the offered destinations")
-    if pending.card_id is not None:
-        return choose_flare_destination(state, destination_id, board=board)
     player = current_player(state)
-    distance = state.last_roll[0] + state.last_roll[1]
+    fuel = player.fuel
+    if pending.card_id is not None:
+        card = get_card(pending.card_id)
+        if card.kind != "multiplier":
+            return choose_flare_destination(state, destination_id, board=board)
+        distance = (state.last_roll[0] + state.last_roll[1]) * card.multiplier
+        fuel = None
+    else:
+        distance = state.last_roll[0] + state.last_roll[1]
     try:
-        plan = legal_moves(player.node_id, distance, fuel=player.fuel, board=board)
+        plan = legal_moves(player.node_id, distance, fuel=fuel, board=board)
     except MovementError as exc:
         raise TurnError(str(exc)) from exc
     option = next((item for item in plan.options if item.destination_id == destination_id), None)
     if option is None:
         raise TurnError(f"{destination_id!r} is not a legal destination")
+    if fuel is None:
+        plan = replace(plan, fuel_cost=0)
     return _apply_option(state, plan, option, board, player)
 
 def end_turn(state, *, board=None):

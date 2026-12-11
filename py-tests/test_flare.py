@@ -170,6 +170,35 @@ class TestMultiplier(unittest.TestCase):
         self.assertNotEqual(current_player(moved).node_id, "Earth")
         self.assertLess(current_player(moved).fuel, RULES.start_fuel)
 
+    def test_multiplier_flight_ignores_the_body_departure_toll(self):
+        # Five pellets leave a body only after the card's own four are paid;
+        # a twelve-pip multiplied move still flies.
+        state = new_game(("ada", "bea"), flare_deck=_deck("SF_MULT_4"))
+        state = _seat(state, "ada", node_id="Mercury", fuel=5)
+        state = roll(state, (3, 3))
+        self.assertEqual(state.phase, FLARE_MULTIPLIER)
+        moved = complete_flare_multiplier(state, (1, 2))
+        player = current_player(moved)
+        self.assertEqual(player.node_id, "Jupiter_Metis")
+        self.assertEqual(player.fuel, 1)
+        moved_event = next(event for event in moved.log if event.kind == "moved")
+        self.assertEqual(moved_event.amount, 0)
+
+    def test_multiplier_destination_choice_flies_for_free(self):
+        state = new_game(("ada", "bea"), flare_deck=_deck("SF_MULT_2"))
+        state = _seat(state, "ada", node_id="Uranus_Puck", fuel=3)
+        state = roll(state, (3, 3))
+        offered = complete_flare_multiplier(state, (1, 1))
+        self.assertEqual(offered.phase, CHOOSE_MOVE)
+        self.assertEqual(offered.pending.card_id, "SF_MULT_2")
+        self.assertEqual(
+            offered.pending.destinations, ("SpaceBar_Uranus", "Space_Uranus_1")
+        )
+        chosen = choose_destination(offered, "Space_Uranus_1")
+        player = current_player(chosen)
+        self.assertEqual(player.node_id, "Space_Uranus_1")
+        self.assertEqual(player.fuel, 1)
+
 
 class TestDisputes(unittest.TestCase):
     def setUp(self):

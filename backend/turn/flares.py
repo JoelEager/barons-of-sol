@@ -49,7 +49,11 @@ def play_solar_flare(state, *, board=None):
     return _resolve_flare_card(state, get_card(pending.card_id), board)
 
 def complete_flare_multiplier(state, dice, *, board=None):
-    """Roll for a multiplier card already drawn."""
+    """Roll for a multiplier card already drawn.
+
+    The card's own pellets are spent up front; the multiplied flight is
+    free — it ignores the per-pip fuel toll for leaving a body.
+    """
     board = get_board() if board is None else board
     pending = state.pending
     _require_phase(state, FLARE_MULTIPLIER)
@@ -60,12 +64,14 @@ def complete_flare_multiplier(state, dice, *, board=None):
     state, player, ok = _pay_flare_fuel(state, player, pending.fuel_cost, board)
     if not ok:
         return state
+    card_id = pending.card_id
     distance = (dice[0] + dice[1]) * pending.multiplier
     state = replace(state, last_roll=dice, pending=None)
     try:
-        plan = legal_moves(player.node_id, distance, fuel=player.fuel, board=board)
+        plan = legal_moves(player.node_id, distance, board=board)
     except MovementError as exc:
         raise TurnError(str(exc)) from exc
+    plan = replace(plan, fuel_cost=0)
     if plan.stayed:
         events = [Event(
             kind="flare_multiplier_stay",
@@ -76,7 +82,11 @@ def complete_flare_multiplier(state, dice, *, board=None):
         return _resolve_landing(state, player, board, events, arrived=False)
     if plan.requires_choice:
         return _with_log(
-            replace(state, phase=CHOOSE_MOVE, pending=ChooseMove(plan.destinations)),
+            replace(
+                state,
+                phase=CHOOSE_MOVE,
+                pending=ChooseMove(plan.destinations, card_id=card_id),
+            ),
             Event(kind="flare_multiplier_choice", player_id=player.id, dice=dice),
         )
     return _apply_option(state, plan, plan.options[0], board, player)
