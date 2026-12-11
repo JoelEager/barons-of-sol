@@ -7,7 +7,6 @@
     GAME_TITLE,
     GITHUB_REPO_URL,
   } from "../config";
-  import { board } from "../board/board";
   import { describeLastPlayed, type RecentGame } from "../recentGames";
   import {
     lobbySeats,
