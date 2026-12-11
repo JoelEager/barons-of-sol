@@ -182,9 +182,16 @@ def declare_bankruptcy(state, *, board=None):
         raise TurnError("sell deeds or Fuel Depots to cover the debt")
     creditor = _player(state, pending.creditor_id)
     deeds = dict(state.deeds)
+    taken = []
     for node_id, held in deeds.items():
         if held.owner_id == player.id:
             deeds[node_id] = DeedState(owner_id=creditor.id, has_station=held.has_station)
+            taken.append(node_id)
+    holdings = {
+        "credits": player.credits,
+        "deeds": tuple(taken),
+        "stations": player.unplaced_stations,
+    }
     creditor = replace(
         creditor,
         credits=creditor.credits + player.credits,
@@ -199,6 +206,7 @@ def declare_bankruptcy(state, *, board=None):
         other_id=creditor.id,
         amount=pending.amount,
         node_id=pending.node_id,
+        holdings=holdings,
     ))
     return _finish_elimination(state, player.id)
 

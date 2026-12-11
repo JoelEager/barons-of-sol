@@ -127,6 +127,32 @@ describe("describeEvent", () => {
     expect(line).toContain("100 Credits");
   });
 
+  it("names what the creditor received on bankruptcy", () => {
+    const log: GameEvent[] = [
+      ev({
+        kind: "bankrupt",
+        player_id: "bea",
+        other_id: "ada",
+        node_id: "Mercury",
+        amount: 1035,
+        holdings: { credits: 50, deeds: ["Venus"], stations: 0 },
+      }),
+      ev({
+        kind: "bankrupt",
+        player_id: "cy",
+        other_id: "ada",
+        node_id: "Mars",
+        amount: 200,
+      }),
+    ];
+    expect(describeEvent(log[0], labels, log, 0)).toBe(
+      "Bea declared bankruptcy; Ada received 50 Credits, 1 deed (debt 1035 Credits at Mercury)",
+    );
+    expect(describeEvent(log[1], labels, log, 1)).toBe(
+      "Cy declared bankruptcy; holdings went to Ada (debt 200 Credits at Mars)",
+    );
+  });
+
   it("does not duplicate Trader Station in station bonus copy", () => {
     const log: GameEvent[] = [
       ev({

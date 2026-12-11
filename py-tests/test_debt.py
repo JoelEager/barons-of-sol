@@ -142,6 +142,24 @@ class TestDebt(unittest.TestCase):
         self.assertEqual(done.players[1].unplaced_stations, RULES.start_stations)
         self.assertEqual(done.log[-1].kind, "game_over")
         self.assertEqual(done.log[-1].player_id, "bea")
+        bankrupt = next(event for event in done.log if event.kind == "bankrupt")
+        self.assertEqual(bankrupt.amount, 1035)
+        self.assertEqual(
+            bankrupt.holdings,
+            {"credits": 50, "deeds": ("Venus",), "stations": 0},
+        )
+
+    def test_bankruptcy_reports_unplaced_depots_in_the_holdings(self):
+        # 20 credits and one unplaced depot fall short of the 1035 rent.
+        state = _mercury_debt(credits=20, unplaced_stations=1)
+        done = declare_bankruptcy(state)
+        bankrupt = next(event for event in done.log if event.kind == "bankrupt")
+        self.assertEqual(
+            bankrupt.holdings,
+            {"credits": 20, "deeds": (), "stations": 1},
+        )
+        self.assertEqual(done.players[1].credits, RULES.start_credits + 20)
+        self.assertEqual(done.players[1].unplaced_stations, RULES.start_stations + 1)
 
     def test_bankruptcy_is_refused_while_assets_can_cover_the_debt(self):
         # 100 + 975 for Venus with its depot covers the 1035.

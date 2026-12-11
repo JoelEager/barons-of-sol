@@ -26,6 +26,12 @@ export interface GameEvent {
     get_deeds: string[];
     get_credits: number;
   } | null;
+  /** Bankrupt events: what the creditor received. */
+  holdings?: {
+    credits: number;
+    deeds: string[];
+    stations: number;
+  } | null;
 }
 
 export interface EventLogLabels {
@@ -126,6 +132,22 @@ function tradeSide(deeds: string[] | undefined, credits: number | undefined): st
   const parts = (deeds ?? []).map((id) => nodeLabel(id));
   if (credits) parts.push(`${credits} ${CURRENCY_NAME}`);
   return parts.length > 0 ? parts.join(", ") : `0 ${CURRENCY_NAME}`;
+}
+
+/** What a bankrupt event handed the creditor: "90 Credits, 2 deeds". */
+export function holdingsSummary(event: GameEvent): string | null {
+  const holdings = event.holdings;
+  if (!holdings) return null;
+  const parts: string[] = [];
+  if (holdings.credits) parts.push(`${holdings.credits} ${CURRENCY_NAME}`);
+  const deedCount = holdings.deeds?.length ?? 0;
+  if (deedCount) parts.push(`${deedCount} ${deedCount === 1 ? "deed" : "deeds"}`);
+  if (holdings.stations) {
+    parts.push(
+      `${holdings.stations} ${holdings.stations === 1 ? FUEL_DEPOT_NAME : FUEL_DEPOT_NAME_PLURAL}`,
+    );
+  }
+  return parts.length > 0 ? parts.join(", ") : "nothing";
 }
 
 function tradeTermsLine(event: GameEvent, labels: EventLogLabels): string {
@@ -329,8 +351,12 @@ export function describeEvent(
       return `${who} owes ${event.amount ?? 0} ${CURRENCY_NAME} to ${labels.playerName(event.other_id ?? "?")} for ${spaceLabel(event.node_id)}`;
     case "debt_paid":
       return `${who} settled a debt of ${event.amount ?? 0} ${CURRENCY_NAME}`;
-    case "bankrupt":
-      return `${who} declared bankruptcy; holdings went to ${labels.playerName(event.other_id ?? "?")} (debt ${event.amount ?? 0} ${CURRENCY_NAME} at ${spaceLabel(event.node_id)})`;
+    case "bankrupt": {
+      const creditor = labels.playerName(event.other_id ?? "?");
+      const received = holdingsSummary(event);
+      const handoff = received ? `${creditor} received ${received}` : `holdings went to ${creditor}`;
+      return `${who} declared bankruptcy; ${handoff} (debt ${event.amount ?? 0} ${CURRENCY_NAME} at ${spaceLabel(event.node_id)})`;
+    }
     case "refueled": {
       const pellets = `${event.amount ?? 0} ${event.amount === 1 ? FUEL_UNIT_NAME_SINGULAR : FUEL_UNIT_NAME}`;
       if (event.detail === "0") {

@@ -7,7 +7,7 @@ import {
   FUEL_UNIT_NAME,
   FUEL_UNIT_NAME_SINGULAR,
 } from "../config";
-import { turnEventFragment, type GameEvent } from "./eventLogModel";
+import { holdingsSummary, turnEventFragment, type GameEvent } from "./eventLogModel";
 
 type ToastTone = "positive" | "negative" | "neutral";
 
@@ -88,7 +88,10 @@ function receiptFragment(
     case "flare_stole_deed":
       return { tone: "negative", text: `${actor} took ${node} from you (${FLARE_DECK_NAME})` };
     case "bankrupt":
-      return { tone: "positive", text: `${actor} went bankrupt — you received the holdings` };
+      return {
+        tone: "positive",
+        text: `${actor} went bankrupt; you received ${holdingsSummary(event) ?? "the holdings"}`,
+      };
     case "trade_offered":
       return { tone: "neutral", text: `${actor} offered you a trade (${tradeToast(event)})` };
     case "trade_countered":
@@ -115,6 +118,7 @@ function tradeToast(event: GameEvent): string {
 function consequenceFragment(
   event: GameEvent,
   playerId: string,
+  labels: ToastLabels,
 ): Pick<ToastEntry, "tone" | "text"> | null {
   const amount = event.amount ?? 0;
   const node = nodeLabel(event.node_id ?? "?");
@@ -129,14 +133,20 @@ function consequenceFragment(
           }
         : { tone: "positive", text: `Collected ${amount} ${CURRENCY_NAME} at ${node}` };
     case "station_unavailable":
-      return { tone: "negative", text: `No free ${FUEL_DEPOT_NAME} at ${node} — supply empty` };
+      return { tone: "negative", text: `No free ${FUEL_DEPOT_NAME} at ${node}; supply empty` };
     case "passed_earth":
       return { tone: "positive", text: `Collected ${amount} ${CURRENCY_NAME} passing ${nodeLabel("Earth")}` };
     case "landed_earth":
       return { tone: "positive", text: `Collected ${amount} ${CURRENCY_NAME} landing on ${nodeLabel("Earth")}` };
     case "rent_paid":
       return { tone: "negative", text: turnEventFragment(event, playerId) ?? `Paid ${amount} ${CURRENCY_NAME} rent` };
-    case "bankrupt":
+    case "bankrupt": {
+      const received = holdingsSummary(event);
+      const handoff = event.other_id
+        ? `; ${labels.playerName(event.other_id)} received ${received ?? "the holdings"}`
+        : "";
+      return { tone: "negative", text: `Declared bankruptcy${handoff}` };
+    }
     case "eliminated": {
       const fragment = turnEventFragment(event, playerId);
       return fragment ? { tone: "negative", text: fragment } : null;
@@ -159,7 +169,7 @@ export function toastEntries(
     if (event.other_id === playerId && event.player_id !== playerId && RECEIPT_KINDS.has(event.kind)) {
       fragment = receiptFragment(event, labels);
     } else if (event.player_id === playerId && CONSEQUENCE_KINDS.has(event.kind)) {
-      fragment = consequenceFragment(event, playerId);
+      fragment = consequenceFragment(event, playerId, labels);
     }
     if (fragment) entries.push({ id: `${index}-${event.kind}`, ...fragment });
   }

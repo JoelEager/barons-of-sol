@@ -122,7 +122,15 @@ describe("toastEntries fragments", () => {
       ev({ kind: "refueled", player_id: "bea", other_id: "ada", node_id: "Venus", amount: 2, detail: "50" }),
       ev({ kind: "takeover", player_id: "bea", other_id: "ada", node_id: "Io", amount: 450 }),
       ev({ kind: "flare_stole_deed", player_id: "cy", other_id: "ada", node_id: "Ceres" }),
-      ev({ kind: "bankrupt", player_id: "bea", other_id: "ada", node_id: "Mars", amount: 90 }),
+      ev({
+        kind: "bankrupt",
+        player_id: "bea",
+        other_id: "ada",
+        node_id: "Mars",
+        amount: 90,
+        holdings: { credits: 90, deeds: ["Io", "Ceres"], stations: 1 },
+      }),
+      ev({ kind: "bankrupt", player_id: "cy", other_id: "ada", node_id: "Venus", amount: 40 }),
     ];
     expect(texts(events)).toEqual([
       "Bea paid you 150 Credits rent at Mars",
@@ -131,7 +139,25 @@ describe("toastEntries fragments", () => {
       "Bea bought 2 Fusion Pellets at your Venus for 50 Credits",
       "Bea seized Io from you for 450 Credits",
       "Cy took Ceres from you (Solar Flare)",
-      "Bea went bankrupt — you received the holdings",
+      "Bea went bankrupt; you received 90 Credits, 2 deeds, 1 Fuel Depot",
+      "Cy went bankrupt; you received the holdings",
+    ]);
+  });
+
+  it("tells the debtor what the creditor received", () => {
+    const events: GameEvent[] = [
+      ...window,
+      ev({
+        kind: "bankrupt",
+        player_id: "ada",
+        other_id: "bea",
+        node_id: "Mars",
+        amount: 1035,
+        holdings: { credits: 50, deeds: ["Venus"], stations: 0 },
+      }),
+    ];
+    expect(texts(events)).toEqual([
+      "Declared bankruptcy; Bea received 50 Credits, 1 deed",
     ]);
   });
 

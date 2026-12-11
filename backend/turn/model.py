@@ -167,6 +167,9 @@ class Event:
     # Trade events carry the opener's terms: opener_id, partner_id, the two
     # deed tuples, and the two credit amounts.
     terms: dict | None = None
+    # Bankrupt events carry what the creditor took: credits, the deed node
+    # ids, and the unplaced Fuel Depots.
+    holdings: dict | None = None
 
 @dataclass(frozen=True)
 class GameState:

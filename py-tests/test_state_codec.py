@@ -79,6 +79,27 @@ class TestStateCodec(unittest.TestCase):
         public = state_to_public(state)
         self.assertEqual(public["actingPlayerId"], "bea")
 
+    def test_bankrupt_holdings_round_trip(self):
+        state = new_game(("ada", "bea"))
+        state = replace(state, log=state.log + (
+            Event(
+                kind="bankrupt",
+                player_id="ada",
+                other_id="bea",
+                node_id="Mercury",
+                amount=1035,
+                holdings={"credits": 50, "deeds": ("Venus",), "stations": 1},
+            ),
+        ))
+        document = json.loads(json.dumps(state_to_document(state)))
+        event = document["log"][-1]
+        self.assertEqual(event["holdings"]["deeds"], ["Venus"])
+        restored = state_from_document(document)
+        self.assertEqual(restored.log[-1].holdings["deeds"], ("Venus",))
+        self.assertEqual(restored.log[-1].holdings["credits"], 50)
+        self.assertEqual(restored.log[-1].holdings["stations"], 1)
+        self.assertEqual(restored.log, state.log)
+
     def test_legacy_documents_without_trade_fields_still_load(self):
         document = state_to_document(new_game(("ada", "bea")))
         document.pop("trade_declines")

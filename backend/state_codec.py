@@ -118,6 +118,12 @@ def _event_to_dict(event: Event) -> dict:
             if terms.get(key) is not None:
                 terms[key] = list(terms[key])
         data["terms"] = terms
+    holdings = data.get("holdings")
+    if holdings is not None:
+        holdings = dict(holdings)
+        if holdings.get("deeds") is not None:
+            holdings["deeds"] = list(holdings["deeds"])
+        data["holdings"] = holdings
     return {key: value for key, value in data.items() if value is not None or key == "kind"}
 
 
@@ -128,6 +134,10 @@ def _event_from_dict(data: dict) -> Event:
         terms = dict(terms)
         terms["give_deeds"] = tuple(terms.get("give_deeds") or ())
         terms["get_deeds"] = tuple(terms.get("get_deeds") or ())
+    holdings = data.get("holdings")
+    if holdings is not None:
+        holdings = dict(holdings)
+        holdings["deeds"] = tuple(holdings.get("deeds") or ())
     return Event(
         kind=data["kind"],
         player_id=data["player_id"],
@@ -138,4 +148,5 @@ def _event_from_dict(data: dict) -> Event:
         detail=data.get("detail"),
         path=tuple(path) if path is not None else None,
         terms=terms,
+        holdings=holdings,
     )
