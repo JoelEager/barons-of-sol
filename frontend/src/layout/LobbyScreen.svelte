@@ -231,7 +231,7 @@
         </div>
       </details>
     {/if}
-    <div class="row">
+    <div class="row create-row">
       <button type="button" disabled={busy} onclick={hostGame}>Create game</button>
     <span class="hint">
       After you start the game, copy the join link from the menu to invite any other human players or spectators.
@@ -412,6 +412,12 @@
     gap: 0.5rem 1rem;
     align-items: end;
     margin-top: 0.5rem;
+  }
+  .create-row {
+    align-items: center;
+  }
+  .create-row .hint {
+    margin: 0;
   }
   label {
     display: flex;
