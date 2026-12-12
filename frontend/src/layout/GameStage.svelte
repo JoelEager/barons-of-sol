@@ -357,7 +357,6 @@
         onSheetHeight={(px) => {
           if (Math.abs(px - mobileSheetHeight) > 2) {
             mobileSheetHeight = px;
-            bumpMapFit();
           }
         }}
         onOpenDeed={(nodeId) => openDeedCard(nodeId, false)}

@@ -79,15 +79,21 @@
     bodyEl.scrollTop = bodyEl.scrollHeight;
   }
 
+  function scrollBodyToTop() {
+    if (bodyEl) bodyEl.scrollTop = 0;
+  }
+
   $effect(() => {
     const eventCount = events.length;
     const currentTab = tab;
-    const openedLog = currentTab === "log" && previousTab !== "log";
+    const switchedTab = currentTab !== previousTab;
+    const openedLog = currentTab === "log" && switchedTab;
     const appendedEvents = shouldScrollToNewEvents(previousLogEventCount, eventCount);
     const shouldScroll = currentTab === "log" && (openedLog || appendedEvents);
     previousTab = currentTab;
     previousLogEventCount = eventCount;
     if (shouldScroll) void tick().then(scrollLogToBottom);
+    else if (switchedTab) void tick().then(scrollBodyToTop);
   });
 
   function pickTab(next: Tab) {
@@ -96,7 +102,6 @@
       return;
     }
     tab = next;
-    expanded = true;
   }
 </script>
 
@@ -132,7 +137,22 @@
         expanded = !expanded;
       }}
     >
-      {expanded ? "▾" : "▴"}
+      <svg
+        class="chevron"
+        class:open={expanded}
+        viewBox="0 0 16 16"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <path
+          d="M3.5 10.5 8 6l4.5 4.5"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
     </button>
   </div>
 
@@ -220,9 +240,21 @@
     border-color: var(--bos-neon-cyan);
     box-shadow: 0 -2px 12px rgba(60, 242, 255, 0.2);
   }
-  .expand-btn {
+  .tabs button.expand-btn {
     flex: 0 0 2.5rem;
     max-width: 2.75rem;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+  }
+  .expand-btn .chevron {
+    width: 1.6rem;
+    height: 1.6rem;
+    vertical-align: middle;
+  }
+  .expand-btn .chevron.open {
+    transform: rotate(180deg);
   }
   .body {
     flex: 1;

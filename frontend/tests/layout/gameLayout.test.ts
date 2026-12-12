@@ -4,7 +4,7 @@ import {
   desktopOverlayInsets,
   viewportFitInArea,
   viewportFocusOnPoint,
-  MOBILE_MAP_FOCUS_WIDTH_SVG,
+  SHIP_FOCUS_WIDTH_SVG,
 } from "../../src/layout/gameLayout";
 import { parseViewBox } from "../../src/board/boardViewport";
 
@@ -33,13 +33,14 @@ describe("gameLayout", () => {
     expect(fitted.y + fitted.height / 2).toBeCloseTo(baseCy, 0);
   });
 
-  it("centers mobile follow zoom on a node", () => {
+  it("centers the ship-focus zoom on a node", () => {
     const focus = viewportFocusOnPoint(
       { x: 100, y: 50 },
       { width: 390, height: 844 },
       { left: 0, right: 0, top: 48, bottom: 140 },
+      SHIP_FOCUS_WIDTH_SVG,
     );
-    expect(focus.width).toBe(MOBILE_MAP_FOCUS_WIDTH_SVG);
+    expect(focus.width).toBe(SHIP_FOCUS_WIDTH_SVG);
     expect(focus.x + focus.width / 2).toBeCloseTo(100, 5);
     expect(focus.y + focus.height / 2).toBeCloseTo(50, 5);
   });

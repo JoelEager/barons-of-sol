@@ -390,6 +390,7 @@ describe("map refit", () => {
     }) as unknown as {
       setCurrentPlayer: (id: string) => void;
       zoomIn: () => void;
+      bumpFit: () => void;
     };
     rendered = harness as ReturnType<typeof mount>;
     flushSync();
@@ -416,7 +417,7 @@ describe("map refit", () => {
     expect(svg.getAttribute("viewBox")).toBe(zoomed);
   });
 
-  it("refocuses the mobile map when the current player changes", async () => {
+  it("keeps the mobile viewport when the current player changes", async () => {
     const { harness, svg } = mountFitMap(true);
     await new Promise((resolve) => setTimeout(resolve, 0));
     harness.zoomIn();
@@ -425,8 +426,24 @@ describe("map refit", () => {
 
     harness.setCurrentPlayer("bea");
     flushSync();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(svg.getAttribute("viewBox")).toBe(zoomed);
+  });
+
+  it("refits the mobile map when the visible area changes", async () => {
+    const { harness, svg } = mountFitMap(true);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const fitted = svg.getAttribute("viewBox");
+
+    vi.spyOn(svg, "getBoundingClientRect").mockReturnValue({
+      width: 400,
+      height: 600,
+    } as DOMRect);
+    harness.bumpFit();
+    flushSync();
     await vi.waitFor(() => {
-      expect(svg.getAttribute("viewBox")).not.toBe(zoomed);
+      expect(svg.getAttribute("viewBox")).not.toBe(fitted);
     });
   });
 });

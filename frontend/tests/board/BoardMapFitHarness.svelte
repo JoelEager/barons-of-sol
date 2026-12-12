@@ -9,6 +9,7 @@
 
   let { mobileMap = false } = $props();
   let currentPlayerId = $state("ada");
+  let fitTick = $state(0);
   let boardMap: BoardMap | undefined = $state();
 
   export function setCurrentPlayer(id: string) {
@@ -18,6 +19,10 @@
   export function zoomIn() {
     boardMap?.zoomIn();
   }
+
+  export function bumpFit() {
+    fitTick += 1;
+  }
 </script>
 
-<BoardMap bind:this={boardMap} {players} deeds={{}} {currentPlayerId} {mobileMap} />
+<BoardMap bind:this={boardMap} {players} deeds={{}} {currentPlayerId} {mobileMap} {fitTick} />

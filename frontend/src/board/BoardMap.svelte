@@ -311,28 +311,9 @@
     mapWidthPx = rect().width;
   }
 
-  function shipFocusNodeId(): string | null {
-    const id = presentedCurrentPlayerId;
-    if (!id) return null;
-    const player = players.find((p) => p.id === id);
-    if (player && !player.eliminated && player.node_id) return player.node_id;
-    return (
-      breakups.find((row) => row.playerId === id && !row.preview)?.nodeId ?? null
-    );
-  }
-
   function fitToVisibleArea() {
     const box = rect();
     const mapSize = { width: box.width, height: box.height };
-    if (mobileMap) {
-      const focusId = shipFocusNodeId();
-      const focus = focusId ? positions.get(focusId) : null;
-      if (focus) {
-        viewport = viewportFocusOnPoint(focus, mapSize, overlayInsets);
-        syncMapWidth();
-        return;
-      }
-    }
     viewport = viewportFitInArea(baseViewport, mapSize, overlayInsets);
     syncMapWidth();
   }
@@ -522,14 +503,6 @@
     fitTick;
     mobileMap;
     if (!svgEl) return;
-    queueMicrotask(() => fitToVisibleArea());
-  });
-
-  // Only the mobile map follows the active player's ship on each turn; a
-  // desktop refit here would wipe the player's zoom and pan.
-  $effect(() => {
-    presentedCurrentPlayerId;
-    if (!svgEl || !mobileMap) return;
     queueMicrotask(() => fitToVisibleArea());
   });
 
