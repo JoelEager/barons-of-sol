@@ -30,9 +30,10 @@
     /** When compact, whose purchase tier to show for rent-if-bought. */
     buyerId?: string;
     onDetails?: () => void;
+    onClose?: () => void;
   }
 
-  let { nodeId, deeds, players, compact = false, buyerId, onDetails }: Props = $props();
+  let { nodeId, deeds, players, compact = false, buyerId, onDetails, onClose }: Props = $props();
 
   const node = $derived(nodesById().get(nodeId));
   const deed = $derived(node?.deed);
@@ -127,6 +128,14 @@
             {/if}
           </p>
         </div>
+        {#if onClose}
+          <button
+            type="button"
+            class="close-btn bos-btn"
+            onclick={onClose}
+            aria-label="Close deed card"
+          >✕</button>
+        {/if}
       </header>
 
       {#if node.start}
@@ -266,6 +275,7 @@
     display: flex;
     flex-direction: column;
     gap: 0.55rem;
+    padding: 0.65rem 0.7rem 0.75rem;
     font-size: 0.84rem;
     line-height: 1.35;
   }
@@ -273,6 +283,21 @@
     display: flex;
     gap: 0.5rem;
     align-items: stretch;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    margin: -0.65rem -0.7rem 0;
+    padding: 0.5rem 0.7rem;
+    border-bottom: 1px solid var(--bos-border);
+    background: var(--bos-bg-panel-solid);
+  }
+  .head .close-btn {
+    flex-shrink: 0;
+    align-self: flex-start;
+    min-width: 2rem;
+    min-height: 2rem;
+    padding: 0;
+    line-height: 1;
   }
   .group-bar {
     width: 0.35rem;
@@ -283,6 +308,7 @@
   }
   .head-text {
     min-width: 0;
+    flex: 1;
   }
   h2 {
     margin: 0;

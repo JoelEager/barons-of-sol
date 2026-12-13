@@ -283,24 +283,26 @@
         </div>
 
         {#if snapshot.state.phase !== "game_over"}
-          <div class="hud bottom-center action-card" use:shieldMapGestures>
-            <Toast entries={toastRows} />
-            <p class="turn-line">
-              Turn: <strong>{playerDisplayName(displayedCurrentPlayerId, snapshot.state.players, nameMap)}</strong>
-              {#if myTurn && (myMove ?? true)}(your move){/if}
-            </p>
-            <ActionPanel
-              gameState={snapshot.state}
-              {playerId}
-              {myTurn}
-              {myMove}
-              hasToken={Boolean(token)}
-              {pickDice}
-              {act}
-              onOpenDeed={(nodeId) => openDeedCard(nodeId, false)}
-              onOpenHowTo={openHowToPlay}
-            />
-            {#if error}<p class="error">{error}</p>{/if}
+          <div class="hud bottom-center action-card bos-scroll" use:shieldMapGestures>
+            <div class="action-scroll bos-scroll-body">
+              <Toast entries={toastRows} />
+              <p class="turn-line">
+                Turn: <strong>{playerDisplayName(displayedCurrentPlayerId, snapshot.state.players, nameMap)}</strong>
+                {#if myTurn && (myMove ?? true)}(your move){/if}
+              </p>
+              <ActionPanel
+                gameState={snapshot.state}
+                {playerId}
+                {myTurn}
+                {myMove}
+                hasToken={Boolean(token)}
+                {pickDice}
+                {act}
+                onOpenDeed={(nodeId) => openDeedCard(nodeId, false)}
+                onOpenHowTo={openHowToPlay}
+              />
+              {#if error}<p class="error">{error}</p>{/if}
+            </div>
           </div>
         {:else if error}
           <p class="hud error-floating" use:shieldMapGestures>{error}</p>
@@ -412,8 +414,11 @@
     bottom: 1rem;
     transform: translateX(-50%);
     width: min(92vw, 24rem);
-    max-height: min(38vh, 18rem);
-    overflow-y: auto;
+    max-height: min(20vh, 12.5rem);
+  }
+  .action-scroll {
+    align-self: stretch;
+    padding: 0.45rem 0.6rem;
   }
   .bottom-left.dice-tray-cluster {
     left: 0.65rem;
@@ -436,7 +441,6 @@
     z-index: 12;
   }
   .action-card {
-    padding: 0.45rem 0.6rem;
     border-radius: var(--bos-radius-bevel);
     border: 1px solid var(--bos-border);
     background: var(--bos-bg-panel);

@@ -243,7 +243,7 @@
   <button type="button" class="backdrop" aria-label="Close trade" onclick={onClose}></button>
   <div
     bind:this={panelEl}
-    class="sheet bos-panel"
+    class="sheet bos-panel bos-scroll"
     class:narrow
     role="dialog"
     aria-modal="true"
@@ -265,7 +265,7 @@
       {/if}
     </header>
 
-    <div class="sheet-body">
+    <div class="sheet-body bos-scroll-body">
       {#if mode === "respond" && offer}
         <p class="counter-line">Counter {offer.counters_used} of {MAX_TRADE_COUNTERS}</p>
         <p>
@@ -440,7 +440,6 @@
     display: flex;
     flex-direction: column;
     padding: 0;
-    overflow: hidden;
   }
   .sheet.narrow {
     inset: 0;
@@ -495,9 +494,6 @@
     padding: 0;
   }
   .sheet-body {
-    overflow-y: auto;
-    flex: 1;
-    min-height: 0;
     padding: 0.75rem 0.85rem 1rem;
     font-size: 0.9rem;
   }

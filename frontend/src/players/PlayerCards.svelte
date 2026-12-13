@@ -83,13 +83,13 @@
 </script>
 
 <div
-  class="cards"
+  class="cards bos-scroll"
   class:compact
   use:shieldMapGestures
   role="region"
   aria-label="Players"
 >
-  <div class="cards-scroll">
+  <div class="cards-scroll bos-scroll-body">
     {#each gameState.players as player (player.id)}
     {@const isTurn = activePlayerId === player.id}
     {@const deedsForPlayer = deedList(player.id)}
@@ -220,7 +220,6 @@
   .cards {
     max-width: 18rem;
     max-height: calc(100dvh - 5rem);
-    overflow: hidden;
     border-radius: var(--bos-radius-bevel);
     background: var(--bos-bg-panel);
     backdrop-filter: var(--bos-blur);
@@ -229,12 +228,9 @@
     color: var(--bos-text);
   }
   .cards-scroll {
-    box-sizing: border-box;
     display: flex;
     flex-direction: column;
     gap: 0.35rem;
-    max-height: inherit;
-    overflow-y: auto;
     padding: 0.35rem;
   }
   .cards:not(.compact) {

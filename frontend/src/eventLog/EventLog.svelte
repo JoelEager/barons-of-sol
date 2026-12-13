@@ -43,7 +43,8 @@
   }
 </script>
 
-<section class="log" class:drawer={variant === "drawer"} bind:this={logRoot}>
+<section class="log bos-scroll" class:drawer={variant === "drawer"}>
+  <div class="log-body bos-scroll-body" bind:this={logRoot}>
   <h3 class="bos-display">Event log</h3>
   <div class="turns">
     {#if grouped.preamble.length > 0}
@@ -91,12 +92,12 @@
       </ul>
     {/if}
   </div>
+  </div>
 </section>
 
 <style>
   .log {
     margin: 0;
-    padding: 0.75rem 1rem;
     border: 1px solid var(--bos-border);
     border-radius: var(--bos-radius-md);
     background: var(--bos-bg-panel);
@@ -105,7 +106,9 @@
     flex-shrink: 0;
     min-height: 7.5rem;
     max-height: 16rem;
-    overflow-y: auto;
+  }
+  .log-body {
+    padding: 0.75rem 1rem;
   }
   h3 {
     background: var(--bos-chrome);
@@ -123,9 +126,6 @@
     display: flex;
     flex-direction: column;
     min-height: 0;
-  }
-  .log.drawer {
-    overflow-y: auto;
   }
   h3 {
     margin: 0 0 0.5rem;

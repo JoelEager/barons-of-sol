@@ -68,7 +68,7 @@
   ></button>
   <div
     bind:this={panelEl}
-    class="sheet bos-panel"
+    class="sheet bos-panel bos-scroll"
     role="dialog"
     aria-modal="true"
     aria-labelledby="howto-title"
@@ -79,7 +79,7 @@
         ✕
       </button>
     </header>
-    <div class="sheet-body">
+    <div class="sheet-body bos-scroll-body">
       {#each sections as section (section.id)}
         <section id="howto-{section.id}" class="block" aria-labelledby={section.title ? `howto-h-${section.id}` : undefined}>
           {#if section.title}
@@ -123,7 +123,6 @@
     display: flex;
     flex-direction: column;
     padding: 0;
-    overflow: hidden;
   }
   .sheet-head {
     display: flex;
@@ -145,7 +144,6 @@
     flex-shrink: 0;
   }
   .sheet-body {
-    overflow-y: auto;
     padding: 0.65rem 0.85rem 0.85rem;
     font-size: 0.88rem;
     line-height: 1.45;

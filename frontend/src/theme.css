@@ -115,6 +115,20 @@ body.game-active ::-webkit-scrollbar-thumb:hover {
   opacity: 0.35;
 }
 
+/* A bordered, rounded panel can't scroll itself: border-radius clips the
+   scrollbar at the corners. Put .bos-scroll on the panel (it clips) and
+   .bos-scroll-body on the child that scrolls inside the border. */
+.bos-scroll {
+  overflow: hidden;
+}
+.bos-scroll > .bos-scroll-body {
+  box-sizing: border-box;
+  flex: 1;
+  min-height: 0;
+  max-height: inherit;
+  overflow-y: auto;
+}
+
 .bos-btn {
   font: inherit;
   font-family: var(--bos-font-body);

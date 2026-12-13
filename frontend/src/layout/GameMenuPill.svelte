@@ -92,7 +92,8 @@
   {#if menuOpen}
   
     <div class="backdrop" onclick={close} role="presentation"></div>
-    <div class="dropdown">
+    <div class="dropdown bos-scroll">
+      <div class="dropdown-body bos-scroll-body">
       <div class="actions">
         {#if devToolsAvailable && onOpenDevTools}
           <button type="button" class="small" onclick={() => { onOpenDevTools(); close(); }}>Dev tools</button>
@@ -156,6 +157,7 @@
           {/if}
         </p>
       {/if}
+      </div>
     </div>
   {/if}
 </div>
@@ -259,14 +261,17 @@
     min-width: 14rem;
     max-width: min(92vw, 20rem);
     max-height: min(70vh, 24rem);
-    overflow-y: auto;
-    padding: 0.65rem;
+    display: flex;
+    flex-direction: column;
     border-radius: var(--bos-radius-bevel);
     border: 1px solid var(--bos-border);
     background: var(--bos-bg-panel-solid);
     backdrop-filter: var(--bos-blur);
     box-shadow: var(--bos-shadow-panel);
     color: var(--bos-text);
+  }
+  .dropdown-body {
+    padding: 0.65rem;
   }
   .actions {
     display: flex;

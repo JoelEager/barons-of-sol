@@ -109,17 +109,16 @@
   ></button>
   <div
     bind:this={panelEl}
-    class="dialog bos-panel"
+    class="dialog bos-panel bos-scroll"
     class:mobile
     style={panelStyle}
     role="dialog"
     aria-modal="true"
     aria-labelledby="deed-card-title"
   >
-    <button type="button" class="close-btn bos-btn" onclick={onClose} aria-label="Close deed card">
-      ✕
-    </button>
-    <DeedCard {nodeId} {deeds} {players} />
+    <div class="dialog-body bos-scroll-body">
+      <DeedCard {nodeId} {deeds} {players} {onClose} />
+    </div>
   </div>
 {/if}
 
@@ -142,8 +141,8 @@
     z-index: 45;
     width: min(22rem, calc(100vw - 1.25rem));
     max-height: min(80dvh, 32rem);
-    overflow: auto;
-    padding: 0.65rem 0.7rem 0.75rem;
+    display: flex;
+    flex-direction: column;
   }
   .dialog.mobile {
     z-index: 45;
@@ -154,16 +153,6 @@
     max-height: min(70dvh, 28rem);
     border-radius: var(--bos-radius-lg) var(--bos-radius-lg) 0 0;
     animation: deed-slide-up 0.28s ease-out;
-  }
-  .close-btn {
-    position: absolute;
-    top: 0.35rem;
-    right: 0.35rem;
-    z-index: 1;
-    min-width: 2rem;
-    min-height: 2rem;
-    padding: 0;
-    line-height: 1;
   }
   @keyframes deed-slide-up {
     from {
