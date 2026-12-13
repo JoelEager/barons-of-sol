@@ -143,6 +143,31 @@ describe("player cards", () => {
       .toBeGreaterThan(14);
   });
 
+  it("singularizes one depot and one deed in the stats line", () => {
+    const oneDeed: Record<string, DeedRow> = {
+      Mars: { owner_id: "ada", has_station: false },
+    };
+    rendered = mount(PlayerCards, {
+      target: document.body,
+      props: {
+        gameState: {
+          phase: "pre_roll",
+          currentPlayerId: "ada",
+          players: [player({ unplaced_stations: 1 })],
+          deeds: oneDeed,
+        },
+        viewerId: "ada",
+        deeds: oneDeed,
+      },
+    });
+    flushSync();
+    const meta = document.querySelector(".meta")!;
+    expect(meta.textContent).toContain("1 Depot");
+    expect(meta.textContent).not.toContain("Depots");
+    expect(meta.textContent).toContain("1 deed");
+    expect(meta.textContent).not.toContain("deeds");
+  });
+
   it("focuses the map on a player's rocket from the location row", () => {
     const focused: string[] = [];
     rendered = mount(PlayerCards, {
@@ -162,9 +187,55 @@ describe("player cards", () => {
     flushSync();
     const locate = document.querySelector<HTMLButtonElement>(".locate-btn")!;
     expect(locate.getAttribute("aria-label")).toContain("Ada");
+    expect(locate.textContent).toContain("Earth");
     locate.click();
     expect(focused).toEqual(["ada"]);
     expect(document.querySelector(".card")!.classList.contains("expanded")).toBe(false);
+  });
+
+  it("expands the card when clicking the row around the location button", () => {
+    rendered = mount(PlayerCards, {
+      target: document.body,
+      props: {
+        gameState: {
+          phase: "pre_roll",
+          currentPlayerId: "ada",
+          players: [player()],
+          deeds: {},
+        },
+        viewerId: "ada",
+        deeds: {},
+        onFocusShip: () => {},
+      },
+    });
+    flushSync();
+    expect(document.querySelector(".card")!.classList.contains("expanded")).toBe(false);
+    document.querySelector<HTMLElement>(".loc-row")!.click();
+    flushSync();
+    expect(document.querySelector(".card")!.classList.contains("expanded")).toBe(true);
+  });
+
+  it("toggles expansion from the chevron button", () => {
+    rendered = mount(PlayerCards, {
+      target: document.body,
+      props: {
+        gameState: {
+          phase: "pre_roll",
+          currentPlayerId: "ada",
+          players: [player()],
+          deeds: {},
+        },
+        viewerId: "ada",
+        deeds: {},
+      },
+    });
+    flushSync();
+    const chevron = document.querySelector<HTMLButtonElement>(".chevron")!;
+    expect(chevron.getAttribute("aria-expanded")).toBe("false");
+    chevron.click();
+    flushSync();
+    expect(document.querySelector(".card")!.classList.contains("expanded")).toBe(true);
+    expect(chevron.getAttribute("aria-expanded")).toBe("true");
   });
 
   it("allows multiple player cards to be expanded at once", () => {

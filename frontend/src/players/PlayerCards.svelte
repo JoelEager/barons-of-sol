@@ -6,7 +6,7 @@
   import { FUEL_UNIT_NAME, GROUP_NAMES } from "../config";
   import { buildFuelGaugeModel } from "./fuelGaugeModel";
   import { shieldMapGestures } from "../layout/panelGesture";
-  import type { DeedRow, PublicState } from "../api";
+  import type { DeedRow, PlayerRow, PublicState } from "../api";
 
   interface Props {
     gameState: PublicState;
@@ -69,6 +69,12 @@
       }));
   }
 
+  function statsMeta(player: PlayerRow, deedCount: number): string {
+    const depots = player.unplaced_stations === 1 ? "Depot" : "Depots";
+    const deedsWord = deedCount === 1 ? "deed" : "deeds";
+    return `${player.credits} Cr · ${player.unplaced_stations} ${depots} · ${deedCount} ${deedsWord}`;
+  }
+
   function toggle(playerId: string) {
     expandedIds = expandedIds.includes(playerId)
       ? expandedIds.filter((expandedId) => expandedId !== playerId)
@@ -102,19 +108,18 @@
       class:eliminated={player.eliminated}
       class:expanded={open}
     >
-      <div class="card-top">
+      <div
+        class="card-top"
+        role="presentation"
+        onclick={() => toggle(player.id)}
+      >
         <span
           class="swatch"
           style={`background: ${playerShipColor(player.id)}`}
           aria-hidden="true"
         ></span>
         <div class="head-col">
-          <button
-            type="button"
-            class="card-head"
-            aria-expanded={open}
-            onclick={() => toggle(player.id)}
-          >
+          <button type="button" class="card-head" aria-expanded={open}>
             <span class="info">
               <span class="name">
                 {player.name}
@@ -128,8 +133,7 @@
                 <span class="meta">Eliminated</span>
               {:else}
                 <span class="meta bos-tabular">
-                  {player.credits} Cr · {player.unplaced_stations} Depots · {deedsForPlayer.length}
-                  {deedsForPlayer.length === 1 ? "deed" : "deeds"}
+                  {statsMeta(player, deedsForPlayer.length)}
                 </span>
                 {#if fuelGauge}
                   <span class="fuel-row">
@@ -166,7 +170,10 @@
                   style={`color: ${playerShipColor(player.id)}`}
                   aria-label={`Center map on ${player.name}'s rocket`}
                   title="Center map on rocket"
-                  onclick={() => onFocusShip(player.id)}
+                  onclick={(event) => {
+                    event.stopPropagation();
+                    onFocusShip(player.id);
+                  }}
                 >
                   <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
                     <circle cx="8" cy="8" r="4.6" fill="none" stroke="currentColor" stroke-width="1.3" />
@@ -178,13 +185,24 @@
                       stroke-linecap="round"
                     />
                   </svg>
+                  <span class="loc">{nodeLabel(player.node_id)}</span>
                 </button>
+              {:else}
+                <span class="meta loc">{nodeLabel(player.node_id)}</span>
               {/if}
-              <span class="meta loc">{nodeLabel(player.node_id)}</span>
             </div>
           {/if}
         </div>
-        <span class="chevron" aria-hidden="true">{open ? "▾" : "▸"}</span>
+        <button
+          type="button"
+          class="chevron"
+          aria-expanded={open}
+          aria-label={open
+            ? `Collapse ${player.name}'s details`
+            : `Expand ${player.name}'s details`}
+        >
+          {open ? "▾" : "▸"}
+        </button>
       </div>
       {#if open && deedsForPlayer.length > 0}
         <div class="deeds">
@@ -255,6 +273,7 @@
     box-sizing: border-box;
     padding: 0.45rem 0.5rem;
     min-height: 2.5rem;
+    cursor: pointer;
   }
   .head-col {
     flex: 1;
@@ -286,9 +305,9 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 1.1rem;
+    gap: 0.3rem;
     height: 1.1rem;
-    padding: 0;
+    padding: 0 0.35rem;
     border: 1px solid var(--bos-border);
     border-radius: var(--bos-radius-sm);
     background: rgba(12, 20, 36, 0.6);
@@ -394,6 +413,10 @@
     font-size: 1rem;
     line-height: 1;
     align-self: flex-end;
+    border: none;
+    background: transparent;
+    padding: 0;
+    cursor: pointer;
   }
   .badge {
     font-size: 0.6rem;
