@@ -267,6 +267,9 @@
     min-height: 0;
     border: none;
   }
+  .body :global(.log .log-head) {
+    display: none;
+  }
   .body :global(.log .log-body) {
     padding: 0;
   }

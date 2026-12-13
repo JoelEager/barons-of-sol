@@ -23,7 +23,7 @@ describe("event log auto-scroll", () => {
     expect(shouldScrollToNewEvents(0, 1)).toBe(true);
   });
 
-  it("lets the header scroll away and groups events under turn headers", () => {
+  it("pins the header outside the scroll body and groups events under turn headers", () => {
     rendered = mount(EventLog, {
       target: document.body,
       props: {
@@ -37,9 +37,10 @@ describe("event log auto-scroll", () => {
     flushSync();
 
     const heading = document.querySelector("h3")!;
-    expect(getComputedStyle(heading).position).not.toBe("sticky");
-    expect(document.querySelector(".log")?.scrollHeight).toBeGreaterThanOrEqual(
-      document.querySelector(".log")?.clientHeight ?? 0,
+    expect(heading.closest(".log-body")).toBeNull();
+    expect(document.querySelector(".log-head")?.contains(heading)).toBe(true);
+    expect(document.querySelector(".log-body")?.scrollHeight).toBeGreaterThanOrEqual(
+      document.querySelector(".log-body")?.clientHeight ?? 0,
     );
     const entries = [...document.querySelectorAll(".turn-events li")].map(
       (row) => row.textContent,

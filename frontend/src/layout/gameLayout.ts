@@ -3,7 +3,6 @@ import { EVENT_LOG_OPEN_KEY } from "../config";
 
 const MOBILE_MAX_WIDTH_PX = 900;
 export const EVENT_LOG_DRAWER_WIDTH_REM = 22;
-export const EVENT_LOG_TAB_WIDTH_REM = 2.75;
 
 export interface MapInsets {
   left: number;

@@ -13,9 +13,18 @@
     names: Record<string, string>;
     aiPlayers?: Record<string, boolean>;
     variant?: "default" | "drawer";
+    open?: boolean;
+    onToggle?: () => void;
   }
 
-  let { events, names, aiPlayers = {}, variant = "default" }: Props = $props();
+  let {
+    events,
+    names,
+    aiPlayers = {},
+    variant = "default",
+    open = true,
+    onToggle,
+  }: Props = $props();
 
   let logRoot: HTMLElement | undefined = $state();
   let previousEventCount = 0;
@@ -29,7 +38,8 @@
 
   $effect(() => {
     const count = events.length;
-    if (!logRoot || !shouldScrollToNewEvents(previousEventCount, count)) {
+    const collapsed = !open;
+    if (!logRoot || (!collapsed && !shouldScrollToNewEvents(previousEventCount, count))) {
       previousEventCount = count;
       return;
     }
@@ -43,9 +53,24 @@
   }
 </script>
 
-<section class="log bos-scroll" class:drawer={variant === "drawer"}>
+<section class="log bos-scroll" class:drawer={variant === "drawer"} class:collapsed={!open}>
+  <div
+    class="log-head"
+    class:collapsible={Boolean(onToggle)}
+    role="presentation"
+    onclick={onToggle}
+  >
+    <h3 class="bos-display">Event log</h3>
+    {#if onToggle}
+      <button
+        type="button"
+        class="chevron"
+        aria-expanded={open}
+        aria-label={open ? "Collapse event log" : "Expand event log"}
+      >{open ? "▾" : "▸"}</button>
+    {/if}
+  </div>
   <div class="log-body bos-scroll-body" bind:this={logRoot}>
-  <h3 class="bos-display">Event log</h3>
   <div class="turns">
     {#if grouped.preamble.length > 0}
       <ul class="standalone">
@@ -107,15 +132,39 @@
     min-height: 7.5rem;
     max-height: 16rem;
   }
-  .log-body {
-    padding: 0.75rem 1rem;
+  .log-head {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.6rem 1rem 0;
   }
-  h3 {
+  .log-head.collapsible {
+    cursor: pointer;
+  }
+  .log-head h3 {
+    margin: 0;
+    flex: 1;
     background: var(--bos-chrome);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
     font-size: 0.8rem;
+  }
+  .chevron {
+    color: var(--bos-neon-cyan);
+    font-size: 1rem;
+    line-height: 1;
+    border: none;
+    background: transparent;
+    padding: 0;
+    cursor: pointer;
+  }
+  .chevron:focus-visible {
+    outline: 2px solid var(--bos-focus);
+    outline-offset: 2px;
+  }
+  .log-body {
+    padding: 0.5rem 1rem 0.75rem;
   }
   .log.drawer {
     box-sizing: border-box;
@@ -126,9 +175,6 @@
     display: flex;
     flex-direction: column;
     min-height: 0;
-  }
-  h3 {
-    margin: 0 0 0.5rem;
   }
   .turns {
     display: flex;
@@ -204,5 +250,43 @@
   .turn-events {
     margin: 0.35rem 0 0;
     padding-left: 1.25rem;
+  }
+  .log.drawer.collapsed {
+    min-height: 0;
+    max-height: 12rem;
+    height: auto;
+  }
+  .log.collapsed .log-head {
+    padding: 0.45rem 0.65rem 0;
+  }
+  .log.collapsed .log-head h3 {
+    font-size: 0.72rem;
+  }
+  .log.collapsed .log-body {
+    padding: 0.3rem 0.65rem 0.45rem;
+  }
+  .log.collapsed .turns {
+    gap: 0.2rem;
+  }
+  .log.collapsed .standalone,
+  .log.collapsed .turn {
+    font-size: 0.72rem;
+    line-height: 1.35;
+  }
+  .log.collapsed .turn {
+    padding-left: 0.4rem;
+  }
+  .log.collapsed .turn-summary,
+  .log.collapsed .dice {
+    font-size: 0.68rem;
+  }
+  .log.collapsed .badge.ai {
+    font-size: 0.58rem;
+  }
+  .log.collapsed .turn-head {
+    pointer-events: none;
+  }
+  .log.collapsed .turn-events {
+    display: none;
   }
 </style>
