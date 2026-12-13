@@ -576,6 +576,24 @@ describe("deed inspection", () => {
     marker.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     expect(onOpenDeed).toHaveBeenCalledWith("Mars");
   });
+
+  it.each(["Jupiter", "Saturn", "Uranus", "Neptune"])(
+    "opens the %s card from the gas giant disc",
+    (name) => {
+      const { svg, onOpenDeed } = renderDeedMap();
+      const giant = document.querySelector(`.giant[data-giant-id="${name}"]`)!;
+      const disc = giant.querySelector("circle")!;
+      const capture = vi.fn();
+      Object.assign(svg, { setPointerCapture: capture, releasePointerCapture: vi.fn() });
+
+      pointer(disc, "pointerdown", 100);
+      expect(capture).not.toHaveBeenCalled();
+      pointer(disc, "pointerup", 100);
+      disc.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+
+      expect(onOpenDeed).toHaveBeenCalledWith(name);
+    },
+  );
 });
 
 describe("board destination inspection", () => {

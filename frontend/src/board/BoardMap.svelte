@@ -17,7 +17,7 @@
   } from "./boardViewport";
   import { shouldShowNodeLabel, showsMapLabel } from "./boardLabels";
   import { NODE_NAMES } from "./nodeNames";
-  import { gasGiantMarkers, SOL_MARKER } from "./gasGiants";
+  import { gasGiantMarkers, SOL_MARKER, type GasGiantMarker } from "./gasGiants";
   import {
     bodyDiskRadius,
     locationIconFill,
@@ -277,8 +277,14 @@
     if (nodeClickAction(node) === "deed") onOpenDeed?.(node.id);
   }
 
+  function handleGiantActivate(giant: GasGiantMarker) {
+    if (viewportControls.shouldSuppressClick()) return;
+    onOpenDeed?.(giant.id);
+  }
+
   export function nodeClientPoint(nodeId: string): { x: number; y: number } | null {
-    const pos = positions.get(nodeId);
+    const giant = giants.find((entry) => entry.id === nodeId);
+    const pos = positions.get(nodeId) ?? (giant ? { x: giant.cx, y: giant.cy } : undefined);
     if (!pos || !svgEl) return null;
     const box = svgEl.getBoundingClientRect();
     if (box.width <= 0 || box.height <= 0) return null;
@@ -301,6 +307,8 @@
     },
     rect,
     interactiveTarget: (target) => {
+      const element = target as Element | null;
+      if (element?.closest(".giant")) return Boolean(onOpenDeed);
       const node = nodeFromTarget(target);
       return node ? nodeClickAction(node) !== null : false;
     },
@@ -607,8 +615,8 @@
         {/if}
       {/each}
     </g>
-    <g class="giants" pointer-events="none">
-      {#each giants as giant (giant.id)}
+    <g class="giants">
+      {#snippet giantVisual(giant: GasGiantMarker)}
         {#if giant.id === "Saturn" && orreryLayoutMeta}
           <ellipse
             class="saturn-ring"
@@ -638,6 +646,30 @@
           text-anchor="middle"
           dominant-baseline="central"
         >{giant.name}</text>
+      {/snippet}
+      {#each giants as giant (giant.id)}
+        {#if onOpenDeed}
+          <g
+            class="giant clickable"
+            data-giant-id={giant.id}
+            role="button"
+            tabindex="0"
+            aria-label={giant.name}
+            onclick={() => handleGiantActivate(giant)}
+            onkeydown={(event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                handleGiantActivate(giant);
+              }
+            }}
+          >
+            {@render giantVisual(giant)}
+          </g>
+        {:else}
+          <g class="giant" data-giant-id={giant.id} role="group" aria-label={giant.name}>
+            {@render giantVisual(giant)}
+          </g>
+        {/if}
       {/each}
     </g>
     {#each data.nodes as node (node.id)}
@@ -874,6 +906,16 @@
     outline: none;
   }
   .node:focus-visible {
+    outline: 2px solid #74c0fc;
+    outline-offset: 2px;
+  }
+  .giant.clickable {
+    cursor: pointer;
+  }
+  .giant:focus:not(:focus-visible) {
+    outline: none;
+  }
+  .giant:focus-visible {
     outline: 2px solid #74c0fc;
     outline-offset: 2px;
   }

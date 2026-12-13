@@ -2,6 +2,7 @@
   import type { DeedRow, PlayerRow } from "../api";
   import { board, nodesById } from "../board/board";
   import { NODE_NAMES } from "../board/nodeNames";
+  import { GAS_GIANT_ORBITS } from "../board/gasGiants";
   import { groupColor, playerShipColor } from "../board/boardLayout";
   import {
     BANK_NAME,
@@ -36,9 +37,10 @@
   let { nodeId, deeds, players, compact = false, buyerId, onDetails, onClose }: Props = $props();
 
   const node = $derived(nodesById().get(nodeId));
+  const giant = $derived(GAS_GIANT_ORBITS.find((entry) => entry.id === nodeId));
   const deed = $derived(node?.deed);
   const held = $derived(deeds[nodeId]);
-  const groupId = $derived(deed?.group);
+  const groupId = $derived(deed?.group ?? giant?.id);
   const groupColorCss = $derived(groupColor(groupId));
   const flavor = $derived(DEED_FLAVOR[nodeId]?.text ?? "");
 
@@ -60,6 +62,14 @@
   );
 
   const members = $derived(groupId ? groupMemberNodeIds(groupId) : []);
+  const headTitle = $derived(
+    node ? (NODE_NAMES[node.id] ?? node.id) : (giant?.name ?? nodeId),
+  );
+  const headSub = $derived(
+    deed
+      ? `${deed.price} ${CURRENCY_NAME} · ${ownerLabel === "Unowned" ? "Unowned" : `Owned by ${ownerLabel}`}`
+      : "Not for sale",
+  );
   const stationIncome = $derived(
     node?.kind === "station" ? stationLandingIncome(nodeId) : null,
   );
@@ -94,6 +104,45 @@
   }
 </script>
 
+{#snippet cardHead()}
+  <header class="head" style={`--group-color: ${groupColorCss}`}>
+    <span class="group-bar"></span>
+    <div class="head-text">
+      <h2 id="deed-card-title" class="bos-display">{headTitle}</h2>
+      <p class="sub">{headSub}</p>
+    </div>
+    {#if onClose}
+      <button
+        type="button"
+        class="close-btn bos-btn"
+        onclick={onClose}
+        aria-label="Close deed card"
+      >✕</button>
+    {/if}
+  </header>
+{/snippet}
+
+{#snippet memberList()}
+  {#if members.length > 0}
+    <div class="members">
+      <h3 class="bos-display">Group</h3>
+      <ul>
+        {#each members as memberId (memberId)}
+          <li class:here={memberId === nodeId}>
+            <span
+              class="dot"
+              style={`background: ${memberOwnerColor(memberId)}`}
+              aria-hidden="true"
+            ></span>
+            <span class="member-name">{NODE_NAMES[memberId] ?? memberId}</span>
+            {#if deeds[memberId]?.has_station}<span class="depot-tag">Depot</span>{/if}
+          </li>
+        {/each}
+      </ul>
+    </div>
+  {/if}
+{/snippet}
+
 {#if node && (deed || node.start || infoNote)}
   {#if compact && deed}
     <article class="deed-compact bos-panel" aria-label={`${NODE_NAMES[node.id] ?? node.id} deed summary`}>
@@ -116,27 +165,7 @@
     </article>
   {:else}
     <div class="deed-full">
-      <header class="head" style={`--group-color: ${groupColorCss}`}>
-        <span class="group-bar"></span>
-        <div class="head-text">
-          <h2 id="deed-card-title" class="bos-display">{NODE_NAMES[node.id] ?? node.id}</h2>
-          <p class="sub">
-            {#if deed}
-              {deed.price} {CURRENCY_NAME} · {ownerLabel === "Unowned" ? "Unowned" : `Owned by ${ownerLabel}`}
-            {:else}
-              Not for sale
-            {/if}
-          </p>
-        </div>
-        {#if onClose}
-          <button
-            type="button"
-            class="close-btn bos-btn"
-            onclick={onClose}
-            aria-label="Close deed card"
-          >✕</button>
-        {/if}
-      </header>
+      {@render cardHead()}
 
       {#if node.start}
         <div class="hero bos-tabular">
@@ -205,24 +234,7 @@
         <p class="station-deed-note">{infoNote}</p>
       {/if}
 
-      {#if members.length > 0}
-        <div class="members">
-          <h3 class="bos-display">Group</h3>
-          <ul>
-            {#each members as memberId (memberId)}
-              <li class:here={memberId === nodeId}>
-                <span
-                  class="dot"
-                  style={`background: ${memberOwnerColor(memberId)}`}
-                  aria-hidden="true"
-                ></span>
-                <span class="member-name">{NODE_NAMES[memberId] ?? memberId}</span>
-                {#if deeds[memberId]?.has_station}<span class="depot-tag">Depot</span>{/if}
-              </li>
-            {/each}
-          </ul>
-        </div>
-      {/if}
+      {@render memberList()}
 
       {#if held?.has_station}
         <p class="station-note">A {FUEL_DEPOT_NAME} is installed here.</p>
@@ -237,6 +249,12 @@
       {/if}
     </div>
   {/if}
+{:else if giant}
+  <div class="deed-full">
+    {@render cardHead()}
+    <p class="station-deed-note">Players cannot visit this planet, but its immense gravitational pull can trap their rockets in orbit as they visit its satellites.</p>
+    {@render memberList()}
+  </div>
 {/if}
 
 <style>
