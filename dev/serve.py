@@ -8,10 +8,14 @@ api.py entrypoint.
 import os
 import socket
 import sys
+import time
 from http.server import HTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
 
 HOST, PORT = "127.0.0.1", 8000
+
+# Artificial latency for local testing
+API_DELAY_MS = int(os.environ.get("API_DELAY_MS", "0"))
 
 _ROOT = Path(__file__).resolve().parent.parent
 for entry in (str(_ROOT), str(_ROOT / "backend")):
@@ -56,6 +60,8 @@ class Handler(SimpleHTTPRequestHandler):
 
 
 def api_lambda(event):
+    if API_DELAY_MS:
+        time.sleep(API_DELAY_MS / 1000)
     from dev.local_api import lambda_handler
 
     return lambda_handler(event, None)

@@ -175,6 +175,34 @@ describe("game sessions", () => {
     expect(api.fetchGame).toHaveBeenCalledTimes(1);
   });
 
+  it("shows a loading screen instead of the lobby while the saved game loads", async () => {
+    const { default: App } = await import("../src/App.svelte");
+    saveSession(localStorage, { gameId: "game-1", playerId: "ada", token: "ada-token" });
+    localStorage.setItem(
+      "barons-of-sol-last-seat",
+      JSON.stringify({ gameId: "game-1", playerId: "ada" }),
+    );
+    let resolveFetch!: (snapshot: GameSnapshot) => void;
+    api.fetchGame.mockReturnValue(
+      new Promise<GameSnapshot>((resolve) => {
+        resolveFetch = resolve;
+      }),
+    );
+    rendered = mount(App, { target: document.body });
+    flushSync();
+
+    expect(document.body.textContent).toContain("Loading game");
+    expect(document.body.textContent).not.toContain("Join a game");
+
+    resolveFetch(hostedGame());
+    await vi.advanceTimersByTimeAsync(0);
+    flushSync();
+
+    expect(document.body.textContent).not.toContain("Loading game");
+    expect(document.body.textContent).not.toContain("Join a game");
+    expect(document.body.textContent).toContain("Event log");
+  });
+
   it("ignores an in-flight refresh after quitting", async () => {
     const { default: App } = await import("../src/App.svelte");
     saveSession(localStorage, { gameId: "game-1", playerId: "ada", token: "ada-token" });

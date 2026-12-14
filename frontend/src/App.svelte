@@ -62,6 +62,7 @@
   let diceOverride = $state(false);
   let copyHint = $state("");
   let refreshFailed = $state(false);
+  let initialLoading = $state(false);
   let pollTimer: ReturnType<typeof setInterval> | undefined;
   let tabAttention = $state<TabAttentionController | undefined>();
   let fitTick = $state(0);
@@ -567,7 +568,12 @@
       devToolsAvailable = cfg.devTools;
     });
     if (gameId && token) {
-      void refresh().then(() => bumpMapFit());
+      initialLoading = true;
+      void refresh()
+        .then(() => bumpMapFit())
+        .finally(() => {
+          initialLoading = false;
+        });
     }
     return () => {
       uninstallUiSounds();
@@ -588,6 +594,12 @@
 
 <main class:game-active={Boolean(snapshot)}>
   {#if !snapshot}
+    {#if initialLoading}
+      <div class="boot-loading" role="status">
+        <span class="boot-spinner" aria-hidden="true"></span>
+        <p>Loading game…</p>
+      </div>
+    {:else}
     <LobbyScreen
       bind:gameId
       {playerId}
@@ -608,6 +620,7 @@
       onResumeRecent={(recent) => void resumeRecent(recent)}
       onHostGame={() => void hostGame()}
     />
+    {/if}
   {:else}
     <GameStage
       bind:this={gameStage}
@@ -685,5 +698,31 @@
     padding: 0;
     height: 100dvh;
     overflow: hidden;
+  }
+  .boot-loading {
+    min-height: 70dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    color: var(--bos-text-muted);
+  }
+  .boot-loading p {
+    margin: 0;
+  }
+  .boot-spinner {
+    display: block;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 50%;
+    border: 3px solid var(--bos-border);
+    border-top-color: var(--bos-neon-cyan);
+    animation: boot-spin 0.8s linear infinite;
+  }
+  @keyframes boot-spin {
+    to {
+      transform: rotate(360deg);
+    }
   }
 </style>
