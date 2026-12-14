@@ -497,6 +497,12 @@
   });
 
   $effect(() => {
+    if (snapshot?.state.phase !== "game_over" || !token) return;
+    clearSession(localStorage, gameId, playerId);
+    token = "";
+  });
+
+  $effect(() => {
     tabAttention?.update({
       inGame: Boolean(snapshot),
       spectating: Boolean(snapshot) && (isSpectator(playerId) || !token),

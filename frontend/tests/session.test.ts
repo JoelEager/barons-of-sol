@@ -203,6 +203,26 @@ describe("game sessions", () => {
     expect(document.body.textContent).toContain("Event log");
   });
 
+  it("clears the saved seat token when the loaded game is over", async () => {
+    const { default: App } = await import("../src/App.svelte");
+    saveSession(localStorage, { gameId: "game-1", playerId: "ada", token: "ada-token" });
+    localStorage.setItem(
+      "barons-of-sol-last-seat",
+      JSON.stringify({ gameId: "game-1", playerId: "ada" }),
+    );
+    api.fetchGame.mockResolvedValue({
+      ...hostedGame(),
+      state: { ...hostedGame().state, phase: "game_over" },
+    });
+    rendered = mount(App, { target: document.body });
+    await vi.advanceTimersByTimeAsync(0);
+    flushSync();
+
+    expect(loadSession(localStorage, "game-1", "ada")).toBeNull();
+    expect(document.body.textContent).toContain("Event log");
+    expect(document.body.textContent).not.toContain("Join a game");
+  });
+
   it("ignores an in-flight refresh after quitting", async () => {
     const { default: App } = await import("../src/App.svelte");
     saveSession(localStorage, { gameId: "game-1", playerId: "ada", token: "ada-token" });
