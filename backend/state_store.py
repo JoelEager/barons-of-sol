@@ -160,32 +160,39 @@ def create_game(
     return record, seats
 
 
-def load_game(table_name, client, game_id: str) -> GameRecord:
-    item = _get_item(table_name, client, game_id)
-    if item is None:
-        raise NotFoundError("game not found")
-    state = state_from_document(json.loads(item["state"]))
+def _record_from_item(game_id, item) -> GameRecord:
     return GameRecord(
         game_id=game_id,
         version=int(item["version"]),
-        state=state,
+        state=state_from_document(json.loads(item["state"])),
         tokens=dict(item["tokens"]),
         expires_at=item.get("expires_at"),
     )
 
 
-def resume_ai(table_name, client, game_id: str) -> GameRecord:
+def load_game(table_name, client, game_id: str) -> GameRecord:
+    item = _get_item(table_name, client, game_id)
+    if item is None:
+        raise NotFoundError("game not found")
+    return _record_from_item(game_id, item)
+
+
+def _resume_ai(load, save, table_name, client, game_id: str) -> GameRecord:
     """Advance a capped AI turn during polling; return the current record otherwise."""
-    record = load_game(table_name, client, game_id)
+    record = load(table_name, client, game_id)
     if plan_ai_step(record.state) is None:
         return record
     new_state = auto_advance(record.state)
-    version, expires_at = save_state(table_name, client, game_id, record.version, new_state)
+    version, expires_at = save(table_name, client, game_id, record.version, new_state)
     return GameRecord(game_id, version, new_state, record.tokens, expires_at)
 
 
-def join_game(table_name, client, game_id: str, player_id: str) -> dict:
-    record = load_game(table_name, client, game_id)
+def resume_ai(table_name, client, game_id: str) -> GameRecord:
+    return _resume_ai(load_game, save_state, table_name, client, game_id)
+
+
+def _join_game(load, table_name, client, game_id: str, player_id: str) -> dict:
+    record = load(table_name, client, game_id)
     if _is_ai(record.state, player_id):
         raise ForbiddenError("AI players cannot be joined")
     if _is_hotseat(record.state, player_id):
@@ -199,6 +206,10 @@ def join_game(table_name, client, game_id: str, player_id: str) -> dict:
                 "expiresAt": record.expires_at,
             }
     raise NotFoundError("player not in this game")
+
+
+def join_game(table_name, client, game_id: str, player_id: str) -> dict:
+    return _join_game(load_game, table_name, client, game_id, player_id)
 
 
 def save_state(
@@ -239,7 +250,9 @@ def save_state(
     return new_version, expires_at
 
 
-def perform_action(
+def _perform_action(
+    load,
+    save,
     table_name,
     client,
     game_id: str,
@@ -248,10 +261,10 @@ def perform_action(
     action: str,
     args,
     *,
-    cfg=None,
-    player_id=None,
+    cfg,
+    player_id,
 ):
-    record = load_game(table_name, client, game_id)
+    record = load(table_name, client, game_id)
     player_id = resolve_player_id(record, token, player_id)
     if _is_ai(record.state, player_id):
         raise ForbiddenError("AI players are controlled by the server")
@@ -267,7 +280,7 @@ def perform_action(
         )
     except (TurnError, ActionError, ValueError) as exc:
         raise StoreError(str(exc)) from exc
-    version, expires_at = save_state(
+    version, expires_at = save(
         table_name,
         client,
         game_id,
@@ -276,6 +289,33 @@ def perform_action(
         bump_version=action not in SEAT_ACTIONS,
     )
     return version, state_to_public(new_state), expires_at
+
+
+def perform_action(
+    table_name,
+    client,
+    game_id: str,
+    token: str,
+    expected_version: int,
+    action: str,
+    args,
+    *,
+    cfg=None,
+    player_id=None,
+):
+    return _perform_action(
+        load_game,
+        save_state,
+        table_name,
+        client,
+        game_id,
+        token,
+        expected_version,
+        action,
+        args,
+        cfg=cfg,
+        player_id=player_id,
+    )
 
 
 def public_view(record: GameRecord) -> dict:
