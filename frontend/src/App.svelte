@@ -199,7 +199,7 @@
     return dice;
   }
 
-  function trackRecentGame(expiresAtSeconds?: number | null) {
+  function trackRecentGame(expiresAtSeconds?: number | null, played = false) {
     if (isSpectator(playerId) || !token || !gameId || !expiresAtSeconds) return;
     recentGames = recordRecentGame(localStorage, {
       gameId,
@@ -210,6 +210,7 @@
         lobbySeats(ALL_SEATS, []).find((seat) => seat.id === playerId)?.name ??
         playerId,
       expiresAt: expiresAtSeconds * 1000,
+      played,
     });
   }
 
@@ -400,7 +401,7 @@
     error = "";
     try {
       snapshot = await sendAction(gameId, token, snapshot.version, action, args, playerId);
-      trackRecentGame(snapshot.expiresAt);
+      trackRecentGame(snapshot.expiresAt, true);
     } catch (err) {
       error = err instanceof Error ? err.message : "action failed";
       await refresh();

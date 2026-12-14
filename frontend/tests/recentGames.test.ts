@@ -113,7 +113,7 @@ describe("recent games", () => {
     const store = storage();
     recordRecentGame(store, entry("game-1"), NOW);
     recordRecentGame(store, entry("game-2"), NOW + 1000);
-    recordRecentGame(store, { ...entry("game-1"), playerId: "bea", token: "new-token" }, NOW + 2000);
+    recordRecentGame(store, { ...entry("game-1"), playerId: "bea", token: "new-token", played: true }, NOW + 2000);
 
     const games = loadRecentGames(store, NOW + 2000);
     expect(games.map((game) => game.gameId)).toEqual(["game-1", "game-2"]);
@@ -162,6 +162,24 @@ describe("recent games", () => {
     const games = loadRecentGames(store, NOW + 91 * DAY_MS);
     expect(games).toHaveLength(1);
     expect(games[0].expiresAt).toBe(NOW + 170 * DAY_MS);
+  });
+
+  it("keeps lastPlayedAt across loads and bumps it only on a move", () => {
+    const store = storage();
+    recordRecentGame(store, entry("game-1"), NOW);
+    recordRecentGame(store, entry("game-1"), NOW + 5 * 3_600_000);
+    expect(loadRecentGames(store, NOW)[0].lastPlayedAt).toBe(NOW);
+
+    recordRecentGame(
+      store,
+      { ...entry("game-1"), played: true },
+      NOW + 12 * 3_600_000,
+    );
+    const games = loadRecentGames(store, NOW + 12 * 3_600_000);
+    expect(games[0].lastPlayedAt).toBe(NOW + 12 * 3_600_000);
+    expect(describeLastPlayed(games[0].lastPlayedAt, NOW + 12 * 3_600_000)).toBe(
+      "0 hours ago",
+    );
   });
 
   it("does not record a game whose server expiry has already passed", () => {

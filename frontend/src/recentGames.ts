@@ -41,19 +41,21 @@ export function recordRecentGame(
     playerName?: string;
     token: string;
     expiresAt: number;
+    played?: boolean;
   },
   now = Date.now(),
 ): RecentGame[] {
-  const games = loadRecentGames(storage, now).filter(
-    (game) => game.gameId !== entry.gameId,
-  );
+  const stored = loadRecentGames(storage, now);
+  const previous = stored.find((game) => game.gameId === entry.gameId);
+  const games = stored.filter((game) => game.gameId !== entry.gameId);
   if (entry.expiresAt > now) {
     games.unshift({
       gameId: entry.gameId,
       playerId: entry.playerId,
       playerName: entry.playerName,
       token: entry.token,
-      lastPlayedAt: now,
+      lastPlayedAt:
+        entry.played || !previous ? now : previous.lastPlayedAt,
       expiresAt: entry.expiresAt,
     });
   }
