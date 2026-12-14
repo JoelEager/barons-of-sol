@@ -575,7 +575,7 @@ describe("game action affordances", () => {
     if (rendered) unmount(rendered);
     rendered = undefined;
     renderActionPanel({ player: player({ fuel: 11, node_id: "Venus", credits: 0 }) });
-    expect(refuelButton()?.textContent).toBe("Refuel (0 Cr)");
+    expect(refuelButton()?.textContent).toBe("Buy (0 Cr)");
     expect(refuelButton()?.disabled).toBe(false);
     const labels = [...pelletSelect().options].map((option) => option.textContent);
     expect(labels[0]).toBe("1 Fusion Pellet");

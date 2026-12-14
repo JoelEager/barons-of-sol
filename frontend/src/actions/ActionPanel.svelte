@@ -100,9 +100,7 @@
   const refuelLabel = $derived(
     pelletPrice === null
       ? "Buy"
-      : pelletPrice === 0
-        ? "Refuel (0 Cr)"
-        : `Buy (${pelletCount * pelletPrice} Cr)`,
+      : `Buy (${pelletCount * pelletPrice} Cr)`,
   );
   const fillPellets = $derived(me ? pelletsToFillTank(me) : 0);
   const fillRule = $derived(
@@ -441,7 +439,7 @@
   {#if pending?.kind === "takeover"}
     <p>
       Takeover offer: {nodeLabel(pending.node_id as string)} for {(pending.price as number) ?? 0} {CURRENCY_NAME}
-      from {pending.owner_id as string} (instead of rent).
+      from {playerDisplayName(pending.owner_id as string, gameState.players)} (instead of rent).
     </p>
     <div class="row">
       <button
@@ -456,7 +454,7 @@
   {@render actionHelpLine()}
   {#if pending?.kind === "debt"}
     <p>
-      Debt: {(pending.amount as number) ?? 0} {CURRENCY_NAME} to {pending.creditor_id as string}
+      Debt: {(pending.amount as number) ?? 0} {CURRENCY_NAME} to {playerDisplayName(pending.creditor_id as string, gameState.players)}
       after landing on {nodeLabel((pending.node_id as string) ?? "")}.
     </p>
   {/if}
@@ -592,7 +590,7 @@
     color: var(--bos-neon-cyan);
     background: none;
     border: none;
-    padding: 0 0.25rem;
+    padding: 0;
     cursor: pointer;
     text-decoration: underline;
     text-underline-offset: 0.12em;

@@ -77,7 +77,7 @@ export function buildHowToSections(): HowToSection[] {
       bullets: [
         `You can refuel at space docks, Earth, and other planets or moons with installed ${FUEL_DEPOT_NAME_PLURAL}. Fuel is free on deeds you own.`,
         `Trader Stations sell and buy ${FUEL_DEPOT_NAME_PLURAL} for ${board.rules.stationPrice} ${CURRENCY_NAME} each. If you purchase a station, it charges no rent. Instead, the income that would go to another player who lands there goes to you.`,
-        "Select any location on the map to see details about it.",
+        "*Select any location on the map to see details about it.*",
       ],
     },
     {
