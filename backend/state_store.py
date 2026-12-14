@@ -19,6 +19,16 @@ from turn import TurnError, new_game
 # DynamoDB TTL attribute: rows expire this many seconds after their last write.
 ROW_TTL_SECONDS = 90 * 24 * 60 * 60
 
+GAME_CODE_ALPHABET = "23456789abcdefghjkmnpqrstuvwxyz"
+GAME_CODE_LENGTH = 6
+GAME_CODE_ATTEMPTS = 5
+
+
+def new_game_code() -> str:
+    return "".join(
+        secrets.choice(GAME_CODE_ALPHABET) for _ in range(GAME_CODE_LENGTH)
+    )
+
 
 class StoreError(Exception):
     status = 400
@@ -40,6 +50,15 @@ class ForbiddenError(StoreError):
     code = "forbidden"
 
 
+def allocate_game_code(claim) -> str:
+    """Generate codes until `claim(code)` reserves one."""
+    for _ in range(GAME_CODE_ATTEMPTS):
+        game_id = new_game_code()
+        if claim(game_id):
+            return game_id
+    raise StoreError("could not allocate a game code")
+
+
 @dataclass(frozen=True)
 class GameRecord:
     game_id: str
@@ -49,43 +68,95 @@ class GameRecord:
     expires_at: int | None = None
 
 
-def create_game(
-    table_name, client, player_ids, *, names=None, ai_players=(), hotseat_players=()
-) -> tuple[GameRecord, list[dict]]:
-    game_id = secrets.token_urlsafe(12)
-    state = auto_advance(
-        new_game(
+def prepare_game(
+    player_ids,
+    *,
+    names=None,
+    ai_players=(),
+    hotseat_players=(),
+    flare_deck=None,
+    dev_state=None,
+    first_player=None,
+) -> tuple[object, dict, list[dict]]:
+    """Initial state, seat tokens, and seat payloads for a fresh game.
+
+    `dev_state`/`flare_deck`/`first_player` are local-dev hooks used by
+    dev/memory_store.py; the deployed router never passes them.
+    """
+    ai_players = frozenset(ai_players)
+    hotseat_players = frozenset(hotseat_players)
+    if dev_state is not None:
+        state = state_from_document(dev_state)
+        roster = tuple(player.id for player in state.players)
+        if roster != tuple(player_ids):
+            raise StoreError("devState players must match the players list")
+        if any(
+            player.id in ai_players and not player.is_ai for player in state.players
+        ):
+            raise StoreError("devState must mark every configured AI player")
+        if any(
+            player.id in hotseat_players and not player.is_hotseat
+            for player in state.players
+        ):
+            raise StoreError("devState must mark every configured hot seat player")
+    else:
+        if flare_deck is None:
+            flare_deck = shuffled_deck_order()
+        if first_player is None:
+            first_player = secrets.SystemRandom().choice(tuple(player_ids))
+        state = new_game(
             tuple(player_ids),
             names=names,
-            flare_deck=shuffled_deck_order(),
-            ai_players=frozenset(ai_players),
-            hotseat_players=frozenset(hotseat_players),
-            first_player=secrets.SystemRandom().choice(tuple(player_ids)),
+            flare_deck=flare_deck,
+            ai_players=ai_players,
+            hotseat_players=hotseat_players,
+            first_player=first_player,
         )
-    )
+    state = auto_advance(state)
     tokenless = {p.id for p in state.players if p.is_ai or p.is_hotseat}
     tokens = {
         secrets.token_urlsafe(18): pid for pid in player_ids if pid not in tokenless
     }
+    seats = [{"playerId": pid, "token": token} for token, pid in tokens.items()]
+    seats.sort(key=lambda row: player_ids.index(row["playerId"]))
+    return state, tokens, seats
+
+
+def create_game(
+    table_name, client, player_ids, *, names=None, ai_players=(), hotseat_players=()
+) -> tuple[GameRecord, list[dict]]:
+    state, tokens, seats = prepare_game(
+        player_ids, names=names, ai_players=ai_players, hotseat_players=hotseat_players
+    )
     version = 1
     expires_at = _expires_at()
-    item = {
-        "pk": game_id,
-        "version": version,
-        "state": _marshal_state(state),
-        "tokens": tokens,
-        "expires_at": expires_at,
-    }
-    client.put_item(
-        TableName=table_name,
-        Item=_marshal_item(item),
-        ConditionExpression="attribute_not_exists(pk)",
-    )
+    marshaled_state = _marshal_state(state)
+
+    def put(game_id):
+        item = {
+            "pk": game_id,
+            "version": version,
+            "state": marshaled_state,
+            "tokens": tokens,
+            "expires_at": expires_at,
+        }
+        try:
+            client.put_item(
+                TableName=table_name,
+                Item=_marshal_item(item),
+                ConditionExpression="attribute_not_exists(pk)",
+            )
+            return True
+        except Exception as exc:
+            code = getattr(exc, "response", {}).get("Error", {}).get("Code")
+            if code == "ConditionalCheckFailedException":
+                return False
+            raise
+
+    game_id = allocate_game_code(put)
     record = GameRecord(
         game_id=game_id, version=version, state=state, tokens=tokens, expires_at=expires_at
     )
-    seats = [{"playerId": pid, "token": token} for token, pid in tokens.items()]
-    seats.sort(key=lambda row: player_ids.index(row["playerId"]))
     return record, seats
 
 

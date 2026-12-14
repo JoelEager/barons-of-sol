@@ -1,8 +1,6 @@
 """In-memory game store for local play and automated smoke tests (not deployed)."""
 
 import json
-import secrets
-import time
 
 import config
 from action_request import SEAT_ACTIONS, apply_player_action
@@ -11,19 +9,20 @@ from auto_advance import auto_advance
 from game_actions import ActionError
 from state_codec import state_from_document, state_to_document, state_to_public
 from state_store import (
-    ROW_TTL_SECONDS,
     ConflictError,
     ForbiddenError,
     GameRecord,
     NotFoundError,
     StoreError,
+    _expires_at,
     _is_ai,
     _is_hotseat,
+    allocate_game_code,
+    prepare_game,
     public_view,
     resolve_player_id,
 )
-from flare import shuffled_deck_order
-from turn import TurnError, new_game
+from turn import TurnError
 
 _MEMORY: dict[str, dict] = {}
 
@@ -59,43 +58,18 @@ def create_game(
     hotseat_players=(),
     first_player=None,
 ) -> tuple[GameRecord, list[dict]]:
-    game_id = secrets.token_urlsafe(12)
-    ai_players = frozenset(ai_players)
-    hotseat_players = frozenset(hotseat_players)
-    if dev_state is not None:
-        state = state_from_document(dev_state)
-        roster = tuple(player.id for player in state.players)
-        if roster != tuple(player_ids):
-            raise StoreError("devState players must match the players list")
-        if any(
-            player.id in ai_players and not player.is_ai for player in state.players
-        ):
-            raise StoreError("devState must mark every configured AI player")
-        if any(
-            player.id in hotseat_players and not player.is_hotseat
-            for player in state.players
-        ):
-            raise StoreError("devState must mark every configured hot seat player")
-    else:
-        if flare_deck is None:
-            flare_deck = shuffled_deck_order()
-        if first_player is None:
-            first_player = secrets.SystemRandom().choice(tuple(player_ids))
-        state = new_game(
-            tuple(player_ids),
-            names=names,
-            flare_deck=flare_deck,
-            ai_players=ai_players,
-            hotseat_players=hotseat_players,
-            first_player=first_player,
-        )
-    state = auto_advance(state)
-    tokenless = {p.id for p in state.players if p.is_ai or p.is_hotseat}
-    tokens = {
-        secrets.token_urlsafe(18): pid for pid in player_ids if pid not in tokenless
-    }
+    state, tokens, seats = prepare_game(
+        player_ids,
+        names=names,
+        ai_players=ai_players,
+        hotseat_players=hotseat_players,
+        flare_deck=flare_deck,
+        dev_state=dev_state,
+        first_player=first_player,
+    )
     version = 1
-    expires_at = int(time.time()) + ROW_TTL_SECONDS
+    expires_at = _expires_at()
+    game_id = allocate_game_code(lambda code: code not in _MEMORY)
     item = {
         "pk": game_id,
         "version": version,
@@ -103,14 +77,10 @@ def create_game(
         "tokens": tokens,
         "expires_at": expires_at,
     }
-    if game_id in _MEMORY:
-        raise StoreError("game id collision")
     _MEMORY[game_id] = item
     record = GameRecord(
         game_id=game_id, version=version, state=state, tokens=tokens, expires_at=expires_at
     )
-    seats = [{"playerId": pid, "token": token} for token, pid in tokens.items()]
-    seats.sort(key=lambda row: player_ids.index(row["playerId"]))
     return record, seats
 
 
@@ -158,7 +128,7 @@ def save_state(
     _table_name, _client, game_id: str, expected_version: int, state, *, bump_version=True
 ) -> tuple[int, int]:
     new_version = expected_version + 1 if bump_version else expected_version
-    expires_at = int(time.time()) + ROW_TTL_SECONDS
+    expires_at = _expires_at()
     current = _MEMORY.get(game_id)
     if current is None:
         raise NotFoundError("game not found")
