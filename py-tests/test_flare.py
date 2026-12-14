@@ -294,9 +294,9 @@ class TestSpaceBar(unittest.TestCase):
         state = _seat(state, "ada", node_id="SpaceBar_Uranus", fuel=25)
         state = roll(state, (2, 3))
         self.assertEqual(state.phase, FLARE_MULTIPLIER)
-        # Three pips times two: the two wells, Pluto, Charon, the lane, Station V.
+        # Three pips times two: the three wells, Pluto, Charon, the lane.
         moved = complete_flare_multiplier(state, (1, 2))
-        self.assertEqual(current_player(moved).node_id, "Station_5")
+        self.assertEqual(current_player(moved).node_id, "Space_Pluto_Mars_1")
 
     def test_the_bar_is_reached_by_choosing_it_at_the_branch(self):
         state = new_game(("ada", "bea"))

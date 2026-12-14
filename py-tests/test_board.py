@@ -1,6 +1,6 @@
 """Integrity of the canonical flight map.
 
-Census numbers (91 nodes, 57 deeds, price sum 35810) are the canonical board.
+Census numbers (93 nodes, 57 deeds, price sum 35810) are the canonical board.
 Structural checks live in board.structural_problems so a broken edge fails
 even if a census assertion is not looking at it.
 """
@@ -37,7 +37,7 @@ KIND_COUNTS = {
     "station": 9,
     "space": 17,
     "space_bar": 2,
-    "well_orbit": 12,
+    "well_orbit": 14,
     "well_pull": 2,
 }
 
@@ -93,8 +93,8 @@ class TestCanonicalBoard(unittest.TestCase):
 
     def test_census(self):
         nodes = list(self.board.nodes.values())
-        self.assertEqual(len(nodes), 91)
-        self.assertEqual(sum(KIND_COUNTS.values()), 91)
+        self.assertEqual(len(nodes), 93)
+        self.assertEqual(sum(KIND_COUNTS.values()), 93)
         counts = {}
         for node in nodes:
             counts[node.kind] = counts.get(node.kind, 0) + 1
@@ -191,7 +191,7 @@ class TestCanonicalBoard(unittest.TestCase):
                 break
             if steps > len(self.board.nodes):
                 self.fail("exit lane never returned to Earth")
-        self.assertEqual(steps, 81)
+        self.assertEqual(steps, 83)
         self.assertGreater(steps, 48)
 
     def test_every_node_can_reach_earth_and_earth_can_reach_it(self):

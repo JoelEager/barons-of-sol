@@ -732,6 +732,14 @@
       "id": "SpaceBar_Uranus",
       "kind": "space_bar",
       "next": [
+        "Well_Uranus_1"
+      ],
+      "start": false
+    },
+    {
+      "id": "Well_Uranus_1",
+      "kind": "well_orbit",
+      "next": [
         "Well_Uranus_2"
       ],
       "start": false
@@ -1548,6 +1556,14 @@
     {
       "id": "SpaceBar_Neptune",
       "kind": "space_bar",
+      "next": [
+        "Well_Neptune_1"
+      ],
+      "start": false
+    },
+    {
+      "id": "Well_Neptune_1",
+      "kind": "well_orbit",
       "next": [
         "Well_Neptune_2"
       ],

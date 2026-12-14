@@ -194,8 +194,8 @@ class TestBonuses(unittest.TestCase):
 
     def test_landing_on_earth_pays_1000_and_not_the_pass(self):
         state = _seat(self.state, "ada", node_id="Space_Neptune_4")
-        exact = roll(state, (2, 3))
-        pulled = roll(state, (1, 5))
+        exact = roll(state, (2, 4))
+        pulled = roll(state, (1, 6))
         for landed, label in ((exact, "exact"), (pulled, "pulled")):
             with self.subTest(label=label):
                 self.assertEqual(current_player(landed).node_id, "Earth")

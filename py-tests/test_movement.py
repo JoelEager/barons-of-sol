@@ -40,28 +40,30 @@ VECTORS = (
     ("Jupiter_Sinope", 5, ("Station_3",)),
     ("Uranus_Ariel", 2, ("Uranus_Titania",)),
     ("Uranus_Ariel", 3, ("Uranus_Miranda",)),
-    ("Uranus_Ariel", 4, ("Pluto",)),
+    ("Uranus_Ariel", 4, ("Dock_Uranus",)),
+    ("Uranus_Ariel", 5, ("Pluto",)),
     ("Lab_Uranus", 3, ("SpaceBar_Uranus", "Space_Uranus_1")),
     ("SpaceBar_Uranus", 1, ()),
-    ("SpaceBar_Uranus", 3, ("Pluto",)),
+    ("SpaceBar_Uranus", 4, ("Pluto",)),
     ("Saturn_Hyperion", 4, ("Dock_Saturn",)),
     ("Saturn_Hyperion", 5, ("Station_8",)),
     ("Saturn_Hyperion", 6, ("Space_Saturn_Neptune_1",)),
     ("Neptune_Triton", 3, ("SpaceBar_Neptune", "Space_Neptune_5")),
     ("SpaceBar_Neptune", 1, ()),
-    ("SpaceBar_Neptune", 3, ("Lab_Earth",)),
+    ("SpaceBar_Neptune", 4, ("Lab_Earth",)),
     ("Space_Neptune_4", 2, ("Neptune_Nereid",)),
     ("Space_Neptune_4", 3, ("Space_Neptune_1",)),
-    ("Space_Neptune_4", 4, ("Lab_Earth",)),
-    ("Space_Neptune_4", 5, ("Earth",)),
+    ("Space_Neptune_4", 4, ("Dock_Neptune",)),
+    ("Space_Neptune_4", 5, ("Lab_Earth",)),
+    ("Space_Neptune_4", 6, ("Earth",)),
     ("Jupiter_Adrastea", 2, ("Dock_Jupiter",)),
-    ("Neptune_Triton", 12, ("Station_1",)),
+    ("Neptune_Triton", 13, ("Station_1",)),
 )
 
 
 class TestSpecVectors(unittest.TestCase):
     def test_published_destinations(self):
-        self.assertEqual(len(VECTORS), 35)
+        self.assertEqual(len(VECTORS), 37)
         for origin, distance, expected in VECTORS:
             with self.subTest(origin=origin, distance=distance):
                 plan = legal_moves(origin, distance)
@@ -127,8 +129,8 @@ class TestSpecVectors(unittest.TestCase):
         # Exact count lands on Earth. One pip more would have been the well,
         # so the ship is pulled back onto Earth. Both land; only the second
         # is a pull.
-        exact = legal_moves("Space_Neptune_4", 5)
-        pulled = legal_moves("Space_Neptune_4", 6)
+        exact = legal_moves("Space_Neptune_4", 6)
+        pulled = legal_moves("Space_Neptune_4", 7)
         self.assertEqual(exact.destinations, ("Earth",))
         self.assertFalse(exact.options[0].pulled_back)
         self.assertTrue(exact.options[0].lands_on_earth)
@@ -148,7 +150,7 @@ class TestSpecVectors(unittest.TestCase):
             ("Lab_Earth", "Earth", "Well_Earth_1", "Earth_Moon"),
         )
 
-        onward = legal_moves("Space_Neptune_4", 7)
+        onward = legal_moves("Space_Neptune_4", 8)
         self.assertEqual(onward.destinations, ("Earth_Moon",))
         self.assertTrue(onward.options[0].passes_earth)
         self.assertIn("Earth", onward.options[0].path[1:-1])
@@ -157,10 +159,10 @@ class TestSpecVectors(unittest.TestCase):
         self.assertFalse(leaving.options[0].passes_earth)
         self.assertFalse(leaving.options[0].lands_on_earth)
 
-        triton = legal_moves("Neptune_Triton", 12)
+        triton = legal_moves("Neptune_Triton", 13)
         self.assertEqual(triton.destinations, ("Station_1",))
         self.assertTrue(triton.options[0].passes_earth)
-        self.assertEqual(triton.fuel_cost, 12)
+        self.assertEqual(triton.fuel_cost, 13)
         self.assertEqual(triton.options[0].path[0], "Neptune_Triton")
         self.assertEqual(triton.options[0].path[-1], "Station_1")
         self.assertIn("Earth", triton.options[0].path)
@@ -209,13 +211,13 @@ class TestSpecVectors(unittest.TestCase):
         self.assertEqual(lane.fuel_cost, 0)
 
     def test_a_full_lap_is_outside_a_flare_move_and_uses_the_flown_path(self):
-        # 81 exit-lane steps return to Earth. Arriving there with one pip left
+        # 83 exit-lane steps return to Earth. Arriving there with one pip left
         # is a pull-well and lands on Earth again. Arriving with two pips left
-        # (distance 83) crosses the well and lands on the Moon, so Earth was
+        # (distance 85) crosses the well and lands on the Moon, so Earth was
         # an intermediate visit. The shortest Earth-to-Moon path has no such
         # visit. Play never asks: 2d6 times a Solar Flare multiplier is at
         # most 48, short of this lap.
-        plan = legal_moves("Earth", 83)
+        plan = legal_moves("Earth", 85)
         self.assertEqual(plan.destinations, ("Earth_Moon",))
         self.assertTrue(plan.options[0].passes_earth)
         self.assertFalse(plan.options[0].pulled_back)
