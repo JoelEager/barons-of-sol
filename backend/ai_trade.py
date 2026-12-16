@@ -9,8 +9,7 @@ credit cushion unless they still grow the AI's Credits.
 from dataclasses import replace
 
 from board import get_board
-from fuel import owners_in_group
-from turn.economy import buyback_price
+from turn.economy import buyback_price, group_income
 from turn.model import TradeOffer, TurnError
 from turn.trade import MAX_TRADE_COUNTERS, _validate_terms
 
@@ -92,24 +91,6 @@ def _ask_price(state, node_id, board):
     if board.node(node_id).kind == "station":
         price += round(price * AI_TRADE_STATION_PREMIUM)
     return price
-
-
-def group_income(deeds, board, owner_id, group):
-    """Sum of each owned deed's rent at the owner's count in `group`."""
-    count = owners_in_group(deeds, board, owner_id, group)
-    if count == 0:
-        return 0
-    total = 0
-    for node_id, held in deeds.items():
-        if held.owner_id != owner_id:
-            continue
-        node = board.node(node_id)
-        if node.deed is None or node.deed.group != group or not node.deed.rent:
-            continue
-        if count > len(node.deed.rent):
-            raise TurnError(f"rent table does not cover {count} deeds in {group}")
-        total += node.deed.rent[count - 1]
-    return total
 
 
 def _counter_terms(state, offer, ai_id, other_id, paid, received_credits, net):

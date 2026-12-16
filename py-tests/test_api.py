@@ -288,7 +288,7 @@ class TestApi(unittest.TestCase):
         from dev import memory_store
 
         with mock.patch.object(
-            memory_store, "load_game", side_effect=RuntimeError("boom")
+            memory_store.MemoryGameStore, "load", side_effect=RuntimeError("boom")
         ):
             with self.assertLogs("api", level="ERROR"):
                 result = self._call("GET", "/api/games/nope")

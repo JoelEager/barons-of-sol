@@ -1,3 +1,7 @@
+import type { Pending, Phase } from "./pending";
+
+export type { Pending, Phase } from "./pending";
+
 export interface Seat {
   playerId: string;
   token: string;
@@ -21,6 +25,12 @@ export interface TradeEventTerms {
   get_credits: number;
 }
 
+export interface EventHoldings {
+  credits: number;
+  deeds: string[];
+  stations: number;
+}
+
 export interface GameEvent {
   kind: string;
   player_id: string;
@@ -33,10 +43,12 @@ export interface GameEvent {
   path?: string[] | null;
   /** Opener's give/get on trade events. */
   terms?: TradeEventTerms | null;
+  /** Bankrupt events: what the creditor received. */
+  holdings?: EventHoldings | null;
 }
 
 export interface PublicState {
-  phase: string;
+  phase: Phase;
   currentPlayerId: string;
   /** Seat that may act. During a trade this can be the off-turn partner. */
   actingPlayerId?: string;
@@ -44,7 +56,7 @@ export interface PublicState {
   trade_declines?: Record<string, number>;
   players: PlayerRow[];
   deeds: Record<string, DeedRow>;
-  pending?: Pending;
+  pending?: Pending | null;
   last_roll?: number[] | null;
   /** Remaining Solar Flare draw pile; order is server-only. */
   deck_count?: number;
@@ -70,8 +82,6 @@ export interface DeedRow {
   owner_id: string | null;
   has_station: boolean;
 }
-
-export type Pending = Record<string, unknown> & { kind: string };
 
 async function parseJson(res: Response) {
   const body = await res.json();

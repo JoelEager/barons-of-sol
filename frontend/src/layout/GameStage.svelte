@@ -112,9 +112,7 @@
   const landingChoices = $derived.by(() => {
     if (snapshot.state.phase !== "choose_move") return [];
     const pending = snapshot.state.pending;
-    if (pending?.kind === "choose_move" && Array.isArray(pending.destinations)) {
-      return pending.destinations as string[];
-    }
+    if (pending?.kind === "choose_move") return pending.destinations;
     return [];
   });
   const myPlayer = $derived(

@@ -3,7 +3,7 @@ import { flushSync, mount, unmount } from "svelte";
 import { afterEach, describe, expect, it } from "vitest";
 import ActionPanel from "../../src/actions/ActionPanel.svelte";
 import PlayerCards from "../../src/players/PlayerCards.svelte";
-import type { PublicState } from "../../src/api";
+import type { Phase, PublicState } from "../../src/api";
 import {
   canBuyDeed,
   canBuyStationTokens,
@@ -55,7 +55,7 @@ afterEach(() => {
 });
 
 interface ActionPanelFixture {
-  phase?: string;
+  phase?: Phase;
   pending?: PublicState["pending"];
   player?: PlayerRow;
   deeds?: Record<string, DeedRow>;
@@ -421,7 +421,13 @@ describe("game action affordances", () => {
   it("shows each deed's sale value in the sell dropdown, during debt too", () => {
     renderActionPanel({
       phase: "debt",
-      pending: { kind: "debt", amount: 900, creditor_id: "bea", node_id: "Jupiter_Io" },
+      pending: {
+        kind: "debt",
+        debtor_id: "ada",
+        amount: 900,
+        creditor_id: "bea",
+        node_id: "Jupiter_Io",
+      },
       player: player({ unplaced_stations: 0 }),
     });
     const debtLabels = [...document.querySelectorAll("option")].map(

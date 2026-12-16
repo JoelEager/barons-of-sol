@@ -1,5 +1,6 @@
 import type { DeedRow, PlayerRow } from "../api";
 import { board, consumesFuel, nodesById } from "../board/board";
+import { fuelSale } from "../deeds/deedEconomics";
 import {
   BANK_NAME,
   CURRENCY_NAME,
@@ -63,28 +64,7 @@ export function fusionPelletPrice(
   player: PlayerRow,
   deeds: Record<string, DeedRow>,
 ): number | null {
-  const node = nodesById().get(player.node_id);
-  if (!node) return null;
-  if (node.start) return board.rules.earthFuelPrice;
-
-  const held = deeds[node.id];
-  const deed = node.deed;
-  if (
-    !deed ||
-    (node.kind !== "dock" && node.kind !== "body") ||
-    (node.kind === "body" && !held?.has_station) ||
-    !held ||
-    deed.fuel.length === 0
-  ) {
-    return null;
-  }
-  if (held.owner_id === player.id) return 0;
-  if (held.owner_id === null) return deed.fuel[0];
-
-  const groupCount = Object.entries(deeds).filter(([nodeId, other]) => {
-    return other.owner_id === held.owner_id && nodesById().get(nodeId)?.deed?.group === deed.group;
-  }).length;
-  return deed.fuel[groupCount - 1] ?? null;
+  return fuelSale(deeds, player.node_id, player.id)?.price ?? null;
 }
 
 export function pelletsToFillTank(player: PlayerRow): number {

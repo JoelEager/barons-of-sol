@@ -30,13 +30,11 @@
   } from "./nodeMarkers";
   import RocketShip from "./RocketShip.svelte";
   import ShipBreakupWreck from "./ShipBreakupWreck.svelte";
-  import {
-    eliminationBreakupTriggersForEvents,
-    shouldAnimateEliminationBreakup,
-  } from "./eliminationBreakupModel";
-  import { playSoundEffect } from "../audio/soundEffects";
   import { shipRingOffset } from "./shipPlacement";
-  import { runShipBreakupPreview } from "./shipBreakupPreview";
+  import {
+    createShipBreakupController,
+    type BreakupEntry,
+  } from "./shipBreakupController";
   import type { ShipPose } from "./shipMotion";
   import {
     SHIP_FOCUS_WIDTH_SVG,
@@ -121,30 +119,10 @@
   let motionPaused = $state(false);
   let playbackDeeds = $state<Record<string, DeedRow> | null>(null);
   let animatingPlayerId = $state("");
-  interface BreakupEntry {
-    key: string;
-    playerId: string;
-    nodeId: string;
-    /** pending = cue delay or doomed flight, ship still drawn; wreck = ship hidden + wreck animating; holding = post-wreck hold (preview only). */
-    phase: "pending" | "wreck" | "holding";
-    /** True once the elimination sound cue's scheduled delay has elapsed. */
-    wreckReady: boolean;
-    /** Preview entries are released by the preview restore, not the wreck's onDone. */
-    preview: boolean;
-    x: number;
-    y: number;
-    seed: number;
-  }
 
   // A breaking ship keeps its ring slot until its entry is released so the
   // other ships on the node don't reflow across the wreck.
   let breakups = $state<BreakupEntry[]>([]);
-
-  let breakupLogGameId = "";
-  let breakupLogCursor = -1;
-  const breakupTimers: ReturnType<typeof setTimeout>[] = [];
-  let previewCancel: (() => void) | null = null;
-  let previewSequence = 0;
 
   const mapDeeds = $derived(playbackDeeds ?? deeds);
   const presentedCurrentPlayerId = $derived(animatingPlayerId || currentPlayerId);
@@ -367,144 +345,48 @@
     return () => document.removeEventListener("visibilitychange", onVis);
   });
 
-  function clearShipBreakupPreview() {
-    previewCancel?.();
-    previewCancel = null;
-    breakups = breakups.filter((breakup) => !breakup.preview);
-  }
-
-  /** Moves a breakup entry to its ship's ring slot and starts the wreck. */
-  function startBreakupWreck(key: string) {
-    const breakup = breakups.find((row) => row.key === key);
-    if (!breakup) return;
-    const pos = positions.get(breakup.nodeId);
-    if (!pos) {
-      breakups = breakups.filter((row) => row.key !== key);
-      return;
-    }
-    const node = boardNodesById.get(breakup.nodeId);
-    const ship = drawnShips.find(
-      (s) => s.id === breakup.playerId && s.pose.nodeId === breakup.nodeId,
-    );
-    const off = shipRingOffset(ship?.index ?? 0, ship?.total ?? 1, Boolean(node?.deed));
-    breakup.x = pos.x + off.dx;
-    breakup.y = pos.y + off.dy;
-    breakup.phase = "wreck";
-  }
+  const breakupController = createShipBreakupController({
+    getBreakups: () => breakups,
+    setBreakups: (next) => {
+      breakups = next;
+    },
+    getShipPose: (playerId) => shipPoses[playerId],
+    getPlayers: () => players,
+    placeWreck: (entry) => {
+      const pos = positions.get(entry.nodeId);
+      if (!pos) return null;
+      const node = boardNodesById.get(entry.nodeId);
+      const ship = drawnShips.find(
+        (row) => row.id === entry.playerId && row.pose.nodeId === entry.nodeId,
+      );
+      const off = shipRingOffset(ship?.index ?? 0, ship?.total ?? 1, Boolean(node?.deed));
+      return { x: pos.x + off.dx, y: pos.y + off.dy };
+    },
+    syncShips: () => {
+      untrack(() => shipAnimator.sync());
+    },
+  });
 
   export function previewShipBreakup(playerId: string) {
-    const player = players.find((row) => row.id === playerId);
-    if (!player || player.eliminated || !player.node_id) return;
-
-    const sequence = ++previewSequence;
-    clearShipBreakupPreview();
-    previewSequence = sequence;
-    const wreckKey = `preview-breakup-${sequence}-${playerId}`;
-
-    previewCancel = runShipBreakupPreview({
-      onHideShipAndBreakup: () => {
-        if (previewSequence !== sequence) return;
-        breakups = [
-          ...breakups,
-          {
-            key: wreckKey,
-            playerId,
-            nodeId: player.node_id!,
-            phase: "wreck",
-            wreckReady: false,
-            preview: true,
-            x: 0,
-            y: 0,
-            seed: sequence,
-          },
-        ];
-        startBreakupWreck(wreckKey);
-        playSoundEffect("elimination");
-      },
-      onRestoreShip: () => {
-        if (previewSequence !== sequence) return;
-        breakups = breakups.filter((breakup) => breakup.key !== wreckKey);
-        previewCancel = null;
-      },
-    });
+    breakupController.preview(playerId);
   }
 
   onDestroy(() => {
     shipAnimator.destroy();
-    clearShipBreakupPreview();
-    for (const timer of breakupTimers) clearTimeout(timer);
-    breakupTimers.length = 0;
+    breakupController.destroy();
   });
 
   $effect(() => {
     const log = events;
-    if (breakupLogGameId !== gameId) {
-      breakupLogGameId = gameId;
-      breakupLogCursor = log.length;
-      return;
-    }
-    const previousCursor = breakupLogCursor;
-    if (previousCursor < 0 || previousCursor > log.length) {
-      breakupLogCursor = log.length;
-      return;
-    }
-    const appended = log.slice(previousCursor);
-    breakupLogCursor = log.length;
-    if (appended.length === 0) return;
-    const priorEvent = previousCursor > 0 ? log[previousCursor - 1] : undefined;
-    const triggers = eliminationBreakupTriggersForEvents(
-      appended,
-      viewerId,
-      priorEvent ? [priorEvent] : [],
-      previousCursor,
-    );
-    if (
-      !shouldAnimateEliminationBreakup(
-        triggers.length,
-        typeof document !== "undefined" && document.hidden,
-      )
-    ) {
-      return;
-    }
-    const trigger = triggers[0];
-    const key = `breakup-${trigger.logIndex}-${trigger.playerId}`;
-    breakups = [
-      ...breakups,
-      {
-        key,
-        playerId: trigger.playerId,
-        nodeId: trigger.nodeId,
-        phase: "pending",
-        wreckReady: false,
-        preview: false,
-        x: 0,
-        y: 0,
-        seed: trigger.logIndex,
-      },
-    ];
-    // With a pending breakup the animator flies the eliminated ship to the
-    // node it loses on; the wreck waits for that flight and the cue delay.
-    untrack(() => shipAnimator.sync());
-    const timer = setTimeout(() => {
-      const entry = breakups.find((row) => row.key === key);
-      if (entry) entry.wreckReady = true;
-    }, trigger.delayMs);
-    breakupTimers.push(timer);
+    const id = gameId;
+    const viewer = viewerId;
+    breakupController.consumeLog(log, id, viewer);
   });
 
   $effect(() => {
-    for (const breakup of breakups) {
-      if (
-        breakup.preview ||
-        breakup.phase !== "pending" ||
-        !breakup.wreckReady
-      ) {
-        continue;
-      }
-      const pose = shipPoses[breakup.playerId];
-      if (pose && (pose.nodeId !== breakup.nodeId || pose.hopping)) continue;
-      startBreakupWreck(breakup.key);
-    }
+    breakups;
+    shipPoses;
+    breakupController.advanceReadyWrecks();
   });
 
   $effect(() => {

@@ -49,6 +49,7 @@ from .economy import (
     buyback_price,
     declare_bankruptcy,
     group_count,
+    group_income,
     place_station,
     purchase_price,
     refuel,

@@ -1,4 +1,5 @@
 import { nodeLabel } from "../actions/actions";
+import type { GameEvent } from "../api";
 import {
   BANK_NAME,
   CURRENCY_NAME,
@@ -10,29 +11,7 @@ import {
   FUEL_UNIT_NAME_SINGULAR,
 } from "../config";
 
-export interface GameEvent {
-  kind: string;
-  player_id: string;
-  node_id?: string | null;
-  amount?: number | null;
-  other_id?: string | null;
-  dice?: number[] | null;
-  detail?: string | null;
-  terms?: {
-    opener_id: string;
-    partner_id: string;
-    give_deeds: string[];
-    give_credits: number;
-    get_deeds: string[];
-    get_credits: number;
-  } | null;
-  /** Bankrupt events: what the creditor received. */
-  holdings?: {
-    credits: number;
-    deeds: string[];
-    stations: number;
-  } | null;
-}
+export type { GameEvent };
 
 export interface EventLogLabels {
   playerName: (id: string) => string;

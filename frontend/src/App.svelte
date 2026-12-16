@@ -19,8 +19,10 @@
   import { activateSeat, clearGameFromUrl, saveHostSeatTokens, syncGameInUrl } from "./players/seatSwitch";
   import { isSpectator, SPECTATOR_ID } from "./players/spectator";
   import { shouldPollGame, shouldReplaceSnapshot } from "./polling";
-  import { loadRecentGames, recordRecentGame, type RecentGame } from "./recentGames";
-  import { clearSession, loadSession, saveSession } from "./session";
+  import { recordRecentGame, type RecentGame } from "./recentGames";
+  import { clearSession, loadSession } from "./session";
+  import { forgetPlaySession, persistPlaySession, restorePlaySession } from "./players/playSession";
+  import { createGameSoundPlayback } from "./audio/gameSoundPlayback";
   import {
     createGame,
     fetchConfig,
@@ -31,15 +33,11 @@
   } from "./api";
   import {
     configureSoundEffects,
-    consumeNewSoundEvents,
     installUiSoundEffects,
     loadSoundPreferences,
-    playEventSoundCues,
     playSoundEffect,
-    prepareSoundEffects,
     saveSoundPreferences,
   } from "./audio/soundEffects";
-  import { LAST_SEAT_KEY } from "./config";
 
   const ALL_SEATS = ["ada", "bea", "cy", "dee", "eve", "fae"] as const;
 
@@ -80,10 +78,7 @@
   let soundEnabled = $state(initialSoundPreferences.enabled);
   let soundVolume = $state(initialSoundPreferences.volume);
   configureSoundEffects(initialSoundPreferences);
-  let soundLogGameId = "";
-  let soundLogCursor = -1;
-  let turnSoundInitialized = false;
-  let wasSeatTurn = false;
+  const gameSounds = createGameSoundPlayback();
 
   const displayedCurrentPlayerId = $derived(
     animatingPlayerId || snapshot?.state.currentPlayerId || "",
@@ -108,22 +103,11 @@
   });
 
   function restoreSession() {
-    try {
-      const saved = JSON.parse(localStorage.getItem(LAST_SEAT_KEY) ?? "null") as {
-        gameId?: string;
-        playerId?: string;
-      } | null;
-      if (saved?.gameId && saved?.playerId) {
-        gameId = saved.gameId;
-        playerId = saved.playerId;
-      }
-      recentGames = loadRecentGames(localStorage);
-    } catch {
-      // The lobby can still be reset when browser storage is blocked.
-    }
-    if (gameId && playerId && !isSpectator(playerId)) {
-      token = loadSession(localStorage, gameId, playerId)?.token ?? "";
-    }
+    const restored = restorePlaySession(localStorage);
+    gameId = restored.gameId;
+    playerId = restored.playerId || playerId;
+    token = restored.token;
+    recentGames = restored.recentGames;
   }
 
   function readQuery() {
@@ -150,13 +134,7 @@
   }
 
   function persistSession() {
-    try {
-      localStorage.setItem(LAST_SEAT_KEY, JSON.stringify({ gameId, playerId }));
-      if (isSpectator(playerId) || !token) return;
-      saveSession(localStorage, { gameId, playerId, token });
-    } catch {
-      // The in-memory credentials still work when browser storage is blocked.
-    }
+    persistPlaySession(localStorage, { gameId, playerId, token });
   }
 
   function changeSeat(seat: string) {
@@ -263,12 +241,7 @@
 
   function quitGame() {
     stopPoll();
-    clearSession(localStorage, gameId, playerId);
-    try {
-      localStorage.removeItem(LAST_SEAT_KEY);
-    } catch {
-      // The lobby can still be reset when browser storage is blocked.
-    }
+    recentGames = forgetPlaySession(localStorage, gameId, playerId);
     snapshot = null;
     token = "";
     gameId = "";
@@ -276,7 +249,6 @@
     copyHint = "";
     devToolsOpen = false;
     refreshFailed = false;
-    recentGames = loadRecentGames(localStorage);
     clearGameFromUrl();
   }
 
@@ -524,26 +496,15 @@
 
   $effect(() => {
     if (!snapshot) {
-      soundLogGameId = "";
-      soundLogCursor = -1;
-      turnSoundInitialized = false;
-      wasSeatTurn = false;
+      gameSounds.reset();
       return;
     }
-    if (soundEnabled) prepareSoundEffects();
-    const log = snapshot.state.log ?? [];
-    if (soundLogGameId !== snapshot.gameId) {
-      soundLogGameId = snapshot.gameId;
-      soundLogCursor = log.length;
-      return;
-    }
-    const previousCursor = soundLogCursor;
-    const consumed = consumeNewSoundEvents(log, soundLogCursor);
-    soundLogCursor = consumed.cursor;
-    if (consumed.events.length > 0) {
-      const priorEvent = previousCursor > 0 ? log[previousCursor - 1] : undefined;
-      playEventSoundCues(consumed.events, playerId, priorEvent ? [priorEvent] : []);
-    }
+    gameSounds.syncLog({
+      gameId: snapshot.gameId,
+      log: snapshot.state.log ?? [],
+      playerId,
+      soundEnabled,
+    });
   });
 
   $effect(() => {
@@ -554,15 +515,7 @@
         (snapshot.state.actingPlayerId || snapshot.state.currentPlayerId) === playerId &&
         snapshot.state.phase !== "game_over",
     );
-    if (!turnSoundInitialized) {
-      turnSoundInitialized = Boolean(snapshot);
-      wasSeatTurn = seatTurn;
-      return;
-    }
-    if (seatTurn && !wasSeatTurn) {
-      playSoundEffect("turn-notification", { volumeScale: 0.82 });
-    }
-    wasSeatTurn = seatTurn;
+    gameSounds.syncTurn({ seatTurn, active: Boolean(snapshot) });
   });
 
   onMount(() => {

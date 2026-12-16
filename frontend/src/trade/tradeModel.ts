@@ -1,9 +1,12 @@
-import type { DeedRow, Pending, PlayerRow } from "../api";
 import { nodeLabel } from "../actions/actions";
+import type { DeedRow, PlayerRow } from "../api";
 import { board, nodesById, type GroupId } from "../board/board";
 import { groupColor } from "../board/boardLayout";
 import { GROUP_NAMES } from "../config";
 import { countGroupDeeds } from "../deeds/deedEconomics";
+import type { Pending, TradeOfferPending } from "../pending";
+
+export type { TradeOfferPending };
 
 export const MAX_TRADE_COUNTERS = 2;
 export const MAX_DECLINED_TRADE_NEGOTIATIONS_PER_RECIPIENT_PER_TURN = 2;
@@ -15,18 +18,6 @@ export interface TradeTerms {
   giveCredits: number;
   getDeeds: string[];
   getCredits: number;
-}
-
-export interface TradeOfferPending {
-  kind: "trade_offer";
-  opener_id: string;
-  partner_id: string;
-  acting_id: string;
-  give_deeds: string[];
-  give_credits: number;
-  get_deeds: string[];
-  get_credits: number;
-  counters_used: number;
 }
 
 export interface TradeCheck {
@@ -69,20 +60,18 @@ function wholeNumber(value: unknown): number {
 }
 
 export function parseTradeOffer(pending: Pending | null | undefined): TradeOfferPending | null {
-  if (!pending || pending.kind !== "trade_offer") return null;
-  const row = pending as Record<string, unknown>;
-  if (typeof row.opener_id !== "string" || typeof row.partner_id !== "string") return null;
-  const acting = typeof row.acting_id === "string" ? row.acting_id : row.partner_id;
+  if (pending?.kind !== "trade_offer") return null;
+  if (pending.opener_id.length === 0 || pending.partner_id.length === 0) return null;
   return {
     kind: "trade_offer",
-    opener_id: row.opener_id,
-    partner_id: row.partner_id,
-    acting_id: acting,
-    give_deeds: stringList(row.give_deeds),
-    give_credits: wholeNumber(row.give_credits),
-    get_deeds: stringList(row.get_deeds),
-    get_credits: wholeNumber(row.get_credits),
-    counters_used: wholeNumber(row.counters_used),
+    opener_id: pending.opener_id,
+    partner_id: pending.partner_id,
+    acting_id: pending.acting_id || pending.partner_id,
+    give_deeds: stringList(pending.give_deeds),
+    give_credits: wholeNumber(pending.give_credits),
+    get_deeds: stringList(pending.get_deeds),
+    get_credits: wholeNumber(pending.get_credits),
+    counters_used: wholeNumber(pending.counters_used),
   };
 }
 

@@ -5,6 +5,7 @@ import json
 import secrets
 import time
 from dataclasses import dataclass
+from typing import Protocol
 
 import config
 from action_request import SEAT_ACTIONS, apply_player_action
@@ -129,7 +130,7 @@ def create_game(
         player_ids, names=names, ai_players=ai_players, hotseat_players=hotseat_players
     )
     version = 1
-    expires_at = _expires_at()
+    expires_at = row_expires_at()
     marshaled_state = _marshal_state(state)
 
     def put(game_id):
@@ -160,7 +161,7 @@ def create_game(
     return record, seats
 
 
-def _record_from_item(game_id, item) -> GameRecord:
+def record_from_item(game_id, item) -> GameRecord:
     return GameRecord(
         game_id=game_id,
         version=int(item["version"]),
@@ -170,29 +171,91 @@ def _record_from_item(game_id, item) -> GameRecord:
     )
 
 
+class GameStore(Protocol):
+    """Load and save one game. DynamoDB and the dev memory store both implement it."""
+
+    def load(self, game_id: str) -> GameRecord: ...
+
+    def save(
+        self,
+        game_id: str,
+        expected_version: int,
+        state,
+        *,
+        bump_version: bool = True,
+    ) -> tuple[int, int]: ...
+
+
+class DynamoGameStore:
+    """GameStore backed by the DynamoDB game table."""
+
+    def __init__(self, table_name, client):
+        self.table_name = table_name
+        self.client = client
+
+    def load(self, game_id: str) -> GameRecord:
+        item = _get_item(self.table_name, self.client, game_id)
+        if item is None:
+            raise NotFoundError("game not found")
+        return record_from_item(game_id, item)
+
+    def save(
+        self,
+        game_id: str,
+        expected_version: int,
+        state,
+        *,
+        bump_version: bool = True,
+    ) -> tuple[int, int]:
+        """Write `state` if `version` still equals `expected_version`.
+
+        `bump_version=False` is for seat-level changes (see SEAT_ACTIONS): the
+        precondition still guards the write, but the stored version stays put so
+        a client holding the old snapshot is not staled.
+        """
+        expires_at = row_expires_at()
+        update = "SET #s = :state, #e = :expires"
+        values = {
+            ":expected": expected_version,
+            ":state": _marshal_state(state),
+            ":expires": expires_at,
+        }
+        new_version = expected_version
+        if bump_version:
+            new_version += 1
+            update = "SET #v = :newv, #s = :state, #e = :expires"
+            values[":newv"] = new_version
+        try:
+            self.client.update_item(
+                TableName=self.table_name,
+                Key=_marshal_key(game_id),
+                UpdateExpression=update,
+                ConditionExpression="#v = :expected",
+                ExpressionAttributeNames={"#v": "version", "#s": "state", "#e": "expires_at"},
+                ExpressionAttributeValues=_marshal_values(values),
+            )
+        except Exception as exc:
+            code = getattr(exc, "response", {}).get("Error", {}).get("Code")
+            if code == "ConditionalCheckFailedException":
+                raise ConflictError("version mismatch") from exc
+            raise
+        return new_version, expires_at
+
+
 def load_game(table_name, client, game_id: str) -> GameRecord:
-    item = _get_item(table_name, client, game_id)
-    if item is None:
-        raise NotFoundError("game not found")
-    return _record_from_item(game_id, item)
+    return DynamoGameStore(table_name, client).load(game_id)
 
 
-def _resume_ai(load, save, table_name, client, game_id: str) -> GameRecord:
-    """Advance a capped AI turn during polling; return the current record otherwise."""
-    record = load(table_name, client, game_id)
-    if plan_ai_step(record.state) is None:
-        return record
-    new_state = auto_advance(record.state)
-    version, expires_at = save(table_name, client, game_id, record.version, new_state)
-    return GameRecord(game_id, version, new_state, record.tokens, expires_at)
+def save_state(
+    table_name, client, game_id: str, expected_version: int, state, *, bump_version=True
+) -> tuple[int, int]:
+    return DynamoGameStore(table_name, client).save(
+        game_id, expected_version, state, bump_version=bump_version
+    )
 
 
-def resume_ai(table_name, client, game_id: str) -> GameRecord:
-    return _resume_ai(load_game, save_state, table_name, client, game_id)
-
-
-def _join_game(load, table_name, client, game_id: str, player_id: str) -> dict:
-    record = load(table_name, client, game_id)
+def join_on_store(store: GameStore, game_id: str, player_id: str) -> dict:
+    record = store.load(game_id)
     if _is_ai(record.state, player_id):
         raise ForbiddenError("AI players cannot be joined")
     if _is_hotseat(record.state, player_id):
@@ -208,53 +271,18 @@ def _join_game(load, table_name, client, game_id: str, player_id: str) -> dict:
     raise NotFoundError("player not in this game")
 
 
-def join_game(table_name, client, game_id: str, player_id: str) -> dict:
-    return _join_game(load_game, table_name, client, game_id, player_id)
+def resume_ai_on_store(store: GameStore, game_id: str) -> GameRecord:
+    """Advance a capped AI turn during polling; return the current record otherwise."""
+    record = store.load(game_id)
+    if plan_ai_step(record.state) is None:
+        return record
+    new_state = auto_advance(record.state)
+    version, expires_at = store.save(game_id, record.version, new_state)
+    return GameRecord(game_id, version, new_state, record.tokens, expires_at)
 
 
-def save_state(
-    table_name, client, game_id: str, expected_version: int, state, *, bump_version=True
-) -> tuple[int, int]:
-    """Write `state` if `version` still equals `expected_version`.
-
-    `bump_version=False` is for seat-level changes (see SEAT_ACTIONS): the
-    precondition still guards the write, but the stored version stays put so
-    a client holding the old snapshot is not staled.
-    """
-    expires_at = _expires_at()
-    update = "SET #s = :state, #e = :expires"
-    values = {
-        ":expected": expected_version,
-        ":state": _marshal_state(state),
-        ":expires": expires_at,
-    }
-    new_version = expected_version
-    if bump_version:
-        new_version += 1
-        update = "SET #v = :newv, #s = :state, #e = :expires"
-        values[":newv"] = new_version
-    try:
-        client.update_item(
-            TableName=table_name,
-            Key=_marshal_key(game_id),
-            UpdateExpression=update,
-            ConditionExpression="#v = :expected",
-            ExpressionAttributeNames={"#v": "version", "#s": "state", "#e": "expires_at"},
-            ExpressionAttributeValues=_marshal_values(values),
-        )
-    except Exception as exc:
-        code = getattr(exc, "response", {}).get("Error", {}).get("Code")
-        if code == "ConditionalCheckFailedException":
-            raise ConflictError("version mismatch") from exc
-        raise
-    return new_version, expires_at
-
-
-def _perform_action(
-    load,
-    save,
-    table_name,
-    client,
+def perform_action_on_store(
+    store: GameStore,
     game_id: str,
     token: str,
     expected_version: int,
@@ -264,7 +292,7 @@ def _perform_action(
     cfg,
     player_id,
 ):
-    record = load(table_name, client, game_id)
+    record = store.load(game_id)
     player_id = resolve_player_id(record, token, player_id)
     if _is_ai(record.state, player_id):
         raise ForbiddenError("AI players are controlled by the server")
@@ -280,15 +308,21 @@ def _perform_action(
         )
     except (TurnError, ActionError, ValueError) as exc:
         raise StoreError(str(exc)) from exc
-    version, expires_at = save(
-        table_name,
-        client,
+    version, expires_at = store.save(
         game_id,
         expected_version,
         new_state,
         bump_version=action not in SEAT_ACTIONS,
     )
     return version, state_to_public(new_state), expires_at
+
+
+def resume_ai(table_name, client, game_id: str) -> GameRecord:
+    return resume_ai_on_store(DynamoGameStore(table_name, client), game_id)
+
+
+def join_game(table_name, client, game_id: str, player_id: str) -> dict:
+    return join_on_store(DynamoGameStore(table_name, client), game_id, player_id)
 
 
 def perform_action(
@@ -303,11 +337,8 @@ def perform_action(
     cfg=None,
     player_id=None,
 ):
-    return _perform_action(
-        load_game,
-        save_state,
-        table_name,
-        client,
+    return perform_action_on_store(
+        DynamoGameStore(table_name, client),
         game_id,
         token,
         expected_version,
@@ -369,7 +400,7 @@ def _marshal_key(game_id):
     return {"pk": {"S": game_id}}
 
 
-def _expires_at():
+def row_expires_at():
     return int(time.time()) + ROW_TTL_SECONDS
 
 

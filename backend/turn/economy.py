@@ -267,6 +267,23 @@ def group_count(state, owner_id, group, board=None):
     board = get_board() if board is None else board
     return owners_in_group(state.deeds, board, owner_id, group)
 
+def group_income(deeds, board, owner_id, group):
+    """Sum of each owned deed's rent at the owner's count in `group`."""
+    count = owners_in_group(deeds, board, owner_id, group)
+    if count == 0:
+        return 0
+    total = 0
+    for node_id, held in deeds.items():
+        if held.owner_id != owner_id:
+            continue
+        node = board.node(node_id)
+        if node.deed is None or node.deed.group != group or not node.deed.rent:
+            continue
+        if count > len(node.deed.rent):
+            raise TurnError(f"rent table does not cover {count} deeds in {group}")
+        total += node.deed.rent[count - 1]
+    return total
+
 def rent_due(state, node_id, payer_id, board=None):
     """Credits owed for landing on, or failing to leave, `node_id`.
 

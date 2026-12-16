@@ -1,4 +1,4 @@
-import type { Pending, PlayerRow, PublicState } from "../api";
+import type { Pending, Phase, PlayerRow, PublicState } from "../api";
 import type { HowToSectionId } from "../howto/howToSections";
 import {
   canBuyDeed,
@@ -63,7 +63,7 @@ function pickMostRelevant(candidates: ActionHelpLine[]): ActionHelpLine | null {
 }
 
 export interface ActionHelpContext {
-  phase: string;
+  phase: Phase;
   pending: Pending | null;
   me: PlayerRow | null;
   myTurn: boolean;
