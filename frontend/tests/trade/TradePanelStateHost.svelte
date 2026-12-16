@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onMount, untrack } from "svelte";
   import ActionPanel from "../../src/actions/ActionPanel.svelte";
   import type { PublicState } from "../../src/api";
 
@@ -24,10 +24,11 @@
 
   let { seed, onReady }: Props = $props();
 
-  let gameState = $state(seed.gameState);
-  let playerId = $state(seed.playerId);
-  let myTurn = $state(seed.myTurn);
-  let myMove = $state(seed.myMove ?? seed.myTurn);
+  const initial = untrack(() => seed);
+  let gameState = $state(initial.gameState);
+  let playerId = $state(initial.playerId);
+  let myTurn = $state(initial.myTurn);
+  let myMove = $state(initial.myMove ?? initial.myTurn);
 
   onMount(() => {
     onReady?.({
