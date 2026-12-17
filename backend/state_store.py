@@ -123,44 +123,6 @@ def prepare_game(
     return state, tokens, seats
 
 
-def create_game(
-    table_name, client, player_ids, *, names=None, ai_players=(), hotseat_players=()
-) -> tuple[GameRecord, list[dict]]:
-    state, tokens, seats = prepare_game(
-        player_ids, names=names, ai_players=ai_players, hotseat_players=hotseat_players
-    )
-    version = 1
-    expires_at = row_expires_at()
-    marshaled_state = _marshal_state(state)
-
-    def put(game_id):
-        item = {
-            "pk": game_id,
-            "version": version,
-            "state": marshaled_state,
-            "tokens": tokens,
-            "expires_at": expires_at,
-        }
-        try:
-            client.put_item(
-                TableName=table_name,
-                Item=_marshal_item(item),
-                ConditionExpression="attribute_not_exists(pk)",
-            )
-            return True
-        except Exception as exc:
-            code = getattr(exc, "response", {}).get("Error", {}).get("Code")
-            if code == "ConditionalCheckFailedException":
-                return False
-            raise
-
-    game_id = allocate_game_code(put)
-    record = GameRecord(
-        game_id=game_id, version=version, state=state, tokens=tokens, expires_at=expires_at
-    )
-    return record, seats
-
-
 def record_from_item(game_id, item) -> GameRecord:
     return GameRecord(
         game_id=game_id,
@@ -173,6 +135,10 @@ def record_from_item(game_id, item) -> GameRecord:
 
 class GameStore(Protocol):
     """Load and save one game. DynamoDB and the dev memory store both implement it."""
+
+    def create(
+        self, player_ids, *, names=None, ai_players=(), hotseat_players=()
+    ) -> tuple[GameRecord, list[dict]]: ...
 
     def load(self, game_id: str) -> GameRecord: ...
 
@@ -192,6 +158,49 @@ class DynamoGameStore:
     def __init__(self, table_name, client):
         self.table_name = table_name
         self.client = client
+
+    def create(
+        self, player_ids, *, names=None, ai_players=(), hotseat_players=()
+    ) -> tuple[GameRecord, list[dict]]:
+        state, tokens, seats = prepare_game(
+            player_ids,
+            names=names,
+            ai_players=ai_players,
+            hotseat_players=hotseat_players,
+        )
+        version = 1
+        expires_at = row_expires_at()
+        marshaled_state = _marshal_state(state)
+
+        def put(game_id):
+            item = {
+                "pk": game_id,
+                "version": version,
+                "state": marshaled_state,
+                "tokens": tokens,
+                "expires_at": expires_at,
+            }
+            try:
+                self.client.put_item(
+                    TableName=self.table_name,
+                    Item=_marshal_item(item),
+                    ConditionExpression="attribute_not_exists(pk)",
+                )
+                return True
+            except Exception as exc:
+                if _condition_failed(exc):
+                    return False
+                raise
+
+        game_id = allocate_game_code(put)
+        record = GameRecord(
+            game_id=game_id,
+            version=version,
+            state=state,
+            tokens=tokens,
+            expires_at=expires_at,
+        )
+        return record, seats
 
     def load(self, game_id: str) -> GameRecord:
         item = _get_item(self.table_name, self.client, game_id)
@@ -235,26 +244,18 @@ class DynamoGameStore:
                 ExpressionAttributeValues=_marshal_values(values),
             )
         except Exception as exc:
-            code = getattr(exc, "response", {}).get("Error", {}).get("Code")
-            if code == "ConditionalCheckFailedException":
+            if _condition_failed(exc):
                 raise ConflictError("version mismatch") from exc
             raise
         return new_version, expires_at
 
 
-def load_game(table_name, client, game_id: str) -> GameRecord:
-    return DynamoGameStore(table_name, client).load(game_id)
+def _condition_failed(exc) -> bool:
+    code = getattr(exc, "response", {}).get("Error", {}).get("Code")
+    return code == "ConditionalCheckFailedException"
 
 
-def save_state(
-    table_name, client, game_id: str, expected_version: int, state, *, bump_version=True
-) -> tuple[int, int]:
-    return DynamoGameStore(table_name, client).save(
-        game_id, expected_version, state, bump_version=bump_version
-    )
-
-
-def join_on_store(store: GameStore, game_id: str, player_id: str) -> dict:
+def join_game(store: GameStore, game_id: str, player_id: str) -> dict:
     record = store.load(game_id)
     if _is_ai(record.state, player_id):
         raise ForbiddenError("AI players cannot be joined")
@@ -271,7 +272,7 @@ def join_on_store(store: GameStore, game_id: str, player_id: str) -> dict:
     raise NotFoundError("player not in this game")
 
 
-def resume_ai_on_store(store: GameStore, game_id: str) -> GameRecord:
+def resume_ai(store: GameStore, game_id: str) -> GameRecord:
     """Advance a capped AI turn during polling; return the current record otherwise."""
     record = store.load(game_id)
     if plan_ai_step(record.state) is None:
@@ -281,7 +282,7 @@ def resume_ai_on_store(store: GameStore, game_id: str) -> GameRecord:
     return GameRecord(game_id, version, new_state, record.tokens, expires_at)
 
 
-def perform_action_on_store(
+def perform_action(
     store: GameStore,
     game_id: str,
     token: str,
@@ -289,8 +290,8 @@ def perform_action_on_store(
     action: str,
     args,
     *,
-    cfg,
-    player_id,
+    cfg=None,
+    player_id=None,
 ):
     record = store.load(game_id)
     player_id = resolve_player_id(record, token, player_id)
@@ -315,38 +316,6 @@ def perform_action_on_store(
         bump_version=action not in SEAT_ACTIONS,
     )
     return version, state_to_public(new_state), expires_at
-
-
-def resume_ai(table_name, client, game_id: str) -> GameRecord:
-    return resume_ai_on_store(DynamoGameStore(table_name, client), game_id)
-
-
-def join_game(table_name, client, game_id: str, player_id: str) -> dict:
-    return join_on_store(DynamoGameStore(table_name, client), game_id, player_id)
-
-
-def perform_action(
-    table_name,
-    client,
-    game_id: str,
-    token: str,
-    expected_version: int,
-    action: str,
-    args,
-    *,
-    cfg=None,
-    player_id=None,
-):
-    return perform_action_on_store(
-        DynamoGameStore(table_name, client),
-        game_id,
-        token,
-        expected_version,
-        action,
-        args,
-        cfg=cfg,
-        player_id=player_id,
-    )
 
 
 def public_view(record: GameRecord) -> dict:

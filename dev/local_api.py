@@ -26,7 +26,7 @@ def route(event, cfg):
     return api.route(
         event,
         cfg,
-        store=memory_store,
+        store=memory_store.STORE,
         create_extras=_playtest_create_extras,
     )
 

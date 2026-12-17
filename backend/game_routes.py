@@ -23,48 +23,49 @@ def _lower_headers(event):
     return {key.lower(): value for key, value in (event.get("headers") or {}).items()}
 
 
-def handle_games(method, path, event, cfg, client, *, store=None, create_extras=None):
-    store = store or state_store
+def _seat_ids(body, key, players, message, invalid=lambda ids: False):
+    ids = body.get(key, [])
+    if (
+        not isinstance(ids, list)
+        or any(not isinstance(pid, str) or not pid for pid in ids)
+        or len(set(ids)) != len(ids)
+        or not set(ids) <= set(players)
+        or invalid(ids)
+    ):
+        raise StoreError(message)
+    return ids
+
+
+def handle_games(method, path, event, cfg, store, *, create_extras=None):
     if path == "/api/games" and method == "POST":
         body = _parse_body(event)
         players = body.get("players")
         if not isinstance(players, list) or len(players) < 2:
             raise StoreError("players must be a list of at least two ids")
         names = body.get("names") if isinstance(body.get("names"), dict) else None
-        ai_players = body.get("aiPlayers", [])
-        if (
-            not isinstance(ai_players, list)
-            or any(not isinstance(pid, str) or not pid for pid in ai_players)
-            or len(set(ai_players)) != len(ai_players)
-            or not set(ai_players) <= set(players)
-            or len(ai_players) >= len(players)
-        ):
-            raise StoreError(
-                "aiPlayers must contain unique seat ids and leave at least one human player"
-            )
-        hotseat_players = body.get("hotseatPlayers", [])
-        if (
-            not isinstance(hotseat_players, list)
-            or any(not isinstance(pid, str) or not pid for pid in hotseat_players)
-            or len(set(hotseat_players)) != len(hotseat_players)
-            or not set(hotseat_players) <= set(players)
-            or players[0] in hotseat_players
-            or set(hotseat_players) & set(ai_players)
-        ):
-            raise StoreError(
-                "hotseatPlayers must contain unique non-host, non-AI seat ids"
-            )
+        ai_players = _seat_ids(
+            body,
+            "aiPlayers",
+            players,
+            "aiPlayers must contain unique seat ids and leave at least one human player",
+            lambda ids: len(ids) >= len(players),
+        )
+        hotseat_players = _seat_ids(
+            body,
+            "hotseatPlayers",
+            players,
+            "hotseatPlayers must contain unique non-host, non-AI seat ids",
+            lambda ids: players[0] in ids or set(ids) & set(ai_players),
+        )
         extras = create_extras(body) if create_extras else {}
-        record, seats = store.create_game(
-            cfg["table_name"],
-            client,
+        record, seats = store.create(
             tuple(players),
             names=names,
             ai_players=tuple(ai_players),
             hotseat_players=tuple(hotseat_players),
             **extras,
         )
-        payload = store.public_view(record)
+        payload = state_store.public_view(record)
         payload["seats"] = seats
         return 201, payload
 
@@ -79,15 +80,15 @@ def handle_games(method, path, event, cfg, client, *, store=None, create_extras=
         raise StoreError("missing game id")
 
     if len(parts) == 1 and method == "GET":
-        record = store.resume_ai(cfg["table_name"], client, game_id)
-        return 200, store.public_view(record)
+        record = state_store.resume_ai(store, game_id)
+        return 200, state_store.public_view(record)
 
     if len(parts) == 2 and parts[1] == "join" and method == "POST":
         body = _parse_body(event)
         player_id = body.get("playerId")
         if not isinstance(player_id, str) or not player_id:
             raise StoreError("playerId is required")
-        payload = store.join_game(cfg["table_name"], client, game_id, player_id)
+        payload = state_store.join_game(store, game_id, player_id)
         payload["gameId"] = game_id
         return 200, payload
 
@@ -107,9 +108,8 @@ def handle_games(method, path, event, cfg, client, *, store=None, create_extras=
         token = headers.get(_PLAYER_HEADER)
         if not token:
             raise ForbiddenError("no player identity on request")
-        new_version, state, expires_at = store.perform_action(
-            cfg["table_name"],
-            client,
+        new_version, state, expires_at = state_store.perform_action(
+            store,
             game_id,
             token,
             version,

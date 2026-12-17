@@ -5,7 +5,7 @@ from unittest.mock import patch
 
 import _paths  # noqa: F401
 
-from dev.memory_store import create_game, reset_memory_store
+from dev.memory_store import STORE, reset_memory_store
 from flare import default_deck_order, shuffled_deck_order
 from state_codec import state_to_public
 from turn import new_game
@@ -26,14 +26,14 @@ class TestFlareDeckShuffle(unittest.TestCase):
 
     def test_memory_store_shuffles_by_default(self):
         reset_memory_store()
-        record, _ = create_game(":memory:", None, ("ada", "bea"))
+        record, _ = STORE.create(("ada", "bea"))
         self.assertEqual(len(record.state.deck), 39)
         self.assertEqual(set(record.state.deck), set(default_deck_order()))
 
     def test_memory_store_accepts_fixed_deck(self):
         reset_memory_store()
         fixed = tuple(default_deck_order())
-        record, _ = create_game(":memory:", None, ("ada", "bea"), flare_deck=fixed)
+        record, _ = STORE.create(("ada", "bea"), flare_deck=fixed)
         self.assertEqual(record.state.deck, fixed)
 
     def test_public_state_hides_deck_order(self):

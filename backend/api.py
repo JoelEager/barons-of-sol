@@ -9,6 +9,7 @@ import logging
 
 import config
 import game_routes
+import state_store
 from state_store import StoreError
 
 _log = logging.getLogger(__name__)
@@ -34,12 +35,12 @@ def _response(status, body):
     }
 
 
-def route(event, cfg, *, client=None, store=None, create_extras=None):
+def route(event, cfg, *, store=None, create_extras=None):
     """Dispatch one API Gateway-shaped event.
 
     `store`/`create_extras` let the local dev server reuse this router with
-    its in-memory store and playtest create options; the Lambda path passes
-    a real DynamoDB client and the default store.
+    its in-memory store and playtest create options; the Lambda path builds
+    a DynamoDB store.
     """
     path = event.get("rawPath", "/")
     method = event.get("requestContext", {}).get("http", {}).get("method", "GET")
@@ -54,15 +55,14 @@ def route(event, cfg, *, client=None, store=None, create_extras=None):
     try:
         # The DynamoDB client is created lazily here, only on the Lambda
         # path: a custom store (the local dev server) never touches boto3.
-        if client is None and store is None:
-            client = get_client()
+        if store is None:
+            store = state_store.DynamoGameStore(cfg["table_name"], get_client())
         game_result = game_routes.handle_games(
             method,
             path,
             event,
             cfg,
-            client,
-            store=store,
+            store,
             create_extras=create_extras,
         )
         if game_result is not None:
