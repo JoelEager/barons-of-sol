@@ -2,29 +2,7 @@ import type { GameEvent } from "../api";
 import { hopDurationMs } from "../board/shipMotion";
 import { rollAlreadyHeard } from "../dice/diceRollModel";
 
-const SOUND_EFFECT_KEYS = [
-  "deed-card",
-  "ui-click",
-  "turn-notification",
-  "dice-roll",
-  "ship-move",
-  "purchase",
-  "credits-in",
-  "credits-out",
-  "refuel",
-  "station-place",
-  "flare-card",
-  "flare-alarm",
-  "positive-outcome",
-  "negative-outcome",
-  "takeover",
-  "elimination",
-  "game-start",
-  "victory",
-  "defeat",
-] as const;
-
-export type SoundEffectKey = (typeof SOUND_EFFECT_KEYS)[number];
+export type SoundEffectKey = keyof typeof SOUND_EFFECT_FILES;
 
 function preferredSoundFileExtension(): "ogg" | "m4a" {
   if (typeof document === "undefined") return "ogg";
@@ -43,7 +21,7 @@ function soundFile(id: string): string {
   return `/sfx/${id}.${SOUND_FILE_EXTENSION}`;
 }
 
-export const SOUND_EFFECT_FILES: Record<SoundEffectKey, string> = {
+export const SOUND_EFFECT_FILES = {
   "deed-card": soundFile("digital-blip-subtle"),
   "ui-click": soundFile("click-button-soft"),
   "turn-notification": soundFile("notification-attention-soft"),
@@ -135,7 +113,7 @@ function soundBaseElement(key: SoundEffectKey): HTMLAudioElement | null {
 }
 
 export function prepareSoundEffects(): void {
-  for (const key of SOUND_EFFECT_KEYS) soundBaseElement(key);
+  for (const key of Object.keys(SOUND_EFFECT_FILES) as SoundEffectKey[]) soundBaseElement(key);
 }
 
 export interface PlaySoundOptions {
@@ -237,6 +215,69 @@ function scheduleSoundCue(
   return cursorMs + spacingMs;
 }
 
+type SoundAudience = "actor" | "either" | "everyone";
+
+interface SoundRule {
+  sound: SoundEffectKey | ((event: GameEvent, viewerId: string) => SoundEffectKey);
+  audience: SoundAudience;
+  volumeScale?: number;
+}
+
+function diceRollRule(volumeScale = 0.9): SoundRule {
+  return { sound: "dice-roll", audience: "actor", volumeScale };
+}
+
+const EVENT_SOUND_RULES: Record<string, SoundRule> = {
+  game_started: { sound: "game-start", audience: "everyone" },
+  flare_drawn: { sound: "flare-card", audience: "everyone" },
+  eliminated: { sound: "elimination", audience: "everyone" },
+  game_over: {
+    sound: (event, viewerId) => (event.player_id === viewerId ? "victory" : "defeat"),
+    audience: "everyone",
+  },
+  debt_paid: { sound: rentSound, audience: "either" },
+  rent_paid: { sound: rentSound, audience: "either" },
+  takeover: { sound: "takeover", audience: "either" },
+  choose_move: diceRollRule(),
+  stayed: diceRollRule(),
+  flare_multiplier_choice: diceRollRule(),
+  flare_multiplier_stay: diceRollRule(),
+  flare_discover: { sound: "positive-outcome", audience: "actor" },
+  flare_won_deed: { sound: "positive-outcome", audience: "actor" },
+  flare_stole_deed: { sound: "positive-outcome", audience: "actor" },
+  flare_meteor: { sound: "negative-outcome", audience: "actor" },
+  flare_fuel_short: { sound: "negative-outcome", audience: "actor" },
+  flare_lost_deed: { sound: "negative-outcome", audience: "actor" },
+  flare_no_effect: { sound: "negative-outcome", audience: "actor" },
+  stranded: { sound: "negative-outcome", audience: "actor" },
+  debt: { sound: "negative-outcome", audience: "actor" },
+  bankrupt: { sound: "negative-outcome", audience: "actor" },
+  station_unavailable: { sound: "negative-outcome", audience: "actor" },
+  station_bonus: {
+    sound: (event) => (event.detail === "free_station" ? "positive-outcome" : "credits-in"),
+    audience: "actor",
+  },
+  passed_earth: { sound: "credits-in", audience: "actor" },
+  landed_earth: { sound: "credits-in", audience: "actor" },
+  sold_tokens: { sound: "credits-in", audience: "actor" },
+  sold_deed: { sound: "credits-in", audience: "actor" },
+  bought: { sound: "purchase", audience: "actor" },
+  bought_stations: { sound: "purchase", audience: "actor" },
+  refueled: { sound: "refuel", audience: "actor" },
+  placed_station: { sound: "station-place", audience: "actor" },
+};
+
+function audienceMatches(audience: SoundAudience, event: GameEvent, viewerId: string): boolean {
+  switch (audience) {
+    case "everyone":
+      return true;
+    case "actor":
+      return event.player_id === viewerId;
+    case "either":
+      return event.player_id === viewerId || event.other_id === viewerId;
+  }
+}
+
 function applyEventToSoundSchedule(
   event: GameEvent,
   previousEvent: GameEvent | undefined,
@@ -244,106 +285,26 @@ function applyEventToSoundSchedule(
   cursorMs: number,
   emit?: (key: SoundEffectKey, volumeScale?: number, delayMs?: number) => void,
 ): number {
-  switch (event.kind) {
-    case "game_started":
-      return scheduleSoundCue(cursorMs, emit, "game-start");
-    case "moved": {
-      if (!rollAlreadyHeard(previousEvent, event) && event.player_id === viewerId) {
-        cursorMs = scheduleSoundCue(cursorMs, emit, "dice-roll", 0.9);
-      }
-      return cursorMs + movementSoundMs(event) + LANDING_PAD_MS;
+  // Movement advances the cursor for everyone — even a silent move pads the
+  // timeline so post-landing cues wait for the ship to arrive.
+  if (event.kind === "moved") {
+    if (!rollAlreadyHeard(previousEvent, event) && event.player_id === viewerId) {
+      cursorMs = scheduleSoundCue(cursorMs, emit, "dice-roll", 0.9);
     }
-    case "choose_move":
-    case "stayed":
-    case "flare_multiplier_choice":
-    case "flare_multiplier_stay":
-      if (event.player_id === viewerId) {
-        return scheduleSoundCue(cursorMs, emit, "dice-roll", 0.9);
-      }
-      break;
-    case "solar_flare":
-      if (event.player_id === viewerId) {
-        cursorMs = scheduleSoundCue(cursorMs, emit, "dice-roll", 0.9, 430);
-        return scheduleSoundCue(cursorMs, emit, "flare-alarm");
-      }
-      break;
-    case "flare_drawn":
-      return scheduleSoundCue(cursorMs, emit, "flare-card");
-    case "flare_discover":
-    case "flare_won_deed":
-    case "flare_stole_deed":
-      if (event.player_id === viewerId) {
-        return scheduleSoundCue(cursorMs, emit, "positive-outcome");
-      }
-      break;
-    case "flare_meteor":
-    case "flare_fuel_short":
-    case "flare_lost_deed":
-    case "flare_no_effect":
-    case "stranded":
-    case "debt":
-    case "bankrupt":
-    case "station_unavailable":
-      if (event.player_id === viewerId) {
-        return scheduleSoundCue(cursorMs, emit, "negative-outcome");
-      }
-      break;
-    case "debt_paid":
-    case "rent_paid":
-      if (event.player_id === viewerId || event.other_id === viewerId) {
-        return scheduleSoundCue(cursorMs, emit, rentSound(event, viewerId));
-      }
-      break;
-    case "station_bonus":
-      if (event.player_id === viewerId) {
-        return scheduleSoundCue(
-          cursorMs,
-          emit,
-          event.detail === "free_station" ? "positive-outcome" : "credits-in",
-        );
-      }
-      break;
-    case "passed_earth":
-    case "landed_earth":
-    case "sold_tokens":
-    case "sold_deed":
-      if (event.player_id === viewerId) {
-        return scheduleSoundCue(cursorMs, emit, "credits-in");
-      }
-      break;
-    case "bought":
-    case "bought_stations":
-      if (event.player_id === viewerId) {
-        return scheduleSoundCue(cursorMs, emit, "purchase");
-      }
-      break;
-    case "refueled":
-      if (event.player_id === viewerId) {
-        return scheduleSoundCue(cursorMs, emit, "refuel");
-      }
-      break;
-    case "placed_station":
-      if (event.player_id === viewerId) {
-        return scheduleSoundCue(cursorMs, emit, "station-place");
-      }
-      break;
-    case "takeover":
-      if (event.player_id === viewerId || event.other_id === viewerId) {
-        return scheduleSoundCue(cursorMs, emit, "takeover");
-      }
-      break;
-    case "eliminated":
-      return scheduleSoundCue(cursorMs, emit, "elimination");
-    case "game_over":
-      return scheduleSoundCue(
-        cursorMs,
-        emit,
-        event.player_id === viewerId ? "victory" : "defeat",
-      );
-    default:
-      break;
+    return cursorMs + movementSoundMs(event) + LANDING_PAD_MS;
   }
-  return cursorMs;
+  // Solar flares chain the dice roll into the alarm with their own spacing.
+  if (event.kind === "solar_flare") {
+    if (event.player_id === viewerId) {
+      cursorMs = scheduleSoundCue(cursorMs, emit, "dice-roll", 0.9, 430);
+      return scheduleSoundCue(cursorMs, emit, "flare-alarm");
+    }
+    return cursorMs;
+  }
+  const rule = EVENT_SOUND_RULES[event.kind];
+  if (!rule || !audienceMatches(rule.audience, event, viewerId)) return cursorMs;
+  const sound = typeof rule.sound === "function" ? rule.sound(event, viewerId) : rule.sound;
+  return scheduleSoundCue(cursorMs, emit, sound, rule.volumeScale ?? 1);
 }
 
 /** Advance the sound cue timeline through one log event (for shared elimination timing). */

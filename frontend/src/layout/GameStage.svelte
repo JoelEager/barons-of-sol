@@ -13,6 +13,7 @@
   import Toast from "../eventLog/Toast.svelte";
   import { toastEntries } from "../eventLog/toastModel";
   import type { HowToSectionId } from "../howto/howToSections";
+  import { createLogCursor } from "../logCursor";
   import GameMenuPill from "./GameMenuPill.svelte";
   import MobileGameSheet from "./MobileGameSheet.svelte";
   import {
@@ -92,8 +93,7 @@
   let deedCardNodeId = $state<string | null>(null);
   let deedCardFromMap = $state(false);
   let diceTrayAnimate = $state(false);
-  let diceLogGameId = "";
-  let diceLogCursor = -1;
+  const diceLogCursor = createLogCursor();
 
   const nameMap = $derived(
     Object.fromEntries(
@@ -162,27 +162,17 @@
 
   $effect(() => {
     const log = snapshot.state.log ?? [];
-    if (diceLogGameId !== gameId) {
-      diceLogGameId = gameId;
-      diceLogCursor = log.length;
+    const consumed = diceLogCursor.consume(gameId, log);
+    if (consumed.reset) {
       diceTrayAnimate = false;
       return;
     }
-    const previousCursor = diceLogCursor;
-    if (previousCursor < 0 || previousCursor > log.length) {
-      diceLogCursor = log.length;
-      diceTrayAnimate = false;
-      return;
-    }
-    const appended = log.slice(previousCursor);
-    diceLogCursor = log.length;
-    if (appended.length === 0) return;
-    const priorEvent = previousCursor > 0 ? log[previousCursor - 1] : undefined;
+    if (consumed.appended.length === 0) return;
     const triggers = diceRollTriggersForEvents(
-      appended,
+      consumed.appended,
       playerId,
-      priorEvent ? [priorEvent] : [],
-      previousCursor,
+      consumed.priorEvent ? [consumed.priorEvent] : [],
+      consumed.previousCursor,
     );
     diceTrayAnimate = shouldAnimateDiceRoll(
       triggers.length,

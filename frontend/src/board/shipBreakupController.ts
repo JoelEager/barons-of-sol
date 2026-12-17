@@ -1,5 +1,6 @@
 import type { GameEvent, PlayerRow } from "../api";
 import { playSoundEffect } from "../audio/soundEffects";
+import { createLogCursor } from "../logCursor";
 import {
   eliminationBreakupTriggersForEvents,
   shouldAnimateEliminationBreakup,
@@ -41,8 +42,7 @@ export function createShipBreakupController({
   placeWreck,
   syncShips,
 }: ShipBreakupControllerOptions) {
-  let logGameId = "";
-  let logCursor = -1;
+  const logCursor = createLogCursor();
   const timers: ReturnType<typeof setTimeout>[] = [];
   let previewCancel: (() => void) | null = null;
   let previewSequence = 0;
@@ -68,25 +68,14 @@ export function createShipBreakupController({
   }
 
   function consumeLog(events: GameEvent[], gameId: string, viewerId: string) {
-    if (logGameId !== gameId) {
-      logGameId = gameId;
-      logCursor = events.length;
-      return;
-    }
-    const previousCursor = logCursor;
-    if (previousCursor < 0 || previousCursor > events.length) {
-      logCursor = events.length;
-      return;
-    }
-    const appended = events.slice(previousCursor);
-    logCursor = events.length;
-    if (appended.length === 0) return;
-    const priorEvent = previousCursor > 0 ? events[previousCursor - 1] : undefined;
+    const consumed = logCursor.consume(gameId, events);
+    if (consumed.reset) return;
+    if (consumed.appended.length === 0) return;
     const triggers = eliminationBreakupTriggersForEvents(
-      appended,
+      consumed.appended,
       viewerId,
-      priorEvent ? [priorEvent] : [],
-      previousCursor,
+      consumed.priorEvent ? [consumed.priorEvent] : [],
+      consumed.previousCursor,
     );
     if (
       !shouldAnimateEliminationBreakup(

@@ -1,6 +1,6 @@
 import type { GameEvent } from "../api";
+import { createLogCursor } from "../logCursor";
 import {
-  consumeNewSoundEvents,
   playEventSoundCues,
   playSoundEffect,
   prepareSoundEffects,
@@ -8,15 +8,13 @@ import {
 
 /** Log cursor and turn-chime state for one open table. */
 export function createGameSoundPlayback() {
-  let soundLogGameId = "";
-  let soundLogCursor = -1;
+  const logCursor = createLogCursor();
   let turnSoundInitialized = false;
   let wasSeatTurn = false;
 
   return {
     reset(): void {
-      soundLogGameId = "";
-      soundLogCursor = -1;
+      logCursor.reset();
       turnSoundInitialized = false;
       wasSeatTurn = false;
     },
@@ -28,18 +26,14 @@ export function createGameSoundPlayback() {
       soundEnabled: boolean;
     }): void {
       if (input.soundEnabled) prepareSoundEffects();
-      const log = input.log;
-      if (soundLogGameId !== input.gameId) {
-        soundLogGameId = input.gameId;
-        soundLogCursor = log.length;
-        return;
-      }
-      const previousCursor = soundLogCursor;
-      const consumed = consumeNewSoundEvents(log, soundLogCursor);
-      soundLogCursor = consumed.cursor;
-      if (consumed.events.length > 0) {
-        const priorEvent = previousCursor > 0 ? log[previousCursor - 1] : undefined;
-        playEventSoundCues(consumed.events, input.playerId, priorEvent ? [priorEvent] : []);
+      const consumed = logCursor.consume(input.gameId, input.log);
+      if (consumed.reset) return;
+      if (consumed.appended.length > 0) {
+        playEventSoundCues(
+          consumed.appended,
+          input.playerId,
+          consumed.priorEvent ? [consumed.priorEvent] : [],
+        );
       }
     },
 
