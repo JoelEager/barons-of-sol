@@ -34,6 +34,7 @@
   } from "./api";
   import {
     configureSoundEffects,
+    DEFAULT_SOUND_PREFERENCES,
     installUiSoundEffects,
     loadSoundPreferences,
     playSoundEffect,
@@ -75,7 +76,7 @@
   );
 
   const initialSoundPreferences =
-    typeof localStorage === "undefined" ? { enabled: true, volume: 0.8 } : loadSoundPreferences(localStorage);
+    typeof localStorage === "undefined" ? DEFAULT_SOUND_PREFERENCES : loadSoundPreferences(localStorage);
   let soundEnabled = $state(initialSoundPreferences.enabled);
   let soundVolume = $state(initialSoundPreferences.volume);
   configureSoundEffects(initialSoundPreferences);
@@ -138,6 +139,29 @@
     persistPlaySession(localStorage, { gameId, playerId, token });
   }
 
+  function enterGameSession() {
+    persistSession();
+    syncGameInUrl(gameId);
+    maybeRequestNotificationPermission();
+  }
+
+  async function withBusy(
+    fallback: string,
+    body: () => Promise<void>,
+    onError?: () => void | Promise<void>,
+  ) {
+    busy = true;
+    error = "";
+    try {
+      await body();
+    } catch (err) {
+      error = err instanceof Error ? err.message : fallback;
+      await onError?.();
+    } finally {
+      busy = false;
+    }
+  }
+
   function changeSeat(seat: string) {
     if (seat === playerId) return;
     playerId = seat;
@@ -151,19 +175,18 @@
 
   async function switchLocalSeat(seat: string) {
     if (!devToolsAvailable || !gameId || seat === playerId) return;
-    busy = true;
-    error = "";
-    try {
-      playerId = seat;
-      token = await activateSeat(localStorage, gameId, seat, joinGame);
-      persistSession();
-      syncGameInUrl(gameId);
-    } catch (err) {
-      token = loadSession(localStorage, gameId, seat)?.token ?? "";
-      error = err instanceof Error ? err.message : "seat switch failed";
-    } finally {
-      busy = false;
-    }
+    await withBusy(
+      "seat switch failed",
+      async () => {
+        playerId = seat;
+        token = await activateSeat(localStorage, gameId, seat, joinGame);
+        persistSession();
+        syncGameInUrl(gameId);
+      },
+      () => {
+        token = loadSession(localStorage, gameId, seat)?.token ?? "";
+      },
+    );
   }
 
   function setDiceOverride(on: boolean) {
@@ -264,9 +287,7 @@
   }
 
   async function hostGame() {
-    busy = true;
-    error = "";
-    try {
+    await withBusy("create failed", async () => {
       const players = configuredSeats.map((seat) => seat.id);
       const names = Object.fromEntries(
         configuredSeats.map((seat) => [seat.id, seat.name]),
@@ -294,73 +315,43 @@
       snapshot = created;
       refreshFailed = false;
       playSoundEffect("game-start");
-      persistSession();
       trackRecentGame(created.expiresAt);
-      syncGameInUrl(gameId);
-      maybeRequestNotificationPermission();
+      enterGameSession();
       bumpMapFit();
-    } catch (err) {
-      error = err instanceof Error ? err.message : "create failed";
-    } finally {
-      busy = false;
-    }
+    });
   }
 
   async function watchGame() {
-    busy = true;
-    error = "";
-    try {
+    await withBusy("watch failed", async () => {
       await refresh();
-      persistSession();
-      syncGameInUrl(gameId);
-      maybeRequestNotificationPermission();
+      enterGameSession();
       bumpMapFit();
-    } catch (err) {
-      error = err instanceof Error ? err.message : "watch failed";
-    } finally {
-      busy = false;
-    }
+    });
   }
 
   async function resumeRecent(recent: RecentGame) {
-    busy = true;
-    error = "";
-    try {
+    await withBusy("resume failed", async () => {
       gameId = recent.gameId;
       playerId = recent.playerId;
       token = recent.token;
       await refresh();
       if (!snapshot) return;
-      persistSession();
-      syncGameInUrl(gameId);
-      maybeRequestNotificationPermission();
+      enterGameSession();
       bumpMapFit();
-    } catch (err) {
-      error = err instanceof Error ? err.message : "resume failed";
-    } finally {
-      busy = false;
-    }
+    });
   }
 
   async function resumeGame() {
     if (isSpectator(playerId)) {
       return watchGame();
     }
-    busy = true;
-    error = "";
-    try {
+    await withBusy("join failed", async () => {
       const joined = await joinGame(gameId, playerId);
       token = joined.token;
-      persistSession();
-      syncGameInUrl(gameId);
-      maybeRequestNotificationPermission();
+      enterGameSession();
       await refresh();
       bumpMapFit();
-    } catch (err) {
-      error = err instanceof Error ? err.message : "join failed";
-    } finally {
-      busy = false;
-    }
+    });
   }
 
   async function act(action: string, args?: Record<string, unknown>) {
@@ -371,38 +362,33 @@
         : `Join as ${playerId} before taking actions.`;
       return;
     }
-    busy = true;
-    error = "";
-    try {
-      snapshot = await sendAction(gameId, token, snapshot.version, action, args, playerId);
-      trackRecentGame(snapshot.expiresAt, true);
-    } catch (err) {
-      error = err instanceof Error ? err.message : "action failed";
-      await refresh();
-    } finally {
-      busy = false;
-    }
+    const version = snapshot.version;
+    await withBusy(
+      "action failed",
+      async () => {
+        snapshot = await sendAction(gameId, token, version, action, args, playerId);
+        trackRecentGame(snapshot.expiresAt, true);
+      },
+      () => refresh(),
+    );
   }
 
   const actingPlayerId = $derived(
     snapshot?.state.actingPlayerId || snapshot?.state.currentPlayerId || "",
   );
 
-  const myTurn = $derived(
+  const canActNow = $derived(
     !isSpectator(playerId) &&
-      snapshot?.state.currentPlayerId === playerId &&
       !busy &&
       !animatingPlayerId &&
       snapshot?.state.phase !== "game_over",
   );
 
-  const myMove = $derived(
-    !isSpectator(playerId) &&
-      actingPlayerId === playerId &&
-      !busy &&
-      !animatingPlayerId &&
-      snapshot?.state.phase !== "game_over",
+  const myTurn = $derived(
+    canActNow && snapshot?.state.currentPlayerId === playerId,
   );
+
+  const myMove = $derived(canActNow && actingPlayerId === playerId);
 
   const autoOpenHowToPlay = $derived.by(() =>
     shouldAutoOpenHowToPlay({
@@ -450,7 +436,7 @@
     const follow = hotseatFollowSeat(
       state.players,
       playerId,
-      state.actingPlayerId || state.currentPlayerId,
+      actingPlayerId,
       Boolean(token),
     );
     if (follow) {
@@ -511,7 +497,7 @@
       snapshot &&
         token &&
         !isSpectator(playerId) &&
-        (snapshot.state.actingPlayerId || snapshot.state.currentPlayerId) === playerId &&
+        actingPlayerId === playerId &&
         snapshot.state.phase !== "game_over",
     );
     gameSounds.syncTurn({ seatTurn, active: Boolean(snapshot) });

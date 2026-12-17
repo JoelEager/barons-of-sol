@@ -1,8 +1,7 @@
 <script lang="ts">
-  import { tick } from "svelte";
   import type { PublicState } from "../api";
   import { nodeLabel, ownedDeedIds } from "../actions/actions";
-  import { trapTabKey } from "../deeds/deedCardA11y";
+  import { modalSheet } from "../layout/modalSheet";
   import { CURRENCY_NAME, FUEL_DEPOT_NAME } from "../config";
   import { playerDisplayName } from "../players/playerNames";
   import { findPlayer } from "../players/playerRows";
@@ -37,8 +36,6 @@
   type Step = "partner" | "give" | "get" | "review";
   type Mode = "compose" | "respond" | "counter";
 
-  let panelEl: HTMLDivElement | undefined = $state();
-  let returnFocusEl: HTMLElement | null = null;
   let mode = $state<Mode>("compose");
   let step = $state<Step>("partner");
   let recipientId = $state("");
@@ -142,16 +139,10 @@
     else getDeeds = next;
   }
 
-  function onKeydown(event: KeyboardEvent) {
-    if (!open) return;
-    if (event.key === "Escape") {
-      if (event.defaultPrevented) return;
-      event.preventDefault();
-      if (document.getElementById("deed-card-title")) return;
-      onClose();
-      return;
-    }
-    if (panelEl) trapTabKey(event, panelEl);
+  /** Escape is owned by the deed card whenever one is layered on top of the sheet. */
+  function escapeGuard(event: KeyboardEvent): boolean {
+    if (event.defaultPrevented) return true;
+    return Boolean(document.getElementById("deed-card-title"));
   }
 
   function submit() {
@@ -206,16 +197,6 @@
   });
 
   $effect(() => {
-    if (!open) return;
-    returnFocusEl = document.activeElement as HTMLElement | null;
-    void tick().then(() => panelEl?.querySelector<HTMLElement>("button.close-btn")?.focus());
-    return () => {
-      returnFocusEl?.focus?.();
-      returnFocusEl = null;
-    };
-  });
-
-  $effect(() => {
     if (!open) {
       if (mode !== "compose") sessionKey = "";
       return;
@@ -227,13 +208,11 @@
   });
 </script>
 
-<svelte:window onkeydown={open ? onKeydown : undefined} />
-
 {#if open}
   <div class="trade-layer" use:portal>
   <button type="button" class="backdrop" aria-label="Close trade" onclick={onClose}></button>
   <div
-    bind:this={panelEl}
+    use:modalSheet={{ close: onClose, escapeGuard }}
     class="sheet bos-panel bos-scroll"
     class:narrow
     role="dialog"

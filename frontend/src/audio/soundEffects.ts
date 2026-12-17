@@ -71,7 +71,7 @@ export interface SoundPreferences {
 }
 
 export const SOUND_PREFERENCES_KEY = "barons-of-sol.sound-preferences.v1";
-const DEFAULT_SOUND_PREFERENCES: SoundPreferences = { enabled: true, volume: 0.8 };
+export const DEFAULT_SOUND_PREFERENCES: SoundPreferences = { enabled: true, volume: 0.8 };
 
 type StorageReader = Pick<Storage, "getItem">;
 type StorageWriter = Pick<Storage, "setItem">;

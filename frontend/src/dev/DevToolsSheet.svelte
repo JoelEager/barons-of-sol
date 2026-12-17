@@ -1,6 +1,5 @@
 <script lang="ts">
-  import { tick } from "svelte";
-  import { trapTabKey } from "../deeds/deedCardA11y";
+  import { modalSheet } from "../layout/modalSheet";
   import type { PublicState } from "../api";
   import { FUEL_DEPOT_NAME_PLURAL } from "../config";
   import { findPlayer } from "../players/playerRows";
@@ -46,9 +45,6 @@
     onPreviewShipBreakup,
   }: Props = $props();
 
-  let panelEl: HTMLDivElement | undefined = $state();
-  let returnFocusEl: HTMLElement | null = null;
-
   let tuneSeat = $state("");
   let tuneCredits = $state("");
   let tuneFuel = $state("");
@@ -82,28 +78,6 @@
   const deedIsBody = $derived(deedSupportsStation(deedNode));
   const breakupPreviewReady = $derived(currentTurnPlayerHasShip(gameState));
 
-  function onKeydown(event: KeyboardEvent) {
-    if (!open) return;
-    if (event.key === "Escape") {
-      event.preventDefault();
-      onClose();
-      return;
-    }
-    if (panelEl) trapTabKey(event, panelEl);
-  }
-
-  $effect(() => {
-    if (!open) return;
-    returnFocusEl = document.activeElement as HTMLElement | null;
-    void tick().then(() => {
-      panelEl?.querySelector<HTMLElement>("button.close-btn")?.focus();
-    });
-    return () => {
-      returnFocusEl?.focus?.();
-      returnFocusEl = null;
-    };
-  });
-
   function submitTune() {
     const args = tuneSeatArgs({
       playerId: tuneSeat,
@@ -131,8 +105,6 @@
   }
 </script>
 
-<svelte:window onkeydown={open ? onKeydown : undefined} />
-
 {#if open}
   <button
     type="button"
@@ -141,7 +113,7 @@
     onclick={onClose}
   ></button>
   <div
-    bind:this={panelEl}
+    use:modalSheet={{ close: onClose }}
     class="sheet bos-panel bos-scroll"
     role="dialog"
     aria-modal="true"

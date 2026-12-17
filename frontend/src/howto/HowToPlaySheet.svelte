@@ -1,6 +1,6 @@
 <script lang="ts">
   import { tick } from "svelte";
-  import { trapTabKey } from "../deeds/deedCardA11y";
+  import { modalSheet } from "../layout/modalSheet";
   import {
     buildHowToSections,
     parseHowToText,
@@ -16,7 +16,6 @@
   let { open, scrollTo, onClose }: Props = $props();
 
   let panelEl: HTMLDivElement | undefined = $state();
-  let returnFocusEl: HTMLElement | null = null;
 
   const sections = buildHowToSections();
 
@@ -25,35 +24,10 @@
     el?.scrollIntoView?.({ block: "start" });
   }
 
-  function onKeydown(event: KeyboardEvent) {
-    if (!open) return;
-    if (event.key === "Escape") {
-      event.preventDefault();
-      onClose();
-      return;
-    }
-    if (panelEl) trapTabKey(event, panelEl);
-  }
-
-  $effect(() => {
-    if (!open) return;
-    returnFocusEl = document.activeElement as HTMLElement | null;
-    void tick().then(() => {
-      panelEl?.querySelector<HTMLElement>("button.close-btn")?.focus();
-      if (scrollTo) scrollSection(scrollTo);
-    });
-    return () => {
-      returnFocusEl?.focus?.();
-      returnFocusEl = null;
-    };
-  });
-
   $effect(() => {
     if (open && scrollTo) void tick().then(() => scrollSection(scrollTo));
   });
 </script>
-
-<svelte:window onkeydown={open ? onKeydown : undefined} />
 
 {#snippet richText(text: string)}
   {#each parseHowToText(text) as seg, i (i)}{#if seg.em}<em>{seg.text}</em>{:else}{seg.text}{/if}{/each}
@@ -68,6 +42,7 @@
   ></button>
   <div
     bind:this={panelEl}
+    use:modalSheet={{ close: onClose }}
     class="sheet bos-panel bos-scroll"
     role="dialog"
     aria-modal="true"

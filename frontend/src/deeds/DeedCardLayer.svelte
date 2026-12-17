@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount, tick } from "svelte";
   import type { DeedRow, PlayerRow } from "../api";
-  import { trapTabKey } from "./deedCardA11y";
+  import { modalSheet } from "../layout/modalSheet";
   import { playSoundEffect } from "../audio/soundEffects";
   import DeedCard from "./DeedCard.svelte";
 
@@ -23,7 +23,6 @@
 
   let panelEl: HTMLDivElement | undefined = $state();
   let backdropEl: HTMLButtonElement | undefined = $state();
-  let returnFocusEl: HTMLElement | null = null;
 
   let panelStyle = $state("");
 
@@ -66,27 +65,10 @@
     void tick().then(reposition);
   });
 
-  function onKeydown(event: KeyboardEvent) {
-    if (event.key === "Escape") {
-      event.preventDefault();
-      onClose();
-      return;
-    }
-    if (panelEl) trapTabKey(event, panelEl);
-  }
-
   $effect(() => {
     if (!nodeId) return;
     playSoundEffect("deed-card", { volumeScale: 0.55 });
-    returnFocusEl = document.activeElement as HTMLElement | null;
-    void tick().then(() => {
-      reposition();
-      panelEl?.querySelector<HTMLElement>("button.close-btn")?.focus();
-    });
-    return () => {
-      returnFocusEl?.focus?.();
-      returnFocusEl = null;
-    };
+    void tick().then(reposition);
   });
 
   onMount(() => {
@@ -95,8 +77,6 @@
     return () => window.removeEventListener("resize", onResize);
   });
 </script>
-
-<svelte:window onkeydown={nodeId ? onKeydown : undefined} />
 
 {#if nodeId}
   <button
@@ -109,6 +89,7 @@
   ></button>
   <div
     bind:this={panelEl}
+    use:modalSheet={{ close: onClose }}
     class="dialog bos-panel bos-scroll"
     class:mobile
     style={panelStyle}
