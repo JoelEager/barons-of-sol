@@ -14,6 +14,7 @@
     type TabAttentionController,
   } from "./layout/tabAttention";
   import { playerDisplayName } from "./players/playerNames";
+  import { findPlayer } from "./players/playerRows";
   import { aiSeatIds, hotseatSeatIds, lobbySeats } from "./players/lobby";
   import { hotseatFollowSeat } from "./players/hotseat";
   import { activateSeat, clearGameFromUrl, saveHostSeatTokens, syncGameInUrl } from "./players/seatSwitch";
@@ -204,7 +205,7 @@
       if (shouldReplaceSnapshot(snapshot, next)) {
         snapshot = next;
       }
-      const viewedSeat = next.state.players.find((player) => player.id === playerId);
+      const viewedSeat = findPlayer(next.state.players, playerId);
       if (
         !isSpectator(playerId) &&
         viewedSeat &&
@@ -437,9 +438,7 @@
     seenHowToPlay = true;
   }
 
-  const myPlayer = $derived(
-    snapshot?.state.players.find((p) => p.id === playerId) ?? null,
-  );
+  const myPlayer = $derived(findPlayer(snapshot?.state.players, playerId));
 
   function bumpMapFit() {
     fitTick += 1;

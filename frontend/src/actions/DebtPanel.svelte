@@ -4,15 +4,16 @@
   import { CURRENCY_NAME, FUEL_DEPOT_NAME } from "../config";
   import type { DebtPending } from "../pending";
   import { playerDisplayName } from "../players/playerNames";
+  import { findPlayer } from "../players/playerRows";
   import {
     canDeclareBankruptcy,
     canSellDeed,
     canSellTokens,
     deedSaleValue,
+    NO_AFFORDANCE,
     liquidationValue,
     nodeLabel,
     ownedDeedIds,
-    type Affordance,
   } from "./actions";
   import type { ActionHelpLine } from "./actionPanelHelp";
   import ActionHelpNote from "./ActionHelpNote.svelte";
@@ -41,15 +42,15 @@
 
   let sellDeedNode = $state("");
 
-  const me = $derived(gameState.players.find((player) => player.id === playerId) ?? null);
+  const me = $derived(findPlayer(gameState.players, playerId));
   const sellTokensRule = $derived(
-    me ? canSellTokens(gameState.phase, me) : ({ ok: false, reason: "—" } as Affordance),
+    me ? canSellTokens(gameState.phase, me) : NO_AFFORDANCE,
   );
   const sellDeedRule = $derived(canSellDeed(gameState.phase));
   const bankruptcyRule = $derived(
     me
       ? canDeclareBankruptcy(me, gameState.deeds, pending?.amount)
-      : ({ ok: false, reason: "—" } as Affordance),
+      : NO_AFFORDANCE,
   );
   const myDeeds = $derived(ownedDeedIds(playerId, gameState.deeds));
   const sellDeedOptions = $derived(

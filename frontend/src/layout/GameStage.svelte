@@ -24,6 +24,7 @@
   import { shieldMapGestures } from "./panelGesture";
   import type { GameSnapshot } from "../api";
   import { playerDisplayName } from "../players/playerNames";
+  import { findPlayer } from "../players/playerRows";
   import { isSpectator } from "../players/spectator";
   import PlayerCards from "../players/PlayerCards.svelte";
 
@@ -115,9 +116,7 @@
     if (pending?.kind === "choose_move") return pending.destinations;
     return [];
   });
-  const myPlayer = $derived(
-    snapshot.state.players.find((player) => player.id === playerId) ?? null,
-  );
+  const myPlayer = $derived(findPlayer(snapshot.state.players, playerId));
   const toastRows = $derived(
     token && !isSpectator(playerId) && !myPlayer?.eliminated
       ? toastEntries(snapshot.state.log ?? [], playerId, {
@@ -149,10 +148,6 @@
   export function previewCurrentPlayerShipBreakup() {
     const id = snapshot.state.currentPlayerId;
     boardMap?.previewShipBreakup(id);
-  }
-
-  function openHowToPlay(section?: HowToSectionId) {
-    onOpenHowTo(section);
   }
 
   function openDeedCard(nodeId: string, fromMap = false) {
@@ -228,7 +223,7 @@
         viewerId={playerId}
         gameId={gameId}
         events={snapshot.state.log ?? []}
-        onAnimationPlayerChange={(id) => onAnimationPlayerChange?.(id)}
+        onAnimationPlayerChange={onAnimationPlayerChange}
         onOpenDeed={(nodeId) => openDeedCard(nodeId, true)}
       />
 
@@ -259,12 +254,12 @@
           onCopyLink={onCopyLink}
           onQuit={onQuit}
           onRename={(name) => void act("rename", { name })}
-          onOpenDevTools={() => onOpenDevTools()}
+          onOpenDevTools={onOpenDevTools}
           {soundEnabled}
           {soundVolume}
-          onSoundEnabled={(enabled) => onSoundEnabled(enabled)}
-          onSoundVolume={(volume) => onSoundVolume(volume)}
-          onOpenHowTo={() => openHowToPlay()}
+          onSoundEnabled={onSoundEnabled}
+          onSoundVolume={onSoundVolume}
+          onOpenHowTo={onOpenHowTo}
         />
       </div>
 
@@ -297,7 +292,7 @@
                 {pickDice}
                 {act}
                 onOpenDeed={(nodeId) => openDeedCard(nodeId, false)}
-                onOpenHowTo={openHowToPlay}
+                onOpenHowTo={onOpenHowTo}
               />
               {#if error}<p class="error">{error}</p>{/if}
             </div>
@@ -360,7 +355,7 @@
           }
         }}
         onOpenDeed={(nodeId) => openDeedCard(nodeId, false)}
-        onOpenHowTo={openHowToPlay}
+        onOpenHowTo={onOpenHowTo}
         onFocusShip={(id) => boardMap?.focusShip(id)}
       />
       {#if error}
@@ -471,10 +466,6 @@
     line-height: 1;
     cursor: pointer;
     box-shadow: var(--bos-shadow-panel);
-  }
-  .zoom-btn:focus-visible {
-    outline: 2px solid var(--bos-focus);
-    outline-offset: 2px;
   }
   .zoom-btn.wide {
     width: auto;

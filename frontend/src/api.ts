@@ -92,6 +92,15 @@ async function parseJson(res: Response) {
   return body;
 }
 
+async function postJson(url: string, body: unknown, extraHeaders: Record<string, string> = {}) {
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "content-type": "application/json", ...extraHeaders },
+    body: JSON.stringify(body),
+  });
+  return parseJson(res);
+}
+
 /** Local-stage-only game creation cheats, ignored by the deployed API. */
 export interface CreateGameExtras {
   flareDeck?: string[];
@@ -106,21 +115,11 @@ export async function createGame(
   hotseatPlayers: string[] = [],
   extras: CreateGameExtras = {},
 ): Promise<GameSnapshot> {
-  const res = await fetch("/api/games", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ players, names, aiPlayers, hotseatPlayers, ...extras }),
-  });
-  return parseJson(res);
+  return postJson("/api/games", { players, names, aiPlayers, hotseatPlayers, ...extras });
 }
 
 export async function joinGame(gameId: string, playerId: string): Promise<{ token: string; version: number; expiresAt?: number | null }> {
-  const res = await fetch(`/api/games/${encodeURIComponent(gameId)}/join`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ playerId }),
-  });
-  return parseJson(res);
+  return postJson(`/api/games/${encodeURIComponent(gameId)}/join`, { playerId });
 }
 
 export interface ApiConfig {
@@ -151,14 +150,10 @@ export async function sendAction(
   args?: Record<string, unknown>,
   playerId?: string,
 ): Promise<GameSnapshot> {
-  const res = await fetch(`/api/games/${encodeURIComponent(gameId)}/actions`, {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      "x-player-token": token,
-    },
-    body: JSON.stringify({ version, action, args: args ?? {}, playerId }),
-  });
-  const body = await parseJson(res);
+  const body = await postJson(
+    `/api/games/${encodeURIComponent(gameId)}/actions`,
+    { version, action, args: args ?? {}, playerId },
+    { "x-player-token": token },
+  );
   return { gameId, ...body };
 }

@@ -47,6 +47,7 @@
   import { createShipAnimator } from "./shipAnimator";
   import { openingMoveOrigins } from "./openingReplay";
   import type { DeedRow, GameEvent, PlayerRow } from "../api";
+  import { findPlayer } from "../players/playerRows";
 
   interface Props {
     players: PlayerRow[];
@@ -318,8 +319,7 @@
 
   export function focusShip(playerId: string) {
     const ship = drawnShips.find((row) => row.id === playerId && !row.hidden);
-    const nodeId =
-      ship?.pose.nodeId ?? players.find((p) => p.id === playerId)?.node_id;
+    const nodeId = ship?.pose.nodeId ?? findPlayer(players, playerId)?.node_id;
     const pos = nodeId ? positions.get(nodeId) : undefined;
     if (!nodeId || !pos) return;
     const node = boardNodesById.get(nodeId);

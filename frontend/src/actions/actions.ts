@@ -19,6 +19,8 @@ export type Affordance =
   | { ok: true }
   | { ok: false; reason: string; rule?: HowToSectionId; cause?: AffordanceCause };
 
+export const NO_AFFORDANCE: Affordance = Object.freeze({ ok: false, reason: "—" } as const);
+
 export function nodeLabel(nodeId: string): string {
   return NODE_NAMES[nodeId] ?? nodeId;
 }
@@ -175,12 +177,12 @@ export function canSellTokens(phase: string, player: PlayerRow): Affordance {
     }
     return { ok: true };
   }
-  return { ok: false, reason: "—" };
+  return NO_AFFORDANCE;
 }
 
 export function canSellDeed(phase: string): Affordance {
   if (phase !== "pre_roll" && phase !== "post_roll" && phase !== "debt") {
-    return { ok: false, reason: "—" };
+    return NO_AFFORDANCE;
   }
   return { ok: true };
 }

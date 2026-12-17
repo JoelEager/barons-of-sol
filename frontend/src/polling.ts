@@ -1,4 +1,5 @@
 import type { GameSnapshot } from "./api";
+import { findPlayer } from "./players/playerRows";
 
 export function shouldReplaceSnapshot(
   current: Pick<GameSnapshot, "gameId" | "version"> | null,
@@ -19,5 +20,5 @@ export function shouldPollGame(
   if (!hasToken || refreshFailed) return true;
   const actingId = snapshot.state.actingPlayerId ?? snapshot.state.currentPlayerId;
   if (actingId !== playerId) return true;
-  return Boolean(snapshot.state.players.find((player) => player.id === actingId)?.is_ai);
+  return Boolean(findPlayer(snapshot.state.players, actingId)?.is_ai);
 }

@@ -140,8 +140,12 @@ export function parseBoard(data: unknown): BoardData {
   return data;
 }
 
+let cachedNodesById: Map<string, BoardNode> | null = null;
+
 export function nodesById(data: BoardData = board): Map<string, BoardNode> {
-  return new Map(data.nodes.map((node) => [node.id, node]));
+  if (data !== board) return new Map(data.nodes.map((node) => [node.id, node]));
+  cachedNodesById ??= new Map(data.nodes.map((node) => [node.id, node]));
+  return cachedNodesById;
 }
 
 // JSON imports widen string literals, so the runtime guard is what locks

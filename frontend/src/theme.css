@@ -60,6 +60,11 @@ button:disabled {
   box-shadow: none;
 }
 
+:focus-visible {
+  outline: 2px solid var(--bos-focus);
+  outline-offset: 2px;
+}
+
 body.game-active {
   overflow: hidden;
   scrollbar-color: rgba(60, 242, 255, 0.4) rgba(8, 14, 28, 0.96);
@@ -142,11 +147,6 @@ body.game-active ::-webkit-scrollbar-thumb:hover {
 
 .bos-btn:hover {
   border-color: var(--bos-neon-cyan);
-}
-
-.bos-btn:focus-visible {
-  outline: 2px solid var(--bos-focus);
-  outline-offset: 2px;
 }
 
 .bos-btn-primary {

@@ -239,10 +239,6 @@
     line-height: 1;
     cursor: pointer;
   }
-  .help-btn:focus-visible {
-    outline: 2px solid var(--bos-focus);
-    outline-offset: 2px;
-  }
   .menu-icon {
     flex-shrink: 0;
     font-size: 1rem;

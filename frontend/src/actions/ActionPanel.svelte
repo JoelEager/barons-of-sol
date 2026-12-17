@@ -2,6 +2,7 @@
   import type { PublicState } from "../api";
   import type { HowToSectionId } from "../howto/howToSections";
   import { playerDisplayName } from "../players/playerNames";
+  import { findPlayer } from "../players/playerRows";
   import TradeSheet from "../trade/TradeSheet.svelte";
   import { parseTradeOffer } from "../trade/tradeModel";
   import ActionHelpNote from "./ActionHelpNote.svelte";
@@ -44,7 +45,7 @@
   let tradeIntent = $state<"compose" | "respond" | "counter">("compose");
 
   const pending = $derived(gameState.pending ?? null);
-  const me = $derived(gameState.players.find((player) => player.id === playerId) ?? null);
+  const me = $derived(findPlayer(gameState.players, playerId));
   const supply = $derived(gameState.station_supply ?? 0);
   const iCanAct = $derived(myMove ?? myTurn);
   const tradeOffer = $derived(parseTradeOffer(pending));
@@ -71,9 +72,7 @@
   );
   const actingId = $derived(gameState.actingPlayerId || gameState.currentPlayerId);
   const actingName = $derived(playerDisplayName(actingId, gameState.players));
-  const actingIsAi = $derived(
-    Boolean(gameState.players.find((player) => player.id === actingId)?.is_ai),
-  );
+  const actingIsAi = $derived(Boolean(findPlayer(gameState.players, actingId)?.is_ai));
   const buyPending = $derived(pending?.kind === "buy" ? pending : null);
   const takeoverPending = $derived(pending?.kind === "takeover" ? pending : null);
   const debtPending = $derived(pending?.kind === "debt" ? pending : null);
@@ -247,10 +246,6 @@
     text-underline-offset: 0.12em;
     min-height: 0;
   }
-  .action-panel :global(.details-link:focus-visible) {
-    outline: 2px solid var(--bos-focus);
-    outline-offset: 2px;
-  }
   .action-panel :global(select),
   .action-panel :global(button) {
     font: inherit;
@@ -269,11 +264,6 @@
   }
   .action-panel :global(select) {
     color-scheme: dark;
-  }
-  .action-panel :global(button:focus-visible),
-  .action-panel :global(select:focus-visible) {
-    outline: 2px solid var(--bos-focus);
-    outline-offset: 2px;
   }
   .action-panel :global(.dest-hint) {
     display: block;

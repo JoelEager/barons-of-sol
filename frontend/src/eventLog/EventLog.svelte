@@ -159,10 +159,6 @@
     padding: 0;
     cursor: pointer;
   }
-  .chevron:focus-visible {
-    outline: 2px solid var(--bos-focus);
-    outline-offset: 2px;
-  }
   .log-body {
     padding: 0.5rem 1rem 0.75rem;
   }

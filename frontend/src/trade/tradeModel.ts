@@ -202,14 +202,15 @@ function cloneDeeds(deeds: Record<string, DeedRow>): Record<string, DeedRow> {
   return Object.fromEntries(Object.entries(deeds).map(([id, deed]) => [id, { ...deed }]));
 }
 
+const groupOrder = new Map<string, number>(board.groups.map((groupId, index) => [groupId, index]));
+
 function groupsTouched(nodeIds: string[]): GroupId[] {
-  const order = new Map(board.groups.map((groupId, index) => [groupId, index]));
   const seen = new Set<GroupId>();
   for (const nodeId of nodeIds) {
     const group = nodesById().get(nodeId)?.deed?.group;
     if (group) seen.add(group);
   }
-  return [...seen].sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0));
+  return [...seen].sort((a, b) => (groupOrder.get(a) ?? 0) - (groupOrder.get(b) ?? 0));
 }
 
 export function tradeImpact(input: {
@@ -269,8 +270,6 @@ export function tradeImpact(input: {
     ),
   };
 }
-
-const groupOrder = new Map<string, number>(board.groups.map((groupId, index) => [groupId, index]));
 
 export function deedGroups(nodeIds: string[]): DeedGroup[] {
   const byGroup = new Map<string, string[]>();

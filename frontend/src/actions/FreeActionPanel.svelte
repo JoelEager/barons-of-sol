@@ -10,6 +10,7 @@
     canSellDeed,
     canSellTokens,
     clampPelletCount,
+    NO_AFFORDANCE,
     deedSaleValue,
     fusionPelletPrice,
     isOnSpaceBar,
@@ -18,8 +19,8 @@
     pelletOptions,
     pelletsToFillTank,
     placeStationTargets,
-    type Affordance,
   } from "./actions";
+  import { findPlayer } from "../players/playerRows";
   import type { ActionHelpLine } from "./actionPanelHelp";
   import ActionHelpNote from "./ActionHelpNote.svelte";
 
@@ -51,16 +52,16 @@
   let sellDeedNode = $state("");
   let pelletCount = $state(1);
 
-  const me = $derived(gameState.players.find((player) => player.id === playerId) ?? null);
+  const me = $derived(findPlayer(gameState.players, playerId));
   const supply = $derived(gameState.station_supply ?? 0);
   const buyTokens = $derived(
-    me ? canBuyStationTokens(me, supply) : ({ ok: false, reason: "—" } as Affordance),
+    me ? canBuyStationTokens(me, supply) : NO_AFFORDANCE,
   );
   const refuelBase = $derived(
-    me ? canRefuel(me, gameState.deeds) : ({ ok: false, reason: "—" } as Affordance),
+    me ? canRefuel(me, gameState.deeds) : NO_AFFORDANCE,
   );
   const refuelRule = $derived(
-    me ? canRefuel(me, gameState.deeds, pelletCount) : ({ ok: false, reason: "—" } as Affordance),
+    me ? canRefuel(me, gameState.deeds, pelletCount) : NO_AFFORDANCE,
   );
   const pelletPrice = $derived(me ? fusionPelletPrice(me, gameState.deeds) : null);
   const pelletChoices = $derived(me ? pelletOptions(me, gameState.deeds) : []);
@@ -69,18 +70,18 @@
   );
   const fillPellets = $derived(me ? pelletsToFillTank(me) : 0);
   const fillRule = $derived(
-    me ? canRefuel(me, gameState.deeds, fillPellets) : ({ ok: false, reason: "—" } as Affordance),
+    me ? canRefuel(me, gameState.deeds, fillPellets) : NO_AFFORDANCE,
   );
   const myNodeId = $derived(me?.node_id ?? "");
   const endTurnRule = $derived(canEndTurn(gameState.phase, hasToken));
   const sellTokensRule = $derived(
-    me ? canSellTokens(gameState.phase, me) : ({ ok: false, reason: "—" } as Affordance),
+    me ? canSellTokens(gameState.phase, me) : NO_AFFORDANCE,
   );
   const sellDeedRule = $derived(canSellDeed(gameState.phase));
   const rollRule = $derived(
     me
       ? canRoll(gameState.phase, me, gameState.deeds, hasToken)
-      : ({ ok: false, reason: "—" } as Affordance),
+      : NO_AFFORDANCE,
   );
   const placeTargets = $derived(me && myTurn ? placeStationTargets(playerId, gameState.deeds) : []);
   const myDeeds = $derived(ownedDeedIds(playerId, gameState.deeds));

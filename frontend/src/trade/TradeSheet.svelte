@@ -1,10 +1,11 @@
 <script lang="ts">
   import { tick } from "svelte";
   import type { PublicState } from "../api";
-  import { nodeLabel } from "../actions/actions";
+  import { nodeLabel, ownedDeedIds } from "../actions/actions";
   import { trapTabKey } from "../deeds/deedCardA11y";
   import { CURRENCY_NAME, FUEL_DEPOT_NAME } from "../config";
   import { playerDisplayName } from "../players/playerNames";
+  import { findPlayer } from "../players/playerRows";
   import DeedGroupList from "../deeds/DeedGroupList.svelte";
   import {
     MAX_TRADE_COUNTERS,
@@ -49,12 +50,12 @@
   let sessionKey = "";
 
   const offer = $derived(parseTradeOffer(gameState.pending ?? null));
-  const me = $derived(gameState.players.find((player) => player.id === viewerId) ?? null);
+  const me = $derived(findPlayer(gameState.players, viewerId));
   const partners = $derived(livingPartners(gameState.players, viewerId));
   const partnerId = $derived(
     mode === "compose" ? recipientId : offer ? (offer.opener_id === viewerId ? offer.partner_id : offer.opener_id) : "",
   );
-  const partner = $derived(gameState.players.find((player) => player.id === partnerId) ?? null);
+  const partner = $derived(findPlayer(gameState.players, partnerId));
   const giveParsed = $derived(parseCredits(giveCreditsText));
   const getParsed = $derived(parseCredits(getCreditsText));
   const draft = $derived<TradeTerms>({
@@ -74,8 +75,8 @@
         giveCredits: giveParsed ?? 0,
         getCredits: getParsed ?? 0,
       },
-      viewerDeedIds: deedIds(viewerId),
-      partnerDeedIds: deedIds(partnerId),
+      viewerDeedIds: ownedDeedIds(viewerId, gameState.deeds),
+      partnerDeedIds: ownedDeedIds(partnerId, gameState.deeds),
       viewerCredits: me?.credits ?? 0,
       partnerCredits: partner?.credits ?? 0,
     }),
@@ -99,12 +100,6 @@
   );
   const steps = $derived<Step[]>(mode === "compose" ? ["partner", "give", "get", "review"] : ["give", "get", "review"]);
   const title = $derived(mode === "counter" ? "Counter trade" : mode === "respond" ? "Trade offer" : "Trade");
-
-  function deedIds(playerId: string): string[] {
-    return Object.entries(gameState.deeds)
-      .filter(([, held]) => held.owner_id === playerId)
-      .map(([nodeId]) => nodeId);
-  }
 
   function offerSession(): string {
     if (!offer) return "compose";
@@ -136,10 +131,6 @@
     getDeeds = terms.getDeeds;
     giveCreditsText = String(terms.giveCredits);
     getCreditsText = String(terms.getCredits);
-    if (next === "respond") {
-      giveDeeds = terms.giveDeeds;
-      getDeeds = terms.getDeeds;
-    }
   }
 
   function toggle(list: "give" | "get", nodeId: string) {
@@ -366,7 +357,7 @@
     {#if !ownerId}
       <p class="muted">Choose a partner first.</p>
     {:else}
-      {@const groups = deedGroups(deedIds(ownerId))}
+      {@const groups = deedGroups(ownedDeedIds(ownerId, gameState.deeds))}
       {#if groups.length === 0}
         <p class="muted">No deeds.</p>
       {:else}
@@ -596,11 +587,5 @@
   }
   button:disabled {
     opacity: 0.55;
-  }
-  button:focus-visible,
-  select:focus-visible,
-  input:focus-visible {
-    outline: 2px solid var(--bos-focus);
-    outline-offset: 2px;
   }
 </style>

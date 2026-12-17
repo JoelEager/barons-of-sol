@@ -3,6 +3,7 @@
   import { trapTabKey } from "../deeds/deedCardA11y";
   import type { PublicState } from "../api";
   import { FUEL_DEPOT_NAME_PLURAL } from "../config";
+  import { findPlayer } from "../players/playerRows";
   import {
     DEED_NODES,
     LANDABLE_NODES,
@@ -62,8 +63,7 @@
   const players = $derived(gameState.players);
   const humanSeats = $derived(players.filter((player) => !player.is_ai));
   const currentName = $derived(
-    players.find((player) => player.id === gameState.currentPlayerId)?.name ??
-      gameState.currentPlayerId,
+    findPlayer(players, gameState.currentPlayerId)?.name ?? gameState.currentPlayerId,
   );
 
   const tuneReady = $derived(
