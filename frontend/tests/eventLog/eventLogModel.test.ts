@@ -3,7 +3,6 @@ import {
   describeEvent,
   groupEventsIntoTurns,
   summarizeTurn,
-  visibleEvents,
   type GameEvent,
 } from "../../src/eventLog/eventLogModel";
 
@@ -15,11 +14,8 @@ describe("buy_offer visibility", () => {
       ev({ kind: "buy_offer", node_id: "Mars", amount: 100 }),
       ev({ kind: "turn_ended", player_id: "ada", other_id: "bea" }),
     ];
-    expect(visibleEvents(raw).map((e) => e.kind)).toEqual([
-      "bought",
-      "buy_offer",
-      "turn_ended",
-    ]);
+    const { turns } = groupEventsIntoTurns(raw);
+    expect(turns[0].events.map((row) => row.event.kind)).toEqual(["bought", "buy_offer"]);
   });
 });
 
@@ -31,17 +27,6 @@ const labels = {
 function ev(partial: GameEvent): GameEvent {
   return { player_id: "ada", ...partial };
 }
-
-describe("visibleEvents", () => {
-  it("drops ai_action without changing order", () => {
-    const raw = [
-      ev({ kind: "moved", node_id: "Mars", dice: [1, 2] }),
-      ev({ kind: "ai_action", detail: "end_turn", player_id: "bea" }),
-      ev({ kind: "turn_ended", player_id: "ada", other_id: "bea" }),
-    ];
-    expect(visibleEvents(raw).map((e) => e.kind)).toEqual(["moved", "turn_ended"]);
-  });
-});
 
 describe("groupEventsIntoTurns", () => {
   it("splits on turn_ended and ignores ai_action for grouping", () => {

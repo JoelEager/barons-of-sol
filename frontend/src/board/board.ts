@@ -140,14 +140,6 @@ export function parseBoard(data: unknown): BoardData {
   return data;
 }
 
-export function startNode(data: BoardData = board): BoardNode {
-  const found = data.nodes.filter((node) => node.start);
-  if (found.length !== 1) {
-    throw new Error(`expected one start node, found ${found.length}`);
-  }
-  return found[0];
-}
-
 export function nodesById(data: BoardData = board): Map<string, BoardNode> {
   return new Map(data.nodes.map((node) => [node.id, node]));
 }

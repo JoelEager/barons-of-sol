@@ -66,10 +66,6 @@ function isVisibleLogEvent(
   return true;
 }
 
-export function visibleEvents(events: GameEvent[]): GameEvent[] {
-  return events.filter((event, index) => isVisibleLogEvent(event, events, index));
-}
-
 function spaceLabel(nodeId: string | null | undefined): string {
   if (!nodeId) return "?";
   return nodeLabel(nodeId);

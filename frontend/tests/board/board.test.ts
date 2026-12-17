@@ -5,13 +5,12 @@ import {
   isLandable,
   nodesById,
   parseBoard,
-  startNode,
 } from "../../src/board/board";
 
 describe("flight map", () => {
   it("parses the canonical file", () => {
     expect(parseBoard(board)).toBe(board);
-    expect(startNode().id).toBe("Earth");
+    expect(board.nodes.filter((node) => node.start).map((node) => node.id)).toEqual(["Earth"]);
   });
 
   it("connects every successor and agrees on which nodes burn fuel", () => {

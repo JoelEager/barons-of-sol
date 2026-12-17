@@ -276,15 +276,6 @@ export function stealTargets(
   );
 }
 
-export function placedStationCount(
-  playerId: string,
-  deeds: Record<string, DeedRow>,
-): number {
-  return Object.values(deeds).filter(
-    (held) => held.owner_id === playerId && held.has_station,
-  ).length;
-}
-
 export interface FlareCardInfo {
   kind: string;
   title: string;

@@ -16,10 +16,6 @@ export const PHASES = [
 
 export type Phase = (typeof PHASES)[number];
 
-export function isPhase(value: string): value is Phase {
-  return (PHASES as readonly string[]).includes(value);
-}
-
 export interface ChooseMovePending {
   kind: "choose_move";
   destinations: string[];

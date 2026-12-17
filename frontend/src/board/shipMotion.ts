@@ -18,23 +18,6 @@ export interface PositionChange {
   to: string;
 }
 
-export function detectPositionChanges(
-  previous: Record<string, string>,
-  players: { id: string; node_id: string; eliminated?: boolean }[],
-): PositionChange[] {
-  const changes: PositionChange[] = [];
-  for (const player of players) {
-    if (player.eliminated) continue;
-    const from = previous[player.id];
-    const to = player.node_id;
-    if (!to) continue;
-    if (from && from !== to) {
-      changes.push({ playerId: player.id, from, to });
-    }
-  }
-  return changes;
-}
-
 /**
  * The endpoint from which a ship is drawn before its route is advanced.
  * Reserve this position while a move is pending so a snapshot that already
@@ -68,10 +51,6 @@ export function reserveShipOrigins(
     moves.push({ playerId: player.id, from: previous, to: player.node_id });
   }
   return { poses, moves };
-}
-
-export function shouldSnapMoves(changeCount: number, animating: boolean, queued: number): boolean {
-  return changeCount > 1 || (animating && queued > 0);
 }
 
 /**

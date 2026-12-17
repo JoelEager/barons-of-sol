@@ -1,11 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   bobDelayForPlayer,
-  detectPositionChanges,
   hopDurationMs,
   hopPath,
   reserveShipOrigins,
-  shouldSnapMoves,
   sleepWhileVisible,
 } from "../../src/board/shipMotion";
 function player(id: string, node_id: string) {
@@ -27,19 +25,6 @@ describe("shipMotion", () => {
     expect(hopDurationMs(8)).toBe(225);
     expect(hopDurationMs(18)).toBe(100);
     expect(hopDurationMs(30)).toBe(70);
-  });
-
-  it("detects single position changes", () => {
-    const known = { ada: "Mars" };
-    const players = [player("ada", "Venus")];
-    expect(detectPositionChanges(known, players)).toEqual([
-      { playerId: "ada", from: "Mars", to: "Venus" },
-    ]);
-  });
-
-  it("snap when multiple moves at once", () => {
-    expect(shouldSnapMoves(2, false, 0)).toBe(true);
-    expect(shouldSnapMoves(1, false, 0)).toBe(false);
   });
 
   it("flies the server's orbit path exactly", () => {

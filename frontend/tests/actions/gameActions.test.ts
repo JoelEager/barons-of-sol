@@ -21,7 +21,6 @@ import {
   pelletOptions,
   pelletsToFillTank,
   placeStationTargets,
-  placedStationCount,
   stealTargets,
   unownedDeedIds,
 } from "../../src/actions/actions";
@@ -804,6 +803,5 @@ describe("game action affordances", () => {
     expect(ownedDeedIds("ada", deeds).sort()).toEqual(["Mars", "Venus"]);
     expect(unownedDeedIds({ Mars: deeds.Mars, Venus: deeds.Venus }).length).toBeGreaterThan(40);
     expect(stealTargets("ada", deeds)).toEqual([{ victimId: "bea", nodeId: "Jupiter_Io" }]);
-    expect(placedStationCount("ada", deeds)).toBe(1);
   });
 });
