@@ -8,6 +8,7 @@ from .model import (
     GAME_OVER,
     POST_ROLL,
     PRE_ROLL,
+    STRANDED,
     TRADE_OFFER,
     _FREE_ACTIONS,
     _MAX_NAME_LENGTH,
@@ -18,6 +19,7 @@ from .model import (
     Event,
     GameState,
     Player,
+    StrandedPending,
     TradeOffer,
     TurnError,
 )
@@ -132,16 +134,15 @@ def rename_player(state, player_id, name):
         return state
     return _with_log(state, Event(kind="renamed", player_id=player_id, detail=player.name))
 
-def _advance(state):
+def _end_turn_or_game(state, previous_id):
     active = [index for index, player in enumerate(state.players) if not player.eliminated]
-    previous = current_player(state).id
     if len(active) < 2:
-        winner = state.players[active[0]].id if active else previous
+        winner = active[0] if active else state.turn_index
         return _with_log(
-            replace(state, phase=GAME_OVER, pending=None),
-            Event(kind="game_over", player_id=winner),
+            replace(state, phase=GAME_OVER, pending=None, turn_index=winner),
+            Event(kind="game_over", player_id=state.players[winner].id),
         )
-    return _pass_turn(state, previous)
+    return _pass_turn(state, previous_id)
 
 def _enter_post(state, events):
     return _with_log(replace(state, phase=POST_ROLL, pending=None), *events)
@@ -153,29 +154,15 @@ def _settle_debt_if_paid(state):
     player = current_player(state)
     if player.credits < pending.amount:
         return state
-    creditor = find_player(state, pending.creditor_id)
-    player = replace(player, credits=player.credits - pending.amount)
-    creditor = replace(creditor, credits=creditor.credits + pending.amount)
-    state = _put_player(state, player)
-    state = _put_player(state, creditor)
+    state = _transfer(state, player.id, pending.creditor_id, pending.amount)
     state = _with_log(state, Event(
         kind="debt_paid",
         player_id=player.id,
-        other_id=creditor.id,
+        other_id=pending.creditor_id,
         node_id=pending.node_id,
         amount=pending.amount,
     ))
     return _enter_post(state, [])
-
-def _finish_elimination(state, player_id):
-    active = [index for index, player in enumerate(state.players) if not player.eliminated]
-    if len(active) < 2:
-        winner = active[0] if active else state.turn_index
-        return _with_log(
-            replace(state, phase=GAME_OVER, pending=None, turn_index=winner),
-            Event(kind="game_over", player_id=state.players[winner].id),
-        )
-    return _pass_turn(state, player_id)
 
 def _pass_turn(state, previous_id):
     """Hand the turn to the next seat still in the game."""
@@ -201,6 +188,31 @@ def _put_player(state, player):
     players = tuple(player if item.id == player.id else item for item in state.players)
     return replace(state, players=players)
 
+def _transfer(state, from_id, to_id, amount):
+    if from_id == to_id:
+        return state
+    payer = find_player(state, from_id)
+    state = _put_player(state, replace(payer, credits=payer.credits - amount))
+    if to_id is not None:
+        payee = find_player(state, to_id)
+        state = _put_player(state, replace(payee, credits=payee.credits + amount))
+    return state
+
+def _set_owner(state, node_ids, owner_id):
+    deeds = dict(state.deeds)
+    for node_id in node_ids:
+        deeds[node_id] = replace(deeds[node_id], owner_id=owner_id)
+    return replace(state, deeds=deeds)
+
+def owned_deeds(state, player_id) -> list[str]:
+    return [nid for nid, held in state.deeds.items() if held.owner_id == player_id]
+
+def _strand(state, player_id, event):
+    return _with_log(
+        replace(state, phase=STRANDED, pending=StrandedPending(player_id), last_roll=None),
+        event,
+    )
+
 def find_player(state, player_id):
     for player in state.players:
         if player.id == player_id:
@@ -216,6 +228,13 @@ def _node(board, node_id):
 def _require_phase(state, phase):
     if state.phase != phase:
         raise TurnError(f"action requires phase {phase}, currently {state.phase}")
+
+def _require_pending(state, phase, cls, message):
+    _require_phase(state, phase)
+    pending = state.pending
+    if not isinstance(pending, cls):
+        raise TurnError(message)
+    return pending
 
 def _require_free_action(state):
     if state.phase not in _FREE_ACTIONS:

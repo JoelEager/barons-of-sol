@@ -9,18 +9,18 @@ tradables. Ending the negotiation restores the phase that was interrupted.
 from dataclasses import replace
 
 from .core import (
-    find_player,
-    _put_player,
+    _set_owner,
     _settle_debt_if_paid,
+    _transfer,
     _with_log,
     current_player,
+    find_player,
 )
 from .model import (
     DEBT,
     POST_ROLL,
     PRE_ROLL,
     TRADE_OFFER,
-    DeedState,
     Event,
     TradeOffer,
     TurnError,
@@ -92,19 +92,10 @@ def accept_trade(state):
         offer.get_deeds,
         offer.get_credits,
     )
-    deeds = dict(state.deeds)
-    for node_id in offer.give_deeds:
-        held = deeds[node_id]
-        deeds[node_id] = DeedState(owner_id=offer.partner_id, has_station=held.has_station)
-    for node_id in offer.get_deeds:
-        held = deeds[node_id]
-        deeds[node_id] = DeedState(owner_id=offer.opener_id, has_station=held.has_station)
-    opener = find_player(state, offer.opener_id)
-    partner = find_player(state, offer.partner_id)
-    opener = replace(opener, credits=opener.credits - offer.give_credits + offer.get_credits)
-    partner = replace(partner, credits=partner.credits + offer.give_credits - offer.get_credits)
-    state = _put_player(replace(state, deeds=deeds), opener)
-    state = _put_player(state, partner)
+    state = _set_owner(state, offer.give_deeds, offer.partner_id)
+    state = _set_owner(state, offer.get_deeds, offer.opener_id)
+    state = _transfer(state, offer.opener_id, offer.partner_id, offer.give_credits)
+    state = _transfer(state, offer.partner_id, offer.opener_id, offer.get_credits)
     other_id = offer.opener_id if offer.acting_id == offer.partner_id else offer.partner_id
     return _close_trade(state, offer, Event(
         kind="trade_completed",

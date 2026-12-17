@@ -43,7 +43,14 @@ second time. A pull-well that leaves the ship on the node it already
 occupied spends the pellets and is not a new landing.
 """
 
-from .core import acting_player, current_player, find_player, new_game, rename_player
+from .core import (
+    acting_player,
+    current_player,
+    find_player,
+    new_game,
+    owned_deeds,
+    rename_player,
+)
 from .economy import (
     buy_stations,
     buyback_price,

@@ -16,21 +16,24 @@ def _apply_plan(state, plan, board, player):
 def _apply_option(state, plan, option, board, player):
     if plan.fuel_cost > player.fuel:
         raise TurnError("tank cannot pay this move")
-    arrived = option.destination_id != plan.origin_id
     player = replace(
         player,
         node_id=option.destination_id,
         fuel=player.fuel - plan.fuel_cost,
     )
     state = _put_player(state, player)
-    events = [Event(
+    return _land(state, player, option, board, Event(
         kind="moved",
         player_id=player.id,
         node_id=option.destination_id,
         amount=plan.fuel_cost,
         dice=state.last_roll,
         path=option.path,
-    )]
+    ))
+
+def _land(state, player, option, board, event):
+    events = [event]
+    arrived = option.destination_id != option.path[0]
     if arrived:
         state, player, bonus_events = _arrival_bonuses(state, player, option, board)
         events.extend(bonus_events)

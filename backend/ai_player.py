@@ -42,6 +42,7 @@ from turn import (
     TurnError,
     acting_player,
     flare_deed_targets,
+    owned_deeds,
     owns_body,
 )
 
@@ -90,7 +91,7 @@ def plan_ai_step(state: GameState) -> tuple[str, dict] | None:
         sellable = player.unplaced_stations - DEBT_TOKEN_RESERVE
         if needed and sellable > 0:
             return ("sell_tokens", {"count": min(sellable, needed)})
-        owned = _owned_deeds(state, player.id)
+        owned = owned_deeds(state, player.id)
         if owned:
             return ("sell_deed", {"node_id": _choice(owned)})
         if needed and player.unplaced_stations:
@@ -122,7 +123,7 @@ def _free_action_step(state, player, *, pre_roll):
     if sale is not None and player.fuel < target:
         pellets = min(target, board.rules.max_fuel) - player.fuel
         if pre_roll and sale.price and player.credits < sale.price * pellets:
-            owned = _owned_deeds(state, player.id)
+            owned = owned_deeds(state, player.id)
             if owned:
                 return ("sell_deed", {"node_id": _choice(owned)})
         if sale.price:
@@ -131,10 +132,6 @@ def _free_action_step(state, player, *, pre_roll):
         if pellets and player.credits >= sale.price * pellets:
             return ("refuel", {"pellets": pellets})
     return ("roll" if pre_roll else "end_turn", {})
-
-
-def _owned_deeds(state, player_id):
-    return [node_id for node_id, deed in state.deeds.items() if deed.owner_id == player_id]
 
 
 def _choice(options):

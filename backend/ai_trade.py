@@ -62,27 +62,22 @@ def trade_net(
     """Value of the trade to `ai_id`. Positive means the AI comes out ahead."""
     board = get_board() if board is None else board
     after = _ownership_after(state.deeds, ai_id, other_id, deeds_given, deeds_received)
-    groups = []
-    for node_id in tuple(deeds_given) + tuple(deeds_received):
-        group = board.node(node_id).deed.group
-        if group not in groups:
-            groups.append(group)
-    rent_gain = 0
-    rent_cost = 0
+    groups = dict.fromkeys(
+        board.node(node_id).deed.group
+        for node_id in tuple(deeds_given) + tuple(deeds_received)
+    )
+    rent_net = 0
     for group in groups:
         ai_before = group_income(state.deeds, board, ai_id, group)
         ai_after = group_income(after, board, ai_id, group)
         other_before = group_income(state.deeds, board, other_id, group)
         other_after = group_income(after, board, other_id, group)
-        ai_lost = max(0, ai_before - ai_after)
-        ai_gained = max(0, ai_after - ai_before)
-        other_lost = max(0, other_before - other_after)
-        other_gained = max(0, other_after - other_before)
-        rent_gain += AI_TRADE_RENT_MULTIPLIER * (ai_gained + other_lost)
-        rent_cost += AI_TRADE_RENT_MULTIPLIER * (ai_lost + other_gained)
+        rent_net += AI_TRADE_RENT_MULTIPLIER * (
+            (ai_after - ai_before) - (other_after - other_before)
+        )
     buyback_gain = sum(buyback_price(state, node_id, board) for node_id in deeds_received)
     buyback_cost = sum(_ask_price(state, node_id, board) for node_id in deeds_given)
-    return (buyback_gain + rent_gain) - (buyback_cost + rent_cost) + credits_received - credits_paid
+    return buyback_gain - buyback_cost + rent_net + credits_received - credits_paid
 
 
 def _ask_price(state, node_id, board):

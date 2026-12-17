@@ -5,16 +5,19 @@ from dataclasses import replace
 from board import get_board
 from fuel import FuelError, can_reach, for_sale, owners_in_group
 from .core import (
-    _finish_elimination,
+    _end_turn_or_game,
     _node,
-    find_player,
     _put_player,
     _require_count,
     _require_free_action,
-    _require_phase,
+    _require_pending,
+    _set_owner,
     _settle_debt_if_paid,
+    _transfer,
     _with_log,
     current_player,
+    find_player,
+    owned_deeds,
 )
 from .model import (
     DEBT,
@@ -45,11 +48,9 @@ def refuel(state, pellets, *, board=None):
     cost = sale.price * pellets
     if player.credits < cost:
         raise TurnError("not enough Credits")
-    player = replace(player, fuel=player.fuel + pellets, credits=player.credits - cost)
+    player = replace(player, fuel=player.fuel + pellets)
     state = _put_player(state, player)
-    if cost and sale.payee_id and sale.payee_id != player.id:
-        payee = find_player(state, sale.payee_id)
-        state = _put_player(state, replace(payee, credits=payee.credits + cost))
+    state = _transfer(state, player.id, sale.payee_id, cost)
     return _with_log(state, Event(
         kind="refueled",
         player_id=player.id,
@@ -161,10 +162,8 @@ def sell_deed(state, node_id, *, board=None):
     if held is None or held.owner_id != player.id:
         raise TurnError("you do not own that deed")
     price = buyback_price(state, node_id, board)
-    deeds = dict(state.deeds)
-    deeds[node_id] = DeedState(owner_id=None, has_station=held.has_station)
     player = replace(player, credits=player.credits + price)
-    state = _put_player(replace(state, deeds=deeds), player)
+    state = _put_player(_set_owner(state, (node_id,), None), player)
     state = _with_log(state, Event(
         kind="sold_deed", player_id=player.id, node_id=node_id, amount=price,
     ))
@@ -179,22 +178,15 @@ def declare_bankruptcy(state, *, board=None):
     when the player would rather the creditor take the deeds than the Syndicate.
     """
     board = get_board() if board is None else board
-    _require_phase(state, DEBT)
-    pending = state.pending
-    if not isinstance(pending, DebtDue):
-        raise TurnError("no debt is owed")
+    pending = _require_pending(state, DEBT, DebtDue, "no debt is owed")
     player = current_player(state)
     if player.credits >= pending.amount:
         raise TurnError("the debt can be paid")
     if player.credits + _liquidation_value(state, player.id, board) >= pending.amount:
         raise TurnError("sell deeds or Fuel Depots to cover the debt")
     creditor = find_player(state, pending.creditor_id)
-    deeds = dict(state.deeds)
-    taken = []
-    for node_id, held in deeds.items():
-        if held.owner_id == player.id:
-            deeds[node_id] = DeedState(owner_id=creditor.id, has_station=held.has_station)
-            taken.append(node_id)
+    taken = owned_deeds(state, player.id)
+    state = _set_owner(state, taken, creditor.id)
     holdings = {
         "credits": player.credits,
         "deeds": tuple(taken),
@@ -206,7 +198,7 @@ def declare_bankruptcy(state, *, board=None):
         unplaced_stations=creditor.unplaced_stations + player.unplaced_stations,
     )
     player = replace(player, credits=0, unplaced_stations=0, eliminated=True, node_id="")
-    state = _put_player(replace(state, deeds=deeds), creditor)
+    state = _put_player(state, creditor)
     state = _put_player(state, player)
     state = _with_log(state, Event(
         kind="bankrupt",
@@ -216,7 +208,7 @@ def declare_bankruptcy(state, *, board=None):
         node_id=pending.node_id,
         holdings=holdings,
     ))
-    return _finish_elimination(state, player.id)
+    return _end_turn_or_game(state, player.id)
 
 def resolve_stranded(state, *, board=None):
     """Remove a stranded ship.
@@ -226,10 +218,7 @@ def resolve_stranded(state, *, board=None):
     which means they leave play. The player is eliminated.
     """
     del board
-    _require_phase(state, STRANDED)
-    pending = state.pending
-    if not isinstance(pending, StrandedPending):
-        raise TurnError("no ship is stranded")
+    pending = _require_pending(state, STRANDED, StrandedPending, "no ship is stranded")
     player = find_player(state, pending.player_id)
     return _eliminate(state, player, "stranded")
 
@@ -238,9 +227,8 @@ def _liquidation_value(state, player_id, board):
     unplaced Fuel Depots plus the buyback price of each owned deed."""
     player = find_player(state, player_id)
     total = player.unplaced_stations * board.rules.station_price
-    for node_id, held in state.deeds.items():
-        if held.owner_id == player_id:
-            total += buyback_price(state, node_id, board)
+    for node_id in owned_deeds(state, player_id):
+        total += buyback_price(state, node_id, board)
     return total
 
 
@@ -251,15 +239,12 @@ def _eliminate(state, player, detail):
     Unplaced Fuel Depots return to the supply. Credits return to The Syndicate,
     which means they leave play.
     """
-    deeds = dict(state.deeds)
-    for node_id, held in deeds.items():
-        if held.owner_id == player.id:
-            deeds[node_id] = DeedState(owner_id=None, has_station=held.has_station)
+    state = _set_owner(state, owned_deeds(state, player.id), None)
     returned = player.unplaced_stations
     last_node_id = player.node_id
     player = replace(player, credits=0, unplaced_stations=0, eliminated=True, node_id="")
     state = _put_player(
-        replace(state, deeds=deeds, station_supply=state.station_supply + returned),
+        replace(state, station_supply=state.station_supply + returned),
         player,
     )
     state = _with_log(state, Event(
@@ -268,7 +253,7 @@ def _eliminate(state, player, detail):
         detail=detail,
         node_id=last_node_id,
     ))
-    return _finish_elimination(state, player.id)
+    return _end_turn_or_game(state, player.id)
 
 def group_count(state, owner_id, group, board=None):
     """How many deeds in `group` `owner_id` holds."""

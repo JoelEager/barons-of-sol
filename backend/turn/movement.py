@@ -6,11 +6,12 @@ from board import get_board
 from flare import get_card
 from movement import MovementError, legal_moves
 from .core import (
-    _advance,
+    _end_turn_or_game,
     _node,
     _put_player,
     _require_dice,
     _require_phase,
+    _strand,
     _with_log,
     current_player,
 )
@@ -20,10 +21,8 @@ from .model import (
     CHOOSE_MOVE,
     POST_ROLL,
     PRE_ROLL,
-    STRANDED,
     ChooseMove,
     Event,
-    StrandedPending,
     TurnError,
 )
 from .travel import _apply_option, _apply_plan
@@ -43,9 +42,15 @@ def roll(state, dice, *, board=None):
         # stranding: the player refuels, then rolls.
         if _can_escape_stranding(state, player, board):
             raise TurnError("refuel before rolling; this space sells Fusion Pellets")
-        return _with_log(
-            replace(state, phase=STRANDED, pending=StrandedPending(player.id), last_roll=None),
-            Event(kind="stranded", player_id=player.id, node_id=player.node_id, amount=player.fuel),
+        return _strand(
+            state,
+            player.id,
+            Event(
+                kind="stranded",
+                player_id=player.id,
+                node_id=player.node_id,
+                amount=player.fuel,
+            ),
         )
     if node.kind == "space_bar":
         return _draw_flare(state, board, player, None, event_kind="space_bar")
@@ -123,4 +128,4 @@ def end_turn(state, *, board=None):
                 amount=board.rules.camp_turn_limit - camp_turns,
             ),
         )
-    return _advance(state)
+    return _end_turn_or_game(state, current_player(state).id)

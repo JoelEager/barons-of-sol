@@ -7,11 +7,13 @@ from fuel import takeover_eligible
 from .core import (
     _enter_post,
     _node,
-    find_player,
     _put_player,
-    _require_phase,
+    _require_pending,
+    _set_owner,
+    _transfer,
     _with_log,
     current_player,
+    find_player,
 )
 from .economy import purchase_price, rent_due
 from .model import (
@@ -20,7 +22,6 @@ from .model import (
     TAKEOVER,
     BuyOffer,
     DebtDue,
-    DeedState,
     Event,
     TakeoverOffer,
     TurnError,
@@ -30,21 +31,15 @@ from .model import (
 def buy_deed(state, *, board=None):
     """Pay The Syndicate for the deed just offered."""
     board = get_board() if board is None else board
-    _require_phase(state, BUY)
-    offer = state.pending
-    if not isinstance(offer, BuyOffer):
-        raise TurnError("no deed is on offer")
+    offer = _require_pending(state, BUY, BuyOffer, "no deed is on offer")
     player = current_player(state)
     price = purchase_price(state, offer.node_id, board)
     if price != offer.price:
         raise TurnError("the offered price no longer matches the deed")
     if player.credits < price:
         raise TurnError("not enough Credits")
-    deed = state.deeds[offer.node_id]
-    deeds = dict(state.deeds)
-    deeds[offer.node_id] = DeedState(owner_id=player.id, has_station=deed.has_station)
     player = replace(player, credits=player.credits - price)
-    state = _put_player(replace(state, deeds=deeds), player)
+    state = _put_player(_set_owner(state, (offer.node_id,), player.id), player)
     return _enter_post(state, [Event(
         kind="bought", player_id=player.id, node_id=offer.node_id, amount=price,
     )])
@@ -52,10 +47,7 @@ def buy_deed(state, *, board=None):
 
 def decline_buy(state):
     """Leave the offered deed with The Syndicate. No auction."""
-    _require_phase(state, BUY)
-    offer = state.pending
-    if not isinstance(offer, BuyOffer):
-        raise TurnError("no deed is on offer")
+    offer = _require_pending(state, BUY, BuyOffer, "no deed is on offer")
     return _enter_post(state, [Event(
         kind="declined_buy",
         player_id=current_player(state).id,
@@ -67,24 +59,15 @@ def decline_buy(state):
 def accept_takeover(state, *, board=None):
     """Pay the owner the deed price and take the planet or moon. No rent."""
     board = get_board() if board is None else board
-    _require_phase(state, TAKEOVER)
-    offer = state.pending
-    if not isinstance(offer, TakeoverOffer):
-        raise TurnError("no takeover is on offer")
+    offer = _require_pending(state, TAKEOVER, TakeoverOffer, "no takeover is on offer")
     player = current_player(state)
     if player.credits < offer.price:
         raise TurnError("not enough Credits")
     held = state.deeds[offer.node_id]
     if held.owner_id != offer.owner_id:
         raise TurnError("that deed changed hands")
-    owner = find_player(state, offer.owner_id)
-    player = replace(player, credits=player.credits - offer.price)
-    owner = replace(owner, credits=owner.credits + offer.price)
-    deeds = dict(state.deeds)
-    deeds[offer.node_id] = DeedState(owner_id=player.id, has_station=held.has_station)
-    state = _put_player(state, player)
-    state = _put_player(state, owner)
-    state = replace(state, deeds=deeds)
+    state = _transfer(state, player.id, offer.owner_id, offer.price)
+    state = _set_owner(state, (offer.node_id,), player.id)
     return _enter_post(state, [Event(
         kind="takeover",
         player_id=player.id,
@@ -97,10 +80,7 @@ def accept_takeover(state, *, board=None):
 def decline_takeover(state, *, board=None):
     """Refuse the deed and owe the rent instead."""
     board = get_board() if board is None else board
-    _require_phase(state, TAKEOVER)
-    offer = state.pending
-    if not isinstance(offer, TakeoverOffer):
-        raise TurnError("no takeover is on offer")
+    offer = _require_pending(state, TAKEOVER, TakeoverOffer, "no takeover is on offer")
     player = current_player(state)
     return _charge_rent(state, player, board, [Event(
         kind="declined_takeover",
@@ -118,18 +98,15 @@ def _arrival_bonuses(state, player, option, board):
     """
     events = []
     rules = board.rules
-    if option.lands_on_earth:
-        player = replace(player, credits=player.credits + rules.land_earth_credits)
+    if option.lands_on_earth or option.passes_earth:
+        kind, amount = (
+            ("landed_earth", rules.land_earth_credits)
+            if option.lands_on_earth
+            else ("passed_earth", rules.pass_earth_credits)
+        )
+        player = replace(player, credits=player.credits + amount)
         state = _put_player(state, player)
-        events.append(Event(
-            kind="landed_earth", player_id=player.id, amount=rules.land_earth_credits,
-        ))
-    elif option.passes_earth:
-        player = replace(player, credits=player.credits + rules.pass_earth_credits)
-        state = _put_player(state, player)
-        events.append(Event(
-            kind="passed_earth", player_id=player.id, amount=rules.pass_earth_credits,
-        ))
+        events.append(Event(kind=kind, player_id=player.id, amount=amount))
     node = _node(board, player.node_id)
     if node.bonus is None:
         return state, player, events
@@ -165,12 +142,17 @@ def _grant_station_bonus(state, recipient, node, board, events, *, visitor_id):
         return state, recipient, events
     if node.bonus.type != "free_station":
         raise TurnError(f"unknown station bonus {node.bonus.type!r}")
-    grant = node.bonus.amount
+    return _grant_free_stations(
+        state, recipient, node.id, node.bonus.amount, events, visitor_id=visitor_id
+    )
+
+
+def _grant_free_stations(state, recipient, node_id, grant, events, *, visitor_id):
     if state.station_supply < grant:
         events.append(Event(
             kind="station_unavailable",
             player_id=visitor_id,
-            node_id=node.id,
+            node_id=node_id,
             amount=grant,
         ))
         return state, recipient, events
@@ -180,7 +162,7 @@ def _grant_station_bonus(state, recipient, node, board, events, *, visitor_id):
     events.append(Event(
         kind="station_bonus",
         player_id=recipient.id,
-        node_id=node.id,
+        node_id=node_id,
         amount=grant,
         detail="free_station",
     ))
@@ -244,11 +226,7 @@ def _charge_rent(state, player, board, events):
             node_id=node_id,
         )
         return _with_log(replace(state, phase=DEBT, pending=pending), *events)
-    owner = find_player(state, owner_id)
-    player = replace(player, credits=player.credits - amount)
-    owner = replace(owner, credits=owner.credits + amount)
-    state = _put_player(state, player)
-    state = _put_player(state, owner)
+    state = _transfer(state, player.id, owner_id, amount)
     events.append(Event(
         kind="rent_paid",
         player_id=player.id,

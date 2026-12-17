@@ -15,11 +15,14 @@ from .core import (
     _enter_post,
     _put_player,
     _require_dice,
-    _require_phase,
+    _require_pending,
+    _set_owner,
+    _strand,
     _with_log,
     current_player,
+    owned_deeds,
 )
-from .landing import _arrival_bonuses, _resolve_landing
+from .landing import _grant_free_stations, _resolve_landing
 from .model import (
     CHOOSE_FLARE_DEED,
     CHOOSE_MOVE,
@@ -27,25 +30,21 @@ from .model import (
     POST_ROLL,
     PRE_ROLL,
     SOLAR_FLARE,
-    STRANDED,
     ChooseMove,
-    DeedState,
     Event,
     FlareChooseDeed,
     FlareMultiplierPending,
     FlareReveal,
-    StrandedPending,
     TurnError,
 )
-from .travel import _apply_option
+from .travel import _apply_option, _land
 
 def play_solar_flare(state, *, board=None):
     """Apply the Solar Flare card `roll` drew."""
     board = get_board() if board is None else board
-    _require_phase(state, SOLAR_FLARE)
-    pending = state.pending
-    if not isinstance(pending, FlareReveal):
-        raise TurnError("no Solar Flare card is pending")
+    pending = _require_pending(
+        state, SOLAR_FLARE, FlareReveal, "no Solar Flare card is pending"
+    )
     return _resolve_flare_card(state, get_card(pending.card_id), board)
 
 def complete_flare_multiplier(state, dice, *, board=None):
@@ -55,10 +54,10 @@ def complete_flare_multiplier(state, dice, *, board=None):
     free — it ignores the per-pip fuel toll for leaving a body.
     """
     board = get_board() if board is None else board
-    pending = state.pending
-    _require_phase(state, FLARE_MULTIPLIER)
-    if not isinstance(pending, FlareMultiplierPending):
-        raise TurnError("no multiplier card is waiting for dice")
+    pending = _require_pending(
+        state, FLARE_MULTIPLIER, FlareMultiplierPending,
+        "no multiplier card is waiting for dice",
+    )
     dice = _require_dice(dice)
     player = current_player(state)
     state, player, ok = _pay_flare_fuel(state, player, pending.fuel_cost, board)
@@ -98,10 +97,9 @@ def choose_flare_deed(state, node_id, *, board=None):
     victim is simply whoever owns the picked deed.
     """
     board = get_board() if board is None else board
-    _require_phase(state, CHOOSE_FLARE_DEED)
-    pending = state.pending
-    if not isinstance(pending, FlareChooseDeed):
-        raise TurnError("no deed pick is pending")
+    pending = _require_pending(
+        state, CHOOSE_FLARE_DEED, FlareChooseDeed, "no deed pick is pending"
+    )
     card = get_card(pending.card_id)
     if node_id not in flare_deed_targets(state, card):
         raise TurnError("that deed is not a legal pick for this card")
@@ -114,12 +112,8 @@ def choose_flare_deed(state, node_id, *, board=None):
         owner_id = player.id
         other_id = state.deeds[node_id].owner_id
         event_kind = "flare_stole_deed"
-    deeds = dict(state.deeds)
-    deeds[node_id] = DeedState(
-        owner_id=owner_id, has_station=state.deeds[node_id].has_station
-    )
     return _with_log(
-        replace(state, deeds=deeds, phase=POST_ROLL, pending=None),
+        replace(_set_owner(state, (node_id,), owner_id), phase=POST_ROLL, pending=None),
         Event(
             kind=event_kind,
             player_id=player.id,
@@ -133,7 +127,7 @@ def flare_deed_targets(state, card):
     cards that do not pick a deed and when the pick would fizzle."""
     player = current_player(state)
     if card.kind == "lose_syndicate":
-        return [nid for nid, held in state.deeds.items() if held.owner_id == player.id]
+        return owned_deeds(state, player.id)
     if card.kind == "win_syndicate":
         return [nid for nid, held in state.deeds.items() if held.owner_id is None]
     if card.kind == "win_player":
@@ -186,27 +180,10 @@ def _resolve_flare_card(state, card, board):
                 kind="flare_discover", player_id=player.id, amount=card.credits,
             ))
         if card.stations:
-            if state.station_supply < card.stations:
-                events.append(Event(
-                    kind="station_unavailable",
-                    player_id=player.id,
-                    node_id=player.node_id,
-                    amount=card.stations,
-                ))
-            else:
-                player = replace(
-                    player, unplaced_stations=player.unplaced_stations + card.stations
-                )
-                state = replace(
-                    state, station_supply=state.station_supply - card.stations
-                )
-                events.append(Event(
-                    kind="station_bonus",
-                    player_id=player.id,
-                    node_id=player.node_id,
-                    amount=card.stations,
-                    detail="free_station",
-                ))
+            state, player, events = _grant_free_stations(
+                state, player, player.node_id, card.stations, events,
+                visitor_id=player.id,
+            )
         state = _put_player(state, player)
         return _with_log(replace(state, phase=PRE_ROLL, pending=None), *events)
     if card.kind == "meteor":
@@ -224,9 +201,11 @@ def _resolve_flare_card(state, card, board):
 def choose_flare_destination(state, node_id, *, board=None):
     """Land on the node a `choiceOf` advance card offered."""
     board = get_board() if board is None else board
-    _require_phase(state, CHOOSE_MOVE)
-    pending = state.pending
-    if not isinstance(pending, ChooseMove) or pending.card_id is None:
+    pending = _require_pending(
+        state, CHOOSE_MOVE, ChooseMove,
+        "no Solar Flare advance is waiting for a destination",
+    )
+    if pending.card_id is None:
         raise TurnError("no Solar Flare advance is waiting for a destination")
     if node_id not in pending.destinations:
         raise TurnError(f"{node_id!r} is not one of the offered destinations")
@@ -274,24 +253,20 @@ def _advance_to(state, player, card, target, board):
         lands_on_earth=target == board.start_id,
         pulled_back=False,
     )
-    events = [Event(
+    return _land(state, player, option, board, Event(
         kind="flare_advance",
         player_id=player.id,
         node_id=target,
         amount=card.fuel_cost,
         detail=card.id,
         path=path,
-    )]
-    arrived = target != origin
-    if arrived:
-        state, player, bonus_events = _arrival_bonuses(state, player, option, board)
-        events.extend(bonus_events)
-    return _resolve_landing(state, player, board, events, arrived=arrived)
+    ))
 
 def _flare_meteor(state, player, card, board):
     if player.fuel < card.fuel_cost:
-        return _with_log(
-            replace(state, phase=STRANDED, pending=StrandedPending(player.id), last_roll=None),
+        return _strand(
+            state,
+            player.id,
             Event(kind="flare_meteor", player_id=player.id, detail="insufficient_fuel"),
         )
     player = replace(player, fuel=player.fuel - card.fuel_cost)
@@ -306,8 +281,9 @@ def _pay_flare_fuel(state, player, cost, board):
     if cost <= 0:
         return state, player, True
     if player.fuel < cost:
-        state = _with_log(
-            replace(state, phase=STRANDED, pending=StrandedPending(player.id), last_roll=None),
+        state = _strand(
+            state,
+            player.id,
             Event(kind="flare_fuel_short", player_id=player.id, amount=cost),
         )
         return state, player, False
