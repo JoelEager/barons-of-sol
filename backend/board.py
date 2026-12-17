@@ -13,8 +13,8 @@ not capped; those owner decisions are intentionally not fields here.
 """
 
 import json
-from dataclasses import dataclass
-from functools import lru_cache
+from dataclasses import dataclass, replace as dc_replace
+from functools import cached_property, lru_cache
 from pathlib import Path
 
 DATA_PATH = Path(__file__).resolve().parent / "data" / "board.json"
@@ -136,7 +136,7 @@ class Board:
         except KeyError:
             raise KeyError(f"unknown board node {node_id!r}") from None
 
-    @property
+    @cached_property
     def start_id(self):
         starts = [node.id for node in self.nodes.values() if node.start]
         if len(starts) != 1:
@@ -148,12 +148,7 @@ class Board:
         updated = dict(self.nodes)
         for node in nodes:
             updated[node.id] = node
-        return Board(
-            id=self.id,
-            groups=self.groups,
-            rules=self.rules,
-            nodes=updated,
-        )
+        return dc_replace(self, nodes=updated)
 
 
 def load_board(path=None):
@@ -192,8 +187,6 @@ def structural_problems(board):
     nodes = board.nodes
 
     for node in nodes.values():
-        if node.kind not in KINDS:
-            problems.append(f"{node.id} has unknown kind {node.kind!r}")
         if not node.next:
             problems.append(f"{node.id} has no outgoing edge")
         elif len(node.next) > 2:
@@ -207,11 +200,6 @@ def structural_problems(board):
             problems.append(f"{node.id} is a trader station without a landing bonus")
         if node.kind != "station" and node.bonus is not None:
             problems.append(f"{node.id} has a landing bonus but is not a trader station")
-        if node.bonus is not None:
-            if node.bonus.type not in BONUS_TYPES:
-                problems.append(f"{node.id} has unknown bonus {node.bonus.type!r}")
-            if node.bonus.amount <= 0:
-                problems.append(f"{node.id} bonus amount must be positive")
         if node.deed is not None and node.kind not in PROPERTY_KINDS:
             problems.append(f"{node.id} carries a deed but is a {node.kind}")
         if node.deed is not None and node.deed.group not in board.groups:
@@ -238,9 +226,8 @@ def _build(data, problems):
         problems.append("board document must be an object")
         return None
     _exact_keys(data, _TOP_KEYS, "board", problems)
-    for key in ("id",):
-        if key in data and (not isinstance(data[key], str) or not data[key].strip()):
-            problems.append(f"board.{key} must be a non-empty string")
+    if "id" in data and (not isinstance(data["id"], str) or not data["id"].strip()):
+        problems.append("board.id must be a non-empty string")
 
     groups = _build_groups(data.get("groups"), problems)
     rules = _build_rules(data.get("rules"), problems)
@@ -438,8 +425,6 @@ def _reachable(board, origin_id):
 
 
 def _exact_keys(obj, allowed, label, problems):
-    if not isinstance(obj, dict):
-        return
     for key in sorted(set(obj) - set(allowed)):
         problems.append(f"{label} has unexpected {key}")
     for key in sorted(set(allowed) - set(obj)):

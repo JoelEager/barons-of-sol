@@ -1,7 +1,7 @@
 """The 39-card Solar Flare deck.
 
-Loads `data/solar_flare.json`. Game logic lives in `turn.py`; this file
-only supplies card metadata.
+Loads `data/solar_flare.json`. Game logic lives in the `turn/` package;
+this file only supplies card metadata.
 """
 
 import json
@@ -35,6 +35,7 @@ class FlareCard:
     stations: int | None = None
 
 
+@lru_cache(maxsize=1)
 def load_deck(path=None):
     path = DATA_PATH if path is None else Path(path)
     with path.open(encoding="utf-8") as handle:
@@ -52,7 +53,6 @@ def load_deck(path=None):
     return order, cards
 
 
-@lru_cache(maxsize=1)
 def get_cards():
     _, cards = load_deck()
     return cards

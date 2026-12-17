@@ -91,7 +91,7 @@ Where a roll lands is `backend/movement.py`. It is a pure function of the
 map, a distance, and optionally the fuel tank (which gates whether a ship
 may leave a body).
 
-`backend/turn.py` plays one turn on top of that. Pass the two dice in;
+The `backend/turn/` package plays one turn on top of that. Pass the two dice in;
 the result is a new `GameState` (Credits, pellets, position, who owns each
 deed). Doubles stop for a Solar Flare card (`backend/flare.py`,
 `backend/data/solar_flare.json`).

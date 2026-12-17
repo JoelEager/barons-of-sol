@@ -42,9 +42,9 @@ def state_to_document(state: GameState) -> dict:
         "phase": state.phase,
         "deeds": {node_id: asdict(deed) for node_id, deed in state.deeds.items()},
         "station_supply": state.station_supply,
-        "deck": list(state.deck),
+        "deck": state.deck,
         "pending": pending,
-        "last_roll": list(state.last_roll) if state.last_roll is not None else None,
+        "last_roll": state.last_roll,
         "log": [_event_to_dict(event) for event in state.log],
         "trade_declines": dict(state.trade_declines),
     }
@@ -108,22 +108,6 @@ def _pending_from_dict(pending):
 
 def _event_to_dict(event: Event) -> dict:
     data = asdict(event)
-    for key in ("dice", "path"):
-        if data.get(key) is not None:
-            data[key] = list(data[key])
-    terms = data.get("terms")
-    if terms is not None:
-        terms = dict(terms)
-        for key in ("give_deeds", "get_deeds"):
-            if terms.get(key) is not None:
-                terms[key] = list(terms[key])
-        data["terms"] = terms
-    holdings = data.get("holdings")
-    if holdings is not None:
-        holdings = dict(holdings)
-        if holdings.get("deeds") is not None:
-            holdings["deeds"] = list(holdings["deeds"])
-        data["holdings"] = holdings
     return {key: value for key, value in data.items() if value is not None or key == "kind"}
 
 

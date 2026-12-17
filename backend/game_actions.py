@@ -1,4 +1,4 @@
-"""Map HTTP action payloads onto turn.py transitions."""
+"""Map HTTP action payloads onto turn package transitions."""
 
 from turn import (
     TurnError,

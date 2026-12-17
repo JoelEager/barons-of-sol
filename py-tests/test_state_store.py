@@ -12,7 +12,7 @@ from turn import new_game, roll  # noqa: E402
 class TestStateStoreMarshalling(unittest.TestCase):
     def test_state_round_trip_gzip_binary(self):
         state = roll(new_game(("ada", "bea")), (2, 3))
-        document = state_to_document(state)
+        document = json.loads(json.dumps(state_to_document(state)))
         item = {
             "pk": "game-1",
             "version": 3,
@@ -31,7 +31,7 @@ class TestStateStoreMarshalling(unittest.TestCase):
         self.assertEqual(json.loads(restored["state"]), document)
 
     def test_unmarshal_reads_legacy_plain_json(self):
-        document = state_to_document(new_game(("ada", "bea")))
+        document = json.loads(json.dumps(state_to_document(new_game(("ada", "bea")))))
         item = _unmarshal_item({
             "pk": {"S": "game-1"},
             "version": {"N": "3"},

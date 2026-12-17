@@ -40,7 +40,7 @@ class TestStateCodec(unittest.TestCase):
 
     def test_move_path_survives_serialization(self):
         state = roll(new_game(("ada", "bea")), (2, 3))
-        document = state_to_public(state)
+        document = json.loads(json.dumps(state_to_public(state)))
         event = next(row for row in document["log"] if row["kind"] == "moved")
         self.assertEqual(
             event["path"],
