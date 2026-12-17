@@ -257,9 +257,10 @@ def _condition_failed(exc) -> bool:
 
 def join_game(store: GameStore, game_id: str, player_id: str) -> dict:
     record = store.load(game_id)
-    if _is_ai(record.state, player_id):
+    seat = _seat(record.state, player_id)
+    if seat and seat.is_ai:
         raise ForbiddenError("AI players cannot be joined")
-    if _is_hotseat(record.state, player_id):
+    if seat and seat.is_hotseat:
         raise ForbiddenError("hot seat players share the host's token")
     for token, pid in record.tokens.items():
         if pid == player_id:
@@ -295,7 +296,8 @@ def perform_action(
 ):
     record = store.load(game_id)
     player_id = resolve_player_id(record, token, player_id)
-    if _is_ai(record.state, player_id):
+    seat = _seat(record.state, player_id)
+    if seat and seat.is_ai:
         raise ForbiddenError("AI players are controlled by the server")
     if record.version != expected_version:
         raise ConflictError("version mismatch")
@@ -327,16 +329,8 @@ def public_view(record: GameRecord) -> dict:
     }
 
 
-def _is_ai(state, player_id):
-    return any(
-        player.id == player_id and player.is_ai for player in state.players
-    )
-
-
-def _is_hotseat(state, player_id):
-    return any(
-        player.id == player_id and player.is_hotseat for player in state.players
-    )
+def _seat(state, player_id):
+    return next((p for p in state.players if p.id == player_id), None)
 
 
 def resolve_player_id(record: GameRecord, token: str, requested) -> str:
@@ -350,9 +344,8 @@ def resolve_player_id(record: GameRecord, token: str, requested) -> str:
         raise ForbiddenError("invalid player token")
     if requested is None or requested == player_id:
         return player_id
-    if player_id != record.state.players[0].id or not _is_hotseat(
-        record.state, requested
-    ):
+    seat = _seat(record.state, requested)
+    if player_id != record.state.players[0].id or seat is None or not seat.is_hotseat:
         raise ForbiddenError("token cannot act for that seat")
     return requested
 

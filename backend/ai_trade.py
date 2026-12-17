@@ -9,6 +9,7 @@ credit cushion unless they still grow the AI's Credits.
 from dataclasses import replace
 
 from board import get_board
+from turn.core import find_player
 from turn.economy import buyback_price, group_income
 from turn.model import TradeOffer, TurnError
 from turn.trade import MAX_TRADE_COUNTERS, _validate_terms
@@ -29,7 +30,7 @@ def plan_ai_trade(state) -> tuple[str, dict]:
     net = trade_net(
         state, ai_id, other_id, given, received, paid, received_credits,
     )
-    ai_credits = _credits(state, ai_id)
+    ai_credits = find_player(state, ai_id).credits
     if net >= 0:
         if _cushion_ok(ai_credits, ai_credits - paid + received_credits):
             return ("accept_trade", {})
@@ -124,10 +125,10 @@ def _counter_terms(state, offer, ai_id, other_id, paid, received_credits, net):
         )
     except TurnError:
         return None
-    ai_credits = _credits(state, ai_id)
+    ai_credits = find_player(state, ai_id).credits
     if not _cushion_ok(ai_credits, ai_credits - new_paid + new_received):
         return None
-    if _credits(state, other_id) < new_received:
+    if find_player(state, other_id).credits < new_received:
         return None
     return offer.give_deeds, give_credits, offer.get_deeds, get_credits
 
@@ -150,10 +151,3 @@ def _ownership_after(deeds, ai_id, other_id, given, received):
 def _cushion_ok(before, after):
     """Post-trade Credits are safe at the cushion, or when the deal grows them."""
     return after >= AI_TRADE_CREDIT_CUSHION or after > before
-
-
-def _credits(state, player_id):
-    for player in state.players:
-        if player.id == player_id:
-            return player.credits
-    raise TurnError(f"unknown player {player_id!r}")

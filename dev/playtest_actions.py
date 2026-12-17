@@ -4,7 +4,7 @@ from dataclasses import replace
 
 from board import get_board
 from game_actions import ActionError, register_action
-from turn import DeedState, PRE_ROLL, current_player
+from turn import DeedState, PRE_ROLL, current_player, find_player
 
 
 def register_playtest_actions():
@@ -33,7 +33,7 @@ def _dev_tune(
     state, *, player_id=None, credits=None, fuel=None, node_id=None, unplaced_stations=None
 ):
     board = get_board()
-    player = current_player(state) if player_id is None else _find_player(state, player_id)
+    player = current_player(state) if player_id is None else find_player(state, player_id)
     if unplaced_stations is not None:
         if not isinstance(unplaced_stations, int) or unplaced_stations < 0:
             raise ActionError("unplaced_stations must be a non-negative integer")
@@ -56,13 +56,6 @@ def _dev_tune(
         player = replace(player, node_id=node_id)
     players = tuple(p if p.id != player.id else player for p in state.players)
     return replace(state, players=players)
-
-
-def _find_player(state, player_id):
-    for player in state.players:
-        if player.id == player_id:
-            return player
-    raise ActionError("player not in game")
 
 
 def _dev_place(state, node_id, fuel):

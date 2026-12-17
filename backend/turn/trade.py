@@ -9,7 +9,7 @@ tradables. Ending the negotiation restores the phase that was interrupted.
 from dataclasses import replace
 
 from .core import (
-    _player,
+    find_player,
     _put_player,
     _settle_debt_if_paid,
     _with_log,
@@ -99,8 +99,8 @@ def accept_trade(state):
     for node_id in offer.get_deeds:
         held = deeds[node_id]
         deeds[node_id] = DeedState(owner_id=offer.opener_id, has_station=held.has_station)
-    opener = _player(state, offer.opener_id)
-    partner = _player(state, offer.partner_id)
+    opener = find_player(state, offer.opener_id)
+    partner = find_player(state, offer.partner_id)
     opener = replace(opener, credits=opener.credits - offer.give_credits + offer.get_credits)
     partner = replace(partner, credits=partner.credits + offer.give_credits - offer.get_credits)
     state = _put_player(replace(state, deeds=deeds), opener)
@@ -149,7 +149,7 @@ def counter_trade(
         get_deeds,
         get_credits,
     )
-    actor = _player(state, offer.acting_id)
+    actor = find_player(state, offer.acting_id)
     next_actor = offer.opener_id if actor.id == offer.partner_id else offer.partner_id
     updated = replace(
         offer,
@@ -193,7 +193,7 @@ def _require_partner(state, opener_id, recipient_id):
     if not isinstance(recipient_id, str) or not recipient_id or recipient_id == opener_id:
         raise TurnError("choose another player")
     try:
-        partner = _player(state, recipient_id)
+        partner = find_player(state, recipient_id)
     except TurnError as exc:
         raise TurnError("choose another player") from exc
     if partner.eliminated:
@@ -216,8 +216,8 @@ def _validate_terms(state, opener_id, partner_id, give_deeds, give_credits, get_
         raise TurnError("each side must give a deed or Credits")
     if not give_deeds and not get_deeds:
         raise TurnError("a trade must include a deed")
-    opener = _player(state, opener_id)
-    partner = _player(state, partner_id)
+    opener = find_player(state, opener_id)
+    partner = find_player(state, partner_id)
     for node_id in give_deeds:
         _require_owned(state, node_id, opener.id)
     for node_id in get_deeds:

@@ -7,7 +7,7 @@ from fuel import takeover_eligible
 from .core import (
     _enter_post,
     _node,
-    _player,
+    find_player,
     _put_player,
     _require_phase,
     _with_log,
@@ -77,7 +77,7 @@ def accept_takeover(state, *, board=None):
     held = state.deeds[offer.node_id]
     if held.owner_id != offer.owner_id:
         raise TurnError("that deed changed hands")
-    owner = _player(state, offer.owner_id)
+    owner = find_player(state, offer.owner_id)
     player = replace(player, credits=player.credits - offer.price)
     owner = replace(owner, credits=owner.credits + offer.price)
     deeds = dict(state.deeds)
@@ -136,7 +136,7 @@ def _arrival_bonuses(state, player, option, board):
     recipient_id = _station_bonus_recipient(state, player.id, node)
     if recipient_id == player.id:
         return _grant_station_bonus(state, player, node, board, events, visitor_id=player.id)
-    owner = _player(state, recipient_id)
+    owner = find_player(state, recipient_id)
     state, owner, events = _grant_station_bonus(
         state, owner, node, board, events, visitor_id=player.id,
     )
@@ -244,7 +244,7 @@ def _charge_rent(state, player, board, events):
             node_id=node_id,
         )
         return _with_log(replace(state, phase=DEBT, pending=pending), *events)
-    owner = _player(state, owner_id)
+    owner = find_player(state, owner_id)
     player = replace(player, credits=player.credits - amount)
     owner = replace(owner, credits=owner.credits + amount)
     state = _put_player(state, player)

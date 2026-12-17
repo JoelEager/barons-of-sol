@@ -114,7 +114,7 @@ def acting_player(state):
     """
     pending = state.pending
     if state.phase == TRADE_OFFER and isinstance(pending, TradeOffer):
-        return _player(state, pending.acting_id)
+        return find_player(state, pending.acting_id)
     return current_player(state)
 
 def rename_player(state, player_id, name):
@@ -126,7 +126,7 @@ def rename_player(state, player_id, name):
         raise TurnError("name must be a non-empty string")
     if len(name) > _MAX_NAME_LENGTH:
         raise TurnError(f"names are limited to {_MAX_NAME_LENGTH} characters")
-    player = _player(state, player_id)
+    player = find_player(state, player_id)
     state = _put_player(state, replace(player, name=name))
     if player.name == name:
         return state
@@ -153,7 +153,7 @@ def _settle_debt_if_paid(state):
     player = current_player(state)
     if player.credits < pending.amount:
         return state
-    creditor = _player(state, pending.creditor_id)
+    creditor = find_player(state, pending.creditor_id)
     player = replace(player, credits=player.credits - pending.amount)
     creditor = replace(creditor, credits=creditor.credits + pending.amount)
     state = _put_player(state, player)
@@ -201,7 +201,7 @@ def _put_player(state, player):
     players = tuple(player if item.id == player.id else item for item in state.players)
     return replace(state, players=players)
 
-def _player(state, player_id):
+def find_player(state, player_id):
     for player in state.players:
         if player.id == player_id:
             return player

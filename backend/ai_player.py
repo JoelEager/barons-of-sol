@@ -42,6 +42,7 @@ from turn import (
     TurnError,
     acting_player,
     flare_deed_targets,
+    owns_body,
 )
 
 STATION_TOKEN_TARGET = 3
@@ -113,7 +114,8 @@ def _free_action_step(state, player, *, pre_roll):
         player.fuel < target
         and player.fuel < FUEL_DEPOT_PLACEMENT_THRESHOLD
         and player.unplaced_stations
-        and _can_place_station(state, player.id, player.node_id, board)
+        and owns_body(state, player.id, board.node(player.node_id))
+        and not state.deeds[player.node_id].has_station
     ):
         return ("place_station", {"node_id": player.node_id})
     sale = for_sale(state.deeds, player.node_id, player.id, board)
@@ -129,18 +131,6 @@ def _free_action_step(state, player, *, pre_roll):
         if pellets and player.credits >= sale.price * pellets:
             return ("refuel", {"pellets": pellets})
     return ("roll" if pre_roll else "end_turn", {})
-
-
-def _can_place_station(state, player_id, node_id, board):
-    node = board.node(node_id)
-    held = state.deeds.get(node_id)
-    return (
-        node.kind == "body"
-        and node.deed is not None
-        and held is not None
-        and held.owner_id == player_id
-        and not held.has_station
-    )
 
 
 def _owned_deeds(state, player_id):

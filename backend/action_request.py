@@ -2,7 +2,6 @@
 
 from auto_advance import RollDice, auto_advance, default_roll_dice, with_roll_dice
 from game_actions import apply_action, assert_can_act
-from turn import TurnError
 
 # Seat-level actions. They need no turn, and the store writes them without
 # bumping the version so they cannot stale another seat's snapshot. The
@@ -20,8 +19,6 @@ def apply_player_action(
     roll_dice: RollDice | None = None,
 ):
     args = {} if args is None else dict(args)
-    if any(player.id == player_id and player.is_ai for player in state.players):
-        raise TurnError("AI players are controlled by the server")
     if action in SEAT_ACTIONS:
         return auto_advance(apply_action(state, action, {**args, "player_id": player_id}))
     # Dev actions are registered only by the local playtest API; any human

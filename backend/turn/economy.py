@@ -7,7 +7,7 @@ from fuel import FuelError, can_reach, for_sale, owners_in_group
 from .core import (
     _finish_elimination,
     _node,
-    _player,
+    find_player,
     _put_player,
     _require_count,
     _require_free_action,
@@ -48,7 +48,7 @@ def refuel(state, pellets, *, board=None):
     player = replace(player, fuel=player.fuel + pellets, credits=player.credits - cost)
     state = _put_player(state, player)
     if cost and sale.payee_id and sale.payee_id != player.id:
-        payee = _player(state, sale.payee_id)
+        payee = find_player(state, sale.payee_id)
         state = _put_player(state, replace(payee, credits=payee.credits + cost))
     return _with_log(state, Event(
         kind="refueled",
@@ -95,10 +95,9 @@ def place_station(state, node_id, *, board=None):
     if player.unplaced_stations < 1:
         raise TurnError("no Fuel Depot to place")
     node = _node(board, node_id)
-    held = state.deeds.get(node_id)
-    if node.kind != "body" or node.deed is None or held is None or held.owner_id != player.id:
+    if not owns_body(state, player.id, node):
         raise TurnError("a Fuel Depot goes on a planet or moon you own")
-    if held.has_station:
+    if state.deeds[node_id].has_station:
         raise TurnError("that body already has a Fuel Depot")
     deeds = dict(state.deeds)
     deeds[node_id] = DeedState(owner_id=player.id, has_station=True)
@@ -107,6 +106,15 @@ def place_station(state, node_id, *, board=None):
     return _with_log(state, Event(
         kind="placed_station", player_id=player.id, node_id=node_id,
     ))
+
+def owns_body(state, player_id, node) -> bool:
+    held = state.deeds.get(node.id)
+    return (
+        node.kind == "body"
+        and node.deed is not None
+        and held is not None
+        and held.owner_id == player_id
+    )
 
 def sell_tokens(state, count=1, *, board=None):
     """Sell unplaced Fuel Depots back to The Syndicate for `station_price` each.
@@ -180,7 +188,7 @@ def declare_bankruptcy(state, *, board=None):
         raise TurnError("the debt can be paid")
     if player.credits + _liquidation_value(state, player.id, board) >= pending.amount:
         raise TurnError("sell deeds or Fuel Depots to cover the debt")
-    creditor = _player(state, pending.creditor_id)
+    creditor = find_player(state, pending.creditor_id)
     deeds = dict(state.deeds)
     taken = []
     for node_id, held in deeds.items():
@@ -222,13 +230,13 @@ def resolve_stranded(state, *, board=None):
     pending = state.pending
     if not isinstance(pending, StrandedPending):
         raise TurnError("no ship is stranded")
-    player = _player(state, pending.player_id)
+    player = find_player(state, pending.player_id)
     return _eliminate(state, player, "stranded")
 
 def _liquidation_value(state, player_id, board):
     """What The Syndicate would pay for everything `player_id` still holds:
     unplaced Fuel Depots plus the buyback price of each owned deed."""
-    player = _player(state, player_id)
+    player = find_player(state, player_id)
     total = player.unplaced_stations * board.rules.station_price
     for node_id, held in state.deeds.items():
         if held.owner_id == player_id:
