@@ -36,7 +36,7 @@ def _seat_ids(body, key, players, message, invalid=lambda ids: False):
     return ids
 
 
-def handle_games(method, path, event, cfg, store, *, create_extras=None):
+def handle_games(method, path, event, cfg, store, *, create_extras=None, meta=None):
     if path == "/api/games" and method == "POST":
         body = _parse_body(event)
         players = body.get("players")
@@ -80,7 +80,9 @@ def handle_games(method, path, event, cfg, store, *, create_extras=None):
         raise StoreError("missing game id")
 
     if len(parts) == 1 and method == "GET":
-        record = state_store.resume_ai(store, game_id)
+        record, ai_advanced = state_store.resume_ai(store, game_id)
+        if ai_advanced and meta is not None:
+            meta["aiAdvanced"] = True
         return 200, state_store.public_view(record)
 
     if len(parts) == 2 and parts[1] == "join" and method == "POST":

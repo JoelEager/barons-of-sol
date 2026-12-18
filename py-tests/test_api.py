@@ -295,6 +295,58 @@ class TestApi(unittest.TestCase):
         self.assertEqual(result["statusCode"], 500)
         self.assertEqual(json.loads(result["body"])["code"], "server_error")
 
+    def test_request_log_records_the_event(self):
+        with self.assertLogs("api", level="INFO") as logs:
+            result = self._call("POST", "/api/games", {"players": ["ada", "bea"]})
+        self.assertEqual(result["statusCode"], 201)
+        entry = json.loads(logs.records[-1].getMessage())
+        self.assertEqual(entry["event"]["requestContext"]["http"]["method"], "POST")
+        self.assertEqual(entry["event"]["rawPath"], "/api/games")
+        self.assertEqual(entry["status"], 201)
+        self.assertIn("durationMs", entry)
+
+    def test_request_log_redacts_the_player_token(self):
+        created = self._call(
+            "POST", "/api/games", {"players": ["ada", "bea"], "firstPlayer": "ada"}
+        )
+        game = json.loads(created["body"])
+        token = game["seats"][0]["token"]
+        with self.assertLogs("api", level="INFO") as logs:
+            self._call(
+                "POST",
+                f"/api/games/{game['gameId']}/actions",
+                {"version": 1, "action": "roll", "args": {"dice": [1, 2]}},
+                headers={"x-player-token": token},
+            )
+        record = logs.records[-1].getMessage()
+        entry = json.loads(record)
+        self.assertEqual(entry["event"]["headers"]["x-player-token"], "[redacted]")
+        self.assertNotIn(token, record)
+
+    def test_routine_poll_is_not_logged(self):
+        created = self._call("POST", "/api/games", {"players": ["ada", "bea"]})
+        game_id = json.loads(created["body"])["gameId"]
+        with self.assertNoLogs("api", level="INFO"):
+            self._call("GET", f"/api/games/{game_id}")
+
+    def test_poll_that_advances_ai_is_logged(self):
+        created = self._call("POST", "/api/games", {"players": ["ada", "bea"]})
+        game_id = json.loads(created["body"])["gameId"]
+        with mock.patch("state_store.plan_ai_step", return_value=("end_turn", {})):
+            with self.assertLogs("api", level="INFO") as logs:
+                self._call("GET", f"/api/games/{game_id}")
+        entry = json.loads(logs.records[-1].getMessage())
+        self.assertEqual(entry["event"]["rawPath"], f"/api/games/{game_id}")
+        self.assertTrue(entry["aiAdvanced"])
+
+    def test_client_error_is_logged_at_info(self):
+        with self.assertLogs("api", level="INFO") as logs:
+            result = self._call("POST", "/api/games", {"players": []})
+        self.assertEqual(result["statusCode"], 400)
+        entry = json.loads(logs.records[-1].getMessage())
+        self.assertEqual(entry["status"], 400)
+        self.assertEqual(entry["errorCode"], "bad_request")
+
     def test_version_conflict(self):
         created = self._call("POST", "/api/games", {"players": ["ada", "bea"]})
         game = json.loads(created["body"])

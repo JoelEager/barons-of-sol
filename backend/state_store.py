@@ -273,14 +273,14 @@ def join_game(store: GameStore, game_id: str, player_id: str) -> dict:
     raise NotFoundError("player not in this game")
 
 
-def resume_ai(store: GameStore, game_id: str) -> GameRecord:
+def resume_ai(store: GameStore, game_id: str) -> tuple[GameRecord, bool]:
     """Advance a capped AI turn during polling; return the current record otherwise."""
     record = store.load(game_id)
     if plan_ai_step(record.state) is None:
-        return record
+        return record, False
     new_state = auto_advance(record.state)
     version, expires_at = store.save(game_id, record.version, new_state)
-    return GameRecord(game_id, version, new_state, record.tokens, expires_at)
+    return GameRecord(game_id, version, new_state, record.tokens, expires_at), True
 
 
 def perform_action(

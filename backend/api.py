@@ -6,6 +6,7 @@ root-level modules use flat sibling imports: `from config import ...`.
 
 import json
 import logging
+import time
 
 import config
 import game_routes
@@ -42,16 +43,38 @@ def route(event, cfg, *, store=None, create_extras=None):
     its in-memory store and playtest create options; the Lambda path builds
     a DynamoDB store.
     """
+    request_context = event.get("requestContext", {})
+    http = request_context.get("http", {})
+    method = http.get("method", "GET")
     path = event.get("rawPath", "/")
-    method = event.get("requestContext", {}).get("http", {}).get("method", "GET")
+    started = time.monotonic()
+    meta = {}
+    try:
+        status, body = _dispatch(
+            method,
+            path,
+            event,
+            cfg,
+            store=store,
+            create_extras=create_extras,
+            meta=meta,
+        )
+    except Exception:
+        _log.exception("unhandled API error")
+        status, body = 500, {"error": "internal error", "code": "server_error"}
+    if not _is_poll(method, path) or meta.get("aiAdvanced"):
+        _log_request(event, status, body, started, meta)
+    return _response(status, body)
 
+
+def _dispatch(method, path, event, cfg, *, store, create_extras, meta):
     if path == "/api/health":
-        return _response(200, {"ok": True, "stage": cfg["stage"]})
+        return 200, {"ok": True, "stage": cfg["stage"]}
     if path == "/api/config" and method == "GET":
-        return _response(200, {
+        return 200, {
             "stage": cfg["stage"],
             "devTools": config.dev_tools_enabled(cfg),
-        })
+        }
     try:
         # The DynamoDB client is created lazily here, only on the Lambda
         # path: a custom store (the local dev server) never touches boto3.
@@ -64,16 +87,46 @@ def route(event, cfg, *, store=None, create_extras=None):
             cfg,
             store,
             create_extras=create_extras,
+            meta=meta,
         )
         if game_result is not None:
-            status, body = game_result
-            return _response(status, body)
+            return game_result
     except Exception as exc:
         if not isinstance(exc, (StoreError, json.JSONDecodeError)):
             _log.exception("unhandled API error")
-        status, body = game_routes.map_error(exc)
-        return _response(status, body)
-    return _response(404, {"error": "not found", "path": path})
+        return game_routes.map_error(exc)
+    return 404, {"error": "not found", "path": path}
+
+
+def _is_poll(method, path):
+    """GET /api/games/{id} — the client's constant polling path."""
+    rest = path[len("/api/games/"):] if path.startswith("/api/games/") else ""
+    return method == "GET" and bool(rest) and "/" not in rest
+
+
+# Headers carrying credentials; replaced in the logged event copy.
+_REDACTED_HEADERS = frozenset({"x-player-token", "authorization", "cookie"})
+
+
+def _log_request(event, status, body, started, meta):
+    logged_event = dict(event)
+    headers = logged_event.get("headers")
+    if headers:
+        logged_event["headers"] = {
+            key: "[redacted]" if key.lower() in _REDACTED_HEADERS else value
+            for key, value in headers.items()
+        }
+    entry = {
+        "event": logged_event,
+        "status": status,
+        "durationMs": round((time.monotonic() - started) * 1000, 1),
+    }
+    entry.update(meta)
+    if status >= 400:
+        entry["error"] = body.get("error")
+        if body.get("code"):
+            entry["errorCode"] = body["code"]
+    (_log.error if status >= 500 else _log.info)(json.dumps(entry, default=str))
 
 
 def lambda_handler(event, context):
