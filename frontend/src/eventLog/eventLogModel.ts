@@ -1,5 +1,6 @@
 import { nodeLabel } from "../actions/actions";
 import type { GameEvent } from "../api";
+import { nodesById, type GroupId } from "../board/board";
 import {
   BANK_NAME,
   CURRENCY_NAME,
@@ -9,6 +10,7 @@ import {
   FUEL_DEPOT_NAME_PLURAL,
   FUEL_UNIT_NAME,
   FUEL_UNIT_NAME_SINGULAR,
+  GROUP_NAMES,
 } from "../config";
 
 export type { GameEvent };
@@ -66,9 +68,21 @@ function isVisibleLogEvent(
   return true;
 }
 
+/** Deed groups whose member names don't say which planet they orbit. */
+const LOG_GROUP_SUFFIXES: ReadonlySet<GroupId> = new Set([
+  "Jupiter",
+  "Saturn",
+  "Uranus",
+  "Neptune",
+]);
+
 function spaceLabel(nodeId: string | null | undefined): string {
   if (!nodeId) return "?";
-  return nodeLabel(nodeId);
+  const name = nodeLabel(nodeId);
+  const group = nodesById().get(nodeId)?.deed?.group;
+  return group && LOG_GROUP_SUFFIXES.has(group)
+    ? `${name} (${GROUP_NAMES[group]})`
+    : name;
 }
 
 function lastNodeBefore(
@@ -104,7 +118,7 @@ function formatDice(dice: number[] | null | undefined): string {
 }
 
 function tradeSide(deeds: string[] | undefined, credits: number | undefined): string {
-  const parts = (deeds ?? []).map((id) => nodeLabel(id));
+  const parts = (deeds ?? []).map((id) => spaceLabel(id));
   if (credits) parts.push(`${credits} ${CURRENCY_NAME}`);
   return parts.length > 0 ? parts.join(", ") : `0 ${CURRENCY_NAME}`;
 }

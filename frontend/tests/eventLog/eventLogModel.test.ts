@@ -93,6 +93,22 @@ describe("describeEvent", () => {
     expect(describeEvent(log[4], labels, log, 4)).toContain("may buy Jupiter");
   });
 
+  it("suffixes the group for deeds in the gas-giant systems", () => {
+    const log: GameEvent[] = [
+      ev({ kind: "bought", node_id: "Jupiter_Io", amount: 140 }),
+      ev({ kind: "moved", node_id: "Saturn_Titan", dice: [1, 2] }),
+      ev({ kind: "sold_deed", node_id: "Neptune_Triton", amount: 220 }),
+      ev({ kind: "bought", node_id: "Uranus_Miranda", amount: 100 }),
+      ev({ kind: "bought", node_id: "Mars_Phobos", amount: 60 }),
+    ];
+    expect(describeEvent(log[0], labels, log, 0)).toContain("bought Io (Jupiter)");
+    expect(describeEvent(log[1], labels, log, 1)).toContain("moved to Titan (Saturn)");
+    expect(describeEvent(log[2], labels, log, 2)).toContain("sold Triton (Neptune)");
+    expect(describeEvent(log[3], labels, log, 3)).toContain("bought Miranda (Uranus)");
+    expect(describeEvent(log[4], labels, log, 4)).toContain("bought Phobos");
+    expect(describeEvent(log[4], labels, log, 4)).not.toContain("(Mars)");
+  });
+
   it("describes a trade with deed names and credits", () => {
     const event = ev({
       kind: "trade_offered",
@@ -110,6 +126,25 @@ describe("describeEvent", () => {
     expect(line).toContain("offered Bea a trade");
     expect(line).toContain("Mercury");
     expect(line).toContain("100 Credits");
+  });
+
+  it("suffixes gas-giant groups on deeds inside trade terms", () => {
+    const event = ev({
+      kind: "trade_offered",
+      other_id: "bea",
+      terms: {
+        opener_id: "ada",
+        partner_id: "bea",
+        give_deeds: ["Jupiter_Europa"],
+        give_credits: 0,
+        get_deeds: ["Mars"],
+        get_credits: 50,
+      },
+    });
+    const line = describeEvent(event, labels, [event], 0);
+    expect(line).toContain("Europa (Jupiter)");
+    expect(line).toContain("Mars, 50 Credits");
+    expect(line).not.toContain("(Mars)");
   });
 
   it("names what the creditor received on bankruptcy", () => {
