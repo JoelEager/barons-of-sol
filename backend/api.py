@@ -13,7 +13,10 @@ import game_routes
 import state_store
 from state_store import StoreError
 
+# Lambda's runtime attaches a root handler but leaves the root level at
+# WARNING unless the function sets AWS_LAMBDA_LOG_LEVEL; pin ours to INFO.
 _log = logging.getLogger(__name__)
+_log.setLevel(logging.INFO)
 
 _client = None
 

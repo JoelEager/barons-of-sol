@@ -5,6 +5,7 @@ Uses dev/local_api.py (in-memory store, playtest actions), not the Lambda
 api.py entrypoint.
 """
 
+import logging
 import os
 import socket
 import sys
@@ -75,6 +76,7 @@ def _port_in_use():
 
 
 if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO)
     if _port_in_use():
         sys.exit(f"port {PORT} is already in use — is the API already running?")
     cfg = config.load()
