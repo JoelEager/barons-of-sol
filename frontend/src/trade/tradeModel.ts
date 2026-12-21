@@ -1,4 +1,4 @@
-import { nodeLabel } from "../actions/actions";
+import { nodeLabel } from "../board/nodeNames";
 import type { DeedRow, PlayerRow } from "../api";
 import { board, nodesById, type GroupId } from "../board/board";
 import { groupColor } from "../board/boardLayout";

@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { BoardNode } from "../../frontend/src/board/board";
   import { LAYOUT_MIN_NODE_DISTANCE } from "../../frontend/src/board/boardLayout";
-  import { NODE_NAMES } from "../../frontend/src/board/nodeNames";
+  import { nodeLabel } from "../../frontend/src/board/nodeNames";
   import { round1, type Point } from "./layoutEditorModel";
 
   interface Crossing {
@@ -101,12 +101,12 @@
     />
     <select class="node-list" bind:value={selectedNodeId} size="9" aria-label="Map nodes">
       {#each filteredNodes as node (node.id)}
-        <option value={node.id}>{NODE_NAMES[node.id] ?? node.id}</option>
+        <option value={node.id}>{nodeLabel(node.id)}</option>
       {/each}
     </select>
     {#if selectedNode && selectedPos}
       <div class="selected-summary">
-        <strong>{NODE_NAMES[selectedNode.id] ?? selectedNode.id}</strong>
+        <strong>{nodeLabel(selectedNode.id)}</strong>
         <span>{selectedNode.id}</span>
       </div>
       <div class="coord-grid">

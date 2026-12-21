@@ -3,7 +3,8 @@
   import { BANK_NAME, FLARE_CARDS } from "../config";
   import { cardIdOf, type Pending } from "../pending";
   import { playerDisplayName } from "../players/playerNames";
-  import { nodeLabel, ownedDeedIds, stealTargets, unownedDeedIds } from "./actions";
+  import { nodeLabel } from "../board/nodeNames";
+  import { ownedDeedIds, stealTargets, unownedDeedIds } from "./actions";
   import FlareCard from "./FlareCard.svelte";
 
   interface Props {

@@ -1,4 +1,4 @@
-import { nodeLabel } from "../actions/actions";
+import { nodeLabel } from "../board/nodeNames";
 import {
   CURRENCY_NAME,
   FLARE_DECK_NAME,

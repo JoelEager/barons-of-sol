@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { PublicState } from "../api";
   import type { HowToSectionId } from "../howto/howToSections";
+  import { nodeLabel } from "../board/nodeNames";
   import { BANK_NAME, FUEL_DEPOT_NAME, FUEL_UNIT_NAME } from "../config";
   import {
     canBuyStationTokens,
@@ -14,7 +15,6 @@
     deedSaleValue,
     fusionPelletPrice,
     isOnSpaceBar,
-    nodeLabel,
     ownedDeedIds,
     pelletOptions,
     pelletsToFillTank,

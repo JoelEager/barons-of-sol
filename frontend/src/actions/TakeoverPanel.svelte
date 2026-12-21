@@ -4,7 +4,8 @@
   import { CURRENCY_NAME } from "../config";
   import type { TakeoverPending } from "../pending";
   import { playerDisplayName } from "../players/playerNames";
-  import { canTakeover, nodeLabel } from "./actions";
+  import { nodeLabel } from "../board/nodeNames";
+  import { canTakeover } from "./actions";
   import type { ActionHelpLine } from "./actionPanelHelp";
   import ActionHelpNote from "./ActionHelpNote.svelte";
 

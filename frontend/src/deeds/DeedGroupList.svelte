@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { DeedRow } from "../api";
-  import { nodeLabel } from "../actions/actions";
+  import { nodeLabel } from "../board/nodeNames";
 
   interface Props {
     groups: { id: string; name: string; color: string; nodeIds: string[] }[];

@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { DeedRow, PlayerRow } from "../api";
   import { board, nodesById } from "../board/board";
-  import { NODE_NAMES } from "../board/nodeNames";
+  import { nodeLabel } from "../board/nodeNames";
   import { GAS_GIANT_ORBITS } from "../board/gasGiants";
   import { groupColor, playerShipColor } from "../board/boardLayout";
   import {
@@ -63,7 +63,7 @@
 
   const members = $derived(groupId ? groupMemberNodeIds(groupId) : []);
   const headTitle = $derived(
-    node ? (NODE_NAMES[node.id] ?? node.id) : (giant?.name ?? nodeId),
+    node ? nodeLabel(node.id) : (giant?.name ?? nodeId),
   );
   const headSub = $derived(
     deed
@@ -134,7 +134,7 @@
               style={`background: ${memberOwnerColor(memberId)}`}
               aria-hidden="true"
             ></span>
-            <span class="member-name">{NODE_NAMES[memberId] ?? memberId}</span>
+            <span class="member-name">{nodeLabel(memberId)}</span>
             {#if deeds[memberId]?.has_station}<span class="depot-tag">Depot</span>{/if}
           </li>
         {/each}
@@ -145,7 +145,7 @@
 
 {#if node && (deed || node.start || infoNote)}
   {#if compact && deed}
-    <article class="deed-compact bos-panel" aria-label={`${NODE_NAMES[node.id] ?? node.id} deed summary`}>
+    <article class="deed-compact bos-panel" aria-label={`${nodeLabel(node.id)} deed summary`}>
       <div class="compact-grid bos-tabular">
         <span class="k">{CURRENCY_NAME}</span>
         <span class="v">{compactPrice}</span>
@@ -179,7 +179,7 @@
           </div>
         </div>
         <p class="station-deed-note">
-          Passing {NODE_NAMES[node.id] ?? node.id} pays {board.rules.passEarthCredits} {CURRENCY_NAME}.
+          Passing {nodeLabel(node.id)} pays {board.rules.passEarthCredits} {CURRENCY_NAME}.
         </p>
       {:else if stationIncome}
         <div class="hero bos-tabular">

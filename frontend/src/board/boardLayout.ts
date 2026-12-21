@@ -2,7 +2,7 @@ import layoutDoc from "./board_layout.json";
 import markerArt from "./markerArt.json";
 import { board, nodesById, type BoardNode, type GroupId } from "./board";
 import { GROUP_COLORS } from "../config";
-import { NODE_NAMES } from "./nodeNames";
+import { nodeLabel } from "./nodeNames";
 
 export interface LayoutNode {
   id: string;
@@ -231,7 +231,7 @@ export function nodeDisplayLabel(node: BoardNode): string {
   if (node.kind === "well_orbit" || node.kind === "well_pull") {
     return node.id.replace(/^Well_/, "W·").replaceAll("_", " ");
   }
-  const name = NODE_NAMES[node.id] ?? node.id;
+  const name = nodeLabel(node.id);
   if (name.length <= 16) return name;
   return name.replace(/\s+/g, "\u2009");
 }

@@ -16,7 +16,7 @@
     type Viewport,
   } from "./boardViewport";
   import { shouldShowNodeLabel, showsMapLabel } from "./boardLabels";
-  import { NODE_NAMES } from "./nodeNames";
+  import { nodeLabel } from "./nodeNames";
   import { gasGiantMarkers, SOL_MARKER, type GasGiantMarker } from "./gasGiants";
   import {
     bodyDiskRadius,
@@ -654,7 +654,7 @@
             transform={`translate(${pos.x}, ${pos.y})`}
             role="button"
             tabindex="0"
-            aria-label={NODE_NAMES[node.id] ?? node.id}
+            aria-label={nodeLabel(node.id)}
             onclick={() => handleNodeActivate(node)}
             onkeydown={(event) => {
               if (event.key === "Enter" || event.key === " ") {
@@ -679,7 +679,7 @@
             data-node-id={node.id}
             transform={`translate(${pos.x}, ${pos.y})`}
             role="group"
-            aria-label={NODE_NAMES[node.id] ?? node.id}
+            aria-label={nodeLabel(node.id)}
             onpointerenter={() => {
               hoveredNodeId = node.id;
             }}

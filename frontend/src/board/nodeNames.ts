@@ -97,3 +97,7 @@ export const NODE_NAMES: Record<string, string> = {
   Station_7: "Trader Station VII",
   Space_Neptune_5: "Neptune Lane 5",
 };
+
+export function nodeLabel(nodeId: string): string {
+  return NODE_NAMES[nodeId] ?? nodeId;
+}

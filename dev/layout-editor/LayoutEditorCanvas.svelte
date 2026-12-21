@@ -2,7 +2,7 @@
   import { board, type BoardNode } from "../../frontend/src/board/board";
   import type { OrreryRing } from "../../frontend/src/board/boardLayout";
   import { groupColor, nodeDisplayLabel, playerShipColor } from "../../frontend/src/board/boardLayout";
-  import { NODE_NAMES } from "../../frontend/src/board/nodeNames";
+  import { nodeLabel } from "../../frontend/src/board/nodeNames";
   import {
     bodyDiskRadius,
     FUEL_DEPOT_PATH,
@@ -231,7 +231,7 @@
             }
           }}
         >
-          <title>{NODE_NAMES[node.id] ?? node.id}</title>
+          <title>{nodeLabel(node.id)}</title>
           <circle class="hit-target" r="20" />
           {#if selected && showOwnerPreview}
             <circle

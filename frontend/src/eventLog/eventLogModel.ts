@@ -1,4 +1,4 @@
-import { nodeLabel } from "../actions/actions";
+import { nodeLabel } from "../board/nodeNames";
 import type { GameEvent } from "../api";
 import { nodesById, type GroupId } from "../board/board";
 import {

@@ -14,7 +14,7 @@
     zoomViewportAt,
     type Viewport,
   } from "../../frontend/src/board/boardViewport";
-  import { NODE_NAMES } from "../../frontend/src/board/nodeNames";
+  import { nodeLabel } from "../../frontend/src/board/nodeNames";
   import { gasGiantMarkers } from "../../frontend/src/board/gasGiants";
   import LayoutEditorCanvas from "./LayoutEditorCanvas.svelte";
   import LayoutEditorSidebar from "./LayoutEditorSidebar.svelte";
@@ -68,7 +68,7 @@
     const query = nodeFilter.trim().toLowerCase();
     if (!query) return board.nodes;
     return board.nodes.filter((node) => {
-      const name = NODE_NAMES[node.id] ?? node.id;
+      const name = nodeLabel(node.id);
       return node.id.toLowerCase().includes(query) || name.toLowerCase().includes(query);
     });
   });

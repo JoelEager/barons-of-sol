@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { PublicState } from "../api";
-  import { nodeLabel, ownedDeedIds } from "../actions/actions";
+  import { ownedDeedIds } from "../actions/actions";
+  import { nodeLabel } from "../board/nodeNames";
   import { modalSheet } from "../layout/modalSheet";
   import { CURRENCY_NAME, FUEL_DEPOT_NAME } from "../config";
   import { playerDisplayName } from "../players/playerNames";

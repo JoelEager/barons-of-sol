@@ -11,7 +11,7 @@ import {
   FUEL_UNIT_NAME_SINGULAR,
 } from "../config";
 import type { HowToSectionId } from "../howto/howToSections";
-import { NODE_NAMES } from "../board/nodeNames";
+import { nodeLabel } from "../board/nodeNames";
 
 export type AffordanceCause = "blocking" | "location" | "state" | "credits";
 
@@ -20,10 +20,6 @@ export type Affordance =
   | { ok: false; reason: string; rule?: HowToSectionId; cause?: AffordanceCause };
 
 export const NO_AFFORDANCE: Affordance = Object.freeze({ ok: false, reason: "—" } as const);
-
-export function nodeLabel(nodeId: string): string {
-  return NODE_NAMES[nodeId] ?? nodeId;
-}
 
 function byNodeLabel(a: string, b: string): number {
   return nodeLabel(a).localeCompare(nodeLabel(b));

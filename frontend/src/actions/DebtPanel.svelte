@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { PublicState } from "../api";
   import type { HowToSectionId } from "../howto/howToSections";
+  import { nodeLabel } from "../board/nodeNames";
   import { CURRENCY_NAME, FUEL_DEPOT_NAME } from "../config";
   import type { DebtPending } from "../pending";
   import { playerDisplayName } from "../players/playerNames";
@@ -12,7 +13,6 @@
     deedSaleValue,
     NO_AFFORDANCE,
     liquidationValue,
-    nodeLabel,
     ownedDeedIds,
   } from "./actions";
   import type { ActionHelpLine } from "./actionPanelHelp";

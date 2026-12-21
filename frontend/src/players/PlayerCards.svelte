@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { deedsGroupedByPlayer, nodeLabel } from "../actions/actions";
+  import { deedsGroupedByPlayer } from "../actions/actions";
+  import { nodeLabel } from "../board/nodeNames";
   import DeedGroupList from "../deeds/DeedGroupList.svelte";
   import { board, nodesById, type GroupId } from "../board/board";
   import { groupColor, playerShipColor } from "../board/boardLayout";
