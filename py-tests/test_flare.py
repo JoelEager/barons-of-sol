@@ -4,6 +4,7 @@ import unittest
 from dataclasses import replace
 
 import _paths  # noqa: F401
+from state_fixtures import own, seat  # noqa: E402
 
 from board import get_board  # noqa: E402
 from flare import default_deck_order, get_card, load_deck  # noqa: E402
@@ -13,7 +14,6 @@ from turn import (  # noqa: E402
     FLARE_MULTIPLIER,
     PRE_ROLL,
     SOLAR_FLARE,
-    DeedState,
     FlareReveal,
     TurnError,
     choose_destination,
@@ -74,7 +74,7 @@ class TestDoubles(unittest.TestCase):
 class TestAdvance(unittest.TestCase):
     def test_pass_earth_on_shortest_path(self):
         state = new_game(("ada", "bea"), flare_deck=_deck("SF_ADV_STN_1"))
-        state = _seat(state, "ada", node_id="Lab_Earth", fuel=25)
+        state = seat(state, "ada", node_id="Lab_Earth", fuel=25)
         state = roll(state, (1, 1))
         state = play_solar_flare(state)
         ada = current_player(state)
@@ -84,7 +84,7 @@ class TestAdvance(unittest.TestCase):
 
     def test_advance_insufficient_fuel_strands(self):
         state = new_game(("ada", "bea"), flare_deck=_deck("SF_ADV_MERCURY"))
-        state = _seat(state, "ada", node_id="Lab_Earth", fuel=1)
+        state = seat(state, "ada", node_id="Lab_Earth", fuel=1)
         state = roll(state, (1, 1))
         done = play_solar_flare(state)
         self.assertEqual(done.phase, "stranded")
@@ -115,7 +115,7 @@ class TestChoiceAdvance(unittest.TestCase):
 
     def test_lab_choice_from_the_bar_works_without_dice(self):
         state = new_game(("ada", "bea"), flare_deck=_deck("SF_ADV_ANY_LAB"))
-        state = _seat(state, "ada", node_id="SpaceBar_Uranus", fuel=25)
+        state = seat(state, "ada", node_id="SpaceBar_Uranus", fuel=25)
         state = roll(state, (2, 3))
         self.assertEqual(state.phase, CHOOSE_MOVE)
         self.assertIsNone(state.last_roll)
@@ -126,13 +126,13 @@ class TestChoiceAdvance(unittest.TestCase):
 
     def test_the_current_node_is_not_offered(self):
         state = new_game(("ada", "bea"), flare_deck=_deck("SF_ADV_ANY_LAB"))
-        state = _seat(state, "ada", node_id="Lab_Earth")
+        state = seat(state, "ada", node_id="Lab_Earth")
         state = roll(state, (3, 3))
         self.assertNotIn("Lab_Earth", state.pending.destinations)
 
     def test_choice_advance_insufficient_fuel_strands(self):
         state = new_game(("ada", "bea"), flare_deck=_deck("SF_ADV_ANY_DOCK"))
-        state = _seat(state, "ada", node_id="Lab_Earth", fuel=3)
+        state = seat(state, "ada", node_id="Lab_Earth", fuel=3)
         state = roll(state, (1, 1))
         self.assertEqual(state.phase, "stranded")
 
@@ -174,7 +174,7 @@ class TestMultiplier(unittest.TestCase):
         # Five pellets leave a body only after the card's own four are paid;
         # a twelve-pip multiplied move still flies.
         state = new_game(("ada", "bea"), flare_deck=_deck("SF_MULT_4"))
-        state = _seat(state, "ada", node_id="Mercury", fuel=5)
+        state = seat(state, "ada", node_id="Mercury", fuel=5)
         state = roll(state, (3, 3))
         self.assertEqual(state.phase, FLARE_MULTIPLIER)
         moved = complete_flare_multiplier(state, (1, 2))
@@ -186,7 +186,7 @@ class TestMultiplier(unittest.TestCase):
 
     def test_multiplier_destination_choice_flies_for_free(self):
         state = new_game(("ada", "bea"), flare_deck=_deck("SF_MULT_2"))
-        state = _seat(state, "ada", node_id="Uranus_Puck", fuel=3)
+        state = seat(state, "ada", node_id="Uranus_Puck", fuel=3)
         state = roll(state, (3, 3))
         offered = complete_flare_multiplier(state, (1, 1))
         self.assertEqual(offered.phase, CHOOSE_MOVE)
@@ -205,7 +205,7 @@ class TestDisputes(unittest.TestCase):
         self.state = new_game(("ada", "bea"), flare_deck=_deck("SF_LOSE_1"))
 
     def test_lose_deed_to_syndicate(self):
-        state = _own(self.state, "Mercury", "ada")
+        state = own(self.state, "Mercury", "ada")
         state = roll(state, (1, 1))
         self.assertEqual(state.phase, CHOOSE_FLARE_DEED)
         self.assertEqual(state.pending.card_id, "SF_LOSE_1")
@@ -233,7 +233,7 @@ class TestDisputes(unittest.TestCase):
 
     def test_steal_from_player(self):
         state = new_game(("ada", "bea"), flare_deck=_deck("SF_WIN_1"))
-        state = _own(state, "Mercury", "bea")
+        state = own(state, "Mercury", "bea")
         state = roll(state, (1, 1))
         self.assertEqual(state.phase, CHOOSE_FLARE_DEED)
         # The victim is whoever owns the picked deed.
@@ -254,7 +254,7 @@ class TestDisputes(unittest.TestCase):
 class TestSpaceBar(unittest.TestCase):
     def test_roll_on_the_bar_draws_instead_of_moving(self):
         state = new_game(("ada", "bea"), flare_deck=_deck("SF_ADV_MERCURY"))
-        state = _seat(state, "ada", node_id="SpaceBar_Uranus")
+        state = seat(state, "ada", node_id="SpaceBar_Uranus")
         state = roll(state, (2, 3))
         self.assertEqual(state.phase, SOLAR_FLARE)
         self.assertIsInstance(state.pending, FlareReveal)
@@ -270,7 +270,7 @@ class TestSpaceBar(unittest.TestCase):
 
     def test_doubles_on_the_bar_is_still_just_a_draw(self):
         state = new_game(("ada", "bea"), flare_deck=_deck("SF_DISC_400"))
-        state = _seat(state, "ada", node_id="SpaceBar_Neptune")
+        state = seat(state, "ada", node_id="SpaceBar_Neptune")
         state = roll(state, (3, 3))
         self.assertEqual(state.phase, SOLAR_FLARE)
         self.assertEqual(state.pending.card_id, "SF_DISC_400")
@@ -278,7 +278,7 @@ class TestSpaceBar(unittest.TestCase):
 
     def test_staying_on_the_bar_draws_again(self):
         state = new_game(("ada", "bea"), flare_deck=_deck("SF_DISC_400", "SF_DISC_900"))
-        state = _seat(state, "ada", node_id="SpaceBar_Neptune")
+        state = seat(state, "ada", node_id="SpaceBar_Neptune")
         state = roll(state, (2, 3))
         state = play_solar_flare(state)
         self.assertEqual(state.phase, PRE_ROLL)
@@ -291,7 +291,7 @@ class TestSpaceBar(unittest.TestCase):
 
     def test_a_multiplier_roll_can_leave_the_bar(self):
         state = new_game(("ada", "bea"), flare_deck=_deck("SF_MULT_2"))
-        state = _seat(state, "ada", node_id="SpaceBar_Uranus", fuel=25)
+        state = seat(state, "ada", node_id="SpaceBar_Uranus", fuel=25)
         state = roll(state, (2, 3))
         self.assertEqual(state.phase, FLARE_MULTIPLIER)
         # Three pips times two: the three wells, Pluto, Charon, the lane.
@@ -300,7 +300,7 @@ class TestSpaceBar(unittest.TestCase):
 
     def test_the_bar_is_reached_by_choosing_it_at_the_branch(self):
         state = new_game(("ada", "bea"))
-        state = _seat(state, "ada", node_id="Lab_Uranus", fuel=25)
+        state = seat(state, "ada", node_id="Lab_Uranus", fuel=25)
         state = roll(state, (1, 2))
         self.assertEqual(state.phase, CHOOSE_MOVE)
         self.assertEqual(state.pending.destinations, ("SpaceBar_Uranus", "Space_Uranus_1"))
@@ -309,20 +309,6 @@ class TestSpaceBar(unittest.TestCase):
         self.assertEqual(chosen.phase, "post_roll")
         orbit = choose_destination(state, "Space_Uranus_1")
         self.assertEqual(current_player(orbit).node_id, "Space_Uranus_1")
-
-
-def _seat(state, player_id, **changes):
-    players = tuple(
-        replace(player, **changes) if player.id == player_id else player
-        for player in state.players
-    )
-    return replace(state, players=players)
-
-
-def _own(state, node_id, owner_id, *, has_station=False):
-    deeds = dict(state.deeds)
-    deeds[node_id] = DeedState(owner_id=owner_id, has_station=has_station)
-    return replace(state, deeds=deeds)
 
 
 if __name__ == "__main__":

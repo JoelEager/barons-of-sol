@@ -9,6 +9,7 @@ import unittest
 from dataclasses import replace
 
 import _paths  # noqa: F401
+from state_fixtures import own, seat  # noqa: E402
 
 from board import get_board  # noqa: E402
 from fuel import for_sale, takeover_eligible  # noqa: E402
@@ -20,7 +21,6 @@ from turn import (  # noqa: E402
     SOLAR_FLARE,
     STRANDED,
     TAKEOVER,
-    DeedState,
     TakeoverOffer,
     TurnError,
     accept_takeover,
@@ -36,20 +36,6 @@ from turn import (  # noqa: E402
 )
 
 RULES = get_board().rules
-
-
-def _seat(state, player_id, **changes):
-    players = tuple(
-        replace(player, **changes) if player.id == player_id else player
-        for player in state.players
-    )
-    return replace(state, players=players)
-
-
-def _own(state, node_id, owner_id, *, has_station=False):
-    deeds = dict(state.deeds)
-    deeds[node_id] = DeedState(owner_id=owner_id, has_station=has_station)
-    return replace(state, deeds=deeds)
 
 
 def _kinds(state):
@@ -71,33 +57,33 @@ class TestQuotes(unittest.TestCase):
         self.assertIsNone(for_sale(self.state.deeds, "Space_Earth_Jupiter_1", "ada"))
         self.assertIsNone(for_sale(self.state.deeds, "Mercury", "ada"))
 
-        owned = _own(self.state, "Dock_Solar", "ada")
+        owned = own(self.state, "Dock_Solar", "ada")
         self.assertEqual(for_sale(owned.deeds, "Dock_Solar", "ada").price, 0)
-        visitors = _own(self.state, "Dock_Solar", "bea")
+        visitors = own(self.state, "Dock_Solar", "bea")
         sale = for_sale(visitors.deeds, "Dock_Solar", "ada")
         self.assertEqual((sale.price, sale.payee_id), (10, "bea"))
 
-        stationed = _own(self.state, "Jupiter_Io", None, has_station=True)
-        # owner_id None is Syndicate. _own passes None.
+        stationed = own(self.state, "Jupiter_Io", None, has_station=True)
+        # owner_id None is Syndicate. own passes None.
         syndicate = for_sale(stationed.deeds, "Jupiter_Io", "ada")
         self.assertEqual((syndicate.price, syndicate.payee_id), (15, None))
 
     def test_owner_group_picks_the_tier(self):
-        state = _own(self.state, "Jupiter_Io", "bea", has_station=True)
+        state = own(self.state, "Jupiter_Io", "bea", has_station=True)
         self.assertEqual(for_sale(state.deeds, "Jupiter_Io", "ada").price, 15)
-        state = _own(state, "Jupiter_Elara", "bea")
-        state = _own(state, "Jupiter_Callisto", "bea")
+        state = own(state, "Jupiter_Elara", "bea")
+        state = own(state, "Jupiter_Callisto", "bea")
         sale = for_sale(state.deeds, "Jupiter_Io", "ada")
         self.assertEqual((sale.price, sale.payee_id), (25, "bea"))
         self.assertEqual(for_sale(state.deeds, "Jupiter_Io", "bea").price, 0)
 
     def test_takeover_is_a_bare_planet_or_moon_in_the_gray_band(self):
-        state = _own(self.state, "Mercury", "bea")
+        state = own(self.state, "Mercury", "bea")
         self.assertTrue(takeover_eligible(state.deeds, "Mercury", "ada", 11))
         self.assertTrue(takeover_eligible(state.deeds, "Mercury", "ada", 0))
         self.assertFalse(takeover_eligible(state.deeds, "Mercury", "ada", 12))
         self.assertFalse(takeover_eligible(state.deeds, "Mercury", "bea", 0))
-        stationed = _own(self.state, "Mercury", "bea", has_station=True)
+        stationed = own(self.state, "Mercury", "bea", has_station=True)
         self.assertFalse(takeover_eligible(stationed.deeds, "Mercury", "ada", 5))
         self.assertFalse(takeover_eligible(self.state.deeds, "Dock_Solar", "ada", 5))
         self.assertFalse(takeover_eligible(self.state.deeds, "Earth", "ada", 0))
@@ -108,7 +94,7 @@ class TestRefuel(unittest.TestCase):
         self.state = new_game(("ada", "bea"))
 
     def test_earth_sells_a_partial_fill_to_the_syndicate(self):
-        state = _seat(self.state, "ada", fuel=10)
+        state = seat(self.state, "ada", fuel=10)
         state = refuel(state, 3)
         ada = current_player(state)
         self.assertEqual(ada.fuel, 13)
@@ -116,21 +102,21 @@ class TestRefuel(unittest.TestCase):
         self.assertEqual(state.players[1].credits, RULES.start_credits)
         self.assertEqual(state.phase, PRE_ROLL)
         with self.assertRaises(TurnError):
-            refuel(_seat(state, "ada", fuel=24), 2)
-        full = refuel(_seat(state, "ada", fuel=24), 1)
+            refuel(seat(state, "ada", fuel=24), 2)
+        full = refuel(seat(state, "ada", fuel=24), 1)
         self.assertEqual(current_player(full).fuel, 25)
 
     def test_owner_draws_free_and_a_visitor_pays_the_tier(self):
-        state = _seat(self.state, "ada", node_id="Dock_Solar")
-        state = _own(state, "Dock_Solar", "ada")
-        state = refuel(_seat(state, "ada", fuel=20), 4)
+        state = seat(self.state, "ada", node_id="Dock_Solar")
+        state = own(state, "Dock_Solar", "ada")
+        state = refuel(seat(state, "ada", fuel=20), 4)
         self.assertEqual(current_player(state).fuel, 24)
         self.assertEqual(current_player(state).credits, RULES.start_credits)
 
-        state = _seat(self.state, "ada", node_id="Dock_Solar", fuel=20)
-        state = _own(state, "Dock_Solar", "bea")
-        state = _own(state, "Dock_Jupiter", "bea")
-        state = _own(state, "Dock_Uranus", "bea")
+        state = seat(self.state, "ada", node_id="Dock_Solar", fuel=20)
+        state = own(state, "Dock_Solar", "bea")
+        state = own(state, "Dock_Jupiter", "bea")
+        state = own(state, "Dock_Uranus", "bea")
         # Three docks: Solar's third tier is 20.
         state = refuel(state, 2)
         self.assertEqual(current_player(state).fuel, 22)
@@ -154,33 +140,33 @@ class TestRefuel(unittest.TestCase):
         self.assertEqual(filled.players[1].credits, RULES.start_credits)
 
         bought = buy_deed(offered)
-        free = refuel(_seat(bought, "ada", fuel=20), 5)
+        free = refuel(seat(bought, "ada", fuel=20), 5)
         self.assertEqual(current_player(free).fuel, 25)
         self.assertEqual(current_player(free).credits, current_player(bought).credits)
 
     def test_a_station_on_a_body_is_what_sells_pellets(self):
-        bare = _seat(self.state, "ada", node_id="Mercury")
-        bare = _own(bare, "Mercury", "ada")
+        bare = seat(self.state, "ada", node_id="Mercury")
+        bare = own(bare, "Mercury", "ada")
         with self.assertRaises(TurnError):
             refuel(bare, 1)
         placed = place_station(bare, "Mercury")
         self.assertTrue(placed.deeds["Mercury"].has_station)
         self.assertEqual(current_player(placed).unplaced_stations, RULES.start_stations - 1)
-        filled = refuel(_seat(placed, "ada", fuel=10), 2)
+        filled = refuel(seat(placed, "ada", fuel=10), 2)
         self.assertEqual(current_player(filled).fuel, 12)
         self.assertEqual(current_player(filled).credits, RULES.start_credits)
 
-        visitors = _seat(self.state, "ada", node_id="Mercury", fuel=10)
-        visitors = _own(visitors, "Mercury", "bea", has_station=True)
+        visitors = seat(self.state, "ada", node_id="Mercury", fuel=10)
+        visitors = own(visitors, "Mercury", "bea", has_station=True)
         filled = refuel(visitors, 1)
         self.assertEqual(current_player(filled).credits, RULES.start_credits - 25)
         self.assertEqual(filled.players[1].credits, RULES.start_credits + 25)
 
     def test_not_sold_and_not_affordable(self):
-        state = _seat(self.state, "ada", node_id="Lab_Venus", credits=10, fuel=10)
+        state = seat(self.state, "ada", node_id="Lab_Venus", credits=10, fuel=10)
         with self.assertRaises(TurnError):
             refuel(state, 1)
-        poor = _seat(self.state, "ada", credits=20, fuel=10)
+        poor = seat(self.state, "ada", credits=20, fuel=10)
         with self.assertRaises(TurnError):
             refuel(poor, 1)
         self.assertEqual(current_player(poor).fuel, 10)
@@ -214,7 +200,7 @@ class TestStations(unittest.TestCase):
     def test_place_on_a_moon_you_own_from_anywhere(self):
         owned = buy_deed(roll(self.state, (1, 3)))
         self.assertEqual(current_player(owned).node_id, "Mercury")
-        elsewhere = _seat(owned, "ada", node_id="Earth")
+        elsewhere = seat(owned, "ada", node_id="Earth")
         placed = place_station(elsewhere, "Mercury")
         self.assertEqual(current_player(placed).node_id, "Earth")
         self.assertTrue(placed.deeds["Mercury"].has_station)
@@ -231,9 +217,9 @@ class TestStations(unittest.TestCase):
         dry = replace(landed, station_supply=0)
         with self.assertRaises(TurnError):
             buy_stations(dry, 1)
-        broke = _seat(landed, "ada", unplaced_stations=0)
+        broke = seat(landed, "ada", unplaced_stations=0)
         with self.assertRaises(TurnError):
-            place_station(_own(broke, "Venus", "ada"), "Venus")
+            place_station(own(broke, "Venus", "ada"), "Venus")
 
 
 class TestStranding(unittest.TestCase):
@@ -241,7 +227,7 @@ class TestStranding(unittest.TestCase):
         self.state = new_game(("ada", "bea"))
 
     def test_a_tap_you_can_pay_blocks_the_roll_until_you_use_it(self):
-        state = _seat(self.state, "ada", node_id="Earth", fuel=0, credits=50)
+        state = seat(self.state, "ada", node_id="Earth", fuel=0, credits=50)
         with self.assertRaises(TurnError) as caught:
             roll(state, (3, 3))
         self.assertIn("refuel", str(caught.exception))
@@ -255,21 +241,21 @@ class TestStranding(unittest.TestCase):
 
     def test_one_pellet_short_of_the_price_is_stranded(self):
         # Two pellets at Earth cost 50. 24 Credits buy none.
-        state = _seat(self.state, "ada", fuel=0, credits=24)
+        state = seat(self.state, "ada", fuel=0, credits=24)
         state = roll(state, (1, 2))
         self.assertEqual(state.phase, STRANDED)
         self.assertEqual(current_player(state).fuel, 0)
         self.assertEqual(current_player(state).credits, 24)
         # One pellet in the tank, and exactly the price of the one still needed.
-        close = _seat(self.state, "ada", fuel=1, credits=25)
+        close = seat(self.state, "ada", fuel=1, credits=25)
         with self.assertRaises(TurnError):
             roll(close, (1, 2))
-        stranded = _seat(self.state, "ada", fuel=1, credits=24)
+        stranded = seat(self.state, "ada", fuel=1, credits=24)
         self.assertEqual(roll(stranded, (1, 2)).phase, STRANDED)
 
     def test_your_own_station_is_a_free_way_out(self):
-        state = _seat(self.state, "ada", node_id="Venus", fuel=0, credits=0)
-        state = _own(state, "Venus", "ada", has_station=True)
+        state = seat(self.state, "ada", node_id="Venus", fuel=0, credits=0)
+        state = own(state, "Venus", "ada", has_station=True)
         with self.assertRaises(TurnError):
             roll(state, (1, 3))
         filled = refuel(state, 2)
@@ -279,7 +265,7 @@ class TestStranding(unittest.TestCase):
         self.assertNotEqual(moved.phase, STRANDED)
 
     def test_a_bare_moon_with_no_credits_still_strands(self):
-        state = _seat(self.state, "ada", node_id="Mars", fuel=1, credits=5000)
+        state = seat(self.state, "ada", node_id="Mars", fuel=1, credits=5000)
         self.assertEqual(roll(state, (2, 2)).phase, STRANDED)
 
 
@@ -289,8 +275,8 @@ class TestTakeover(unittest.TestCase):
 
     def test_eleven_on_arrival_may_buy_the_deed_from_the_owner(self):
         # Earth to Mercury spends 4. Starting at 15 lands on 11, inside the band.
-        state = _seat(self.state, "ada", fuel=15)
-        state = _own(state, "Mercury", "bea")
+        state = seat(self.state, "ada", fuel=15)
+        state = own(state, "Mercury", "bea")
         state = roll(state, (1, 3))
         ada = current_player(state)
         self.assertEqual(ada.node_id, "Mercury")
@@ -310,8 +296,8 @@ class TestTakeover(unittest.TestCase):
         self.assertEqual(current_player(filled).credits, RULES.start_credits - 375)
 
     def test_twelve_on_arrival_is_rent(self):
-        state = _seat(self.state, "ada", fuel=16)
-        state = _own(state, "Mercury", "bea")
+        state = seat(self.state, "ada", fuel=16)
+        state = own(state, "Mercury", "bea")
         state = roll(state, (1, 3))
         self.assertEqual(current_player(state).fuel, 12)
         self.assertEqual(state.phase, POST_ROLL)
@@ -319,8 +305,8 @@ class TestTakeover(unittest.TestCase):
         self.assertEqual(state.players[1].credits, RULES.start_credits + 1035)
 
     def test_declining_owes_the_rent(self):
-        state = _seat(self.state, "ada", fuel=15, credits=100)
-        state = _own(state, "Mercury", "bea")
+        state = seat(self.state, "ada", fuel=15, credits=100)
+        state = own(state, "Mercury", "bea")
         state = roll(state, (1, 3))
         with self.assertRaises(TurnError):
             accept_takeover(state)
@@ -332,8 +318,8 @@ class TestTakeover(unittest.TestCase):
         self.assertEqual(declined.players[1].credits, RULES.start_credits)
 
     def test_a_stay_does_not_offer_the_deed_again(self):
-        state = _seat(self.state, "ada", node_id="Mercury", fuel=5)
-        state = _own(state, "Mercury", "bea")
+        state = seat(self.state, "ada", node_id="Mercury", fuel=5)
+        state = own(state, "Mercury", "bea")
         state = roll(state, (4, 3))
         self.assertEqual(state.phase, POST_ROLL)
         self.assertEqual(current_player(state).node_id, "Mercury")
@@ -342,8 +328,8 @@ class TestTakeover(unittest.TestCase):
         self.assertIn("rent_paid", _kinds(state))
 
     def test_a_station_already_there_is_rent_and_then_pellets(self):
-        state = _seat(self.state, "ada", fuel=15)
-        state = _own(state, "Mercury", "bea", has_station=True)
+        state = seat(self.state, "ada", fuel=15)
+        state = own(state, "Mercury", "bea", has_station=True)
         state = roll(state, (1, 3))
         self.assertEqual(state.phase, POST_ROLL)
         self.assertIn("rent_paid", _kinds(state))

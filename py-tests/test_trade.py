@@ -5,6 +5,7 @@ import unittest
 from dataclasses import replace
 
 import _paths  # noqa: F401
+from state_fixtures import own, seat  # noqa: E402
 
 from action_request import apply_player_action  # noqa: E402
 from game_actions import assert_can_act  # noqa: E402
@@ -15,7 +16,6 @@ from turn import (  # noqa: E402
     PRE_ROLL,
     TRADE_OFFER,
     DebtDue,
-    DeedState,
     TurnError,
     accept_trade,
     counter_trade,
@@ -28,32 +28,18 @@ from turn import (  # noqa: E402
 from turn.core import acting_player  # noqa: E402
 
 
-def _seat(state, player_id, **changes):
-    players = tuple(
-        replace(player, **changes) if player.id == player_id else player
-        for player in state.players
-    )
-    return replace(state, players=players)
-
-
-def _own(state, node_id, owner_id, *, has_station=False):
-    deeds = dict(state.deeds)
-    deeds[node_id] = DeedState(owner_id=owner_id, has_station=has_station)
-    return replace(state, deeds=deeds)
-
-
 def _credits(state, player_id):
     return next(player.credits for player in state.players if player.id == player_id)
 
 
 def _offer_venus(state=None, **credits):
     state = new_game(("ada", "bea", "cy")) if state is None else state
-    state = _own(state, "Venus", "ada", has_station=credits.pop("station", False))
+    state = own(state, "Venus", "ada", has_station=credits.pop("station", False))
     if "ada" in credits or "bea" in credits:
         if "ada" in credits:
-            state = _seat(state, "ada", credits=credits["ada"])
+            state = seat(state, "ada", credits=credits["ada"])
         if "bea" in credits:
-            state = _seat(state, "bea", credits=credits["bea"])
+            state = seat(state, "bea", credits=credits["bea"])
     return propose_trade(
         state, "bea", give_deeds=("Venus",), give_credits=0, get_deeds=(), get_credits=10,
     )
@@ -61,7 +47,7 @@ def _offer_venus(state=None, **credits):
 
 class TestProposeTrade(unittest.TestCase):
     def test_only_the_turn_owner_opens_and_only_in_three_phases(self):
-        state = _own(new_game(("ada", "bea")), "Venus", "ada")
+        state = own(new_game(("ada", "bea")), "Venus", "ada")
         self.assertEqual(state.phase, PRE_ROLL)
         with self.assertRaises(TurnError):
             apply_player_action(state, "bea", "propose_trade", {
@@ -90,13 +76,13 @@ class TestProposeTrade(unittest.TestCase):
         self.assertEqual(offered.pending.prior_pending, in_debt.pending)
 
     def test_recipient_and_terms_must_be_tradable(self):
-        state = _own(new_game(("ada", "bea", "cy")), "Venus", "ada")
-        state = _own(state, "Mercury", "bea")
+        state = own(new_game(("ada", "bea", "cy")), "Venus", "ada")
+        state = own(state, "Mercury", "bea")
         with self.assertRaises(TurnError):
             propose_trade(state, "ada", ("Venus",), 0, (), 10)
         with self.assertRaises(TurnError):
             propose_trade(state, "missing", ("Venus",), 0, (), 10)
-        eliminated = _seat(state, "cy", eliminated=True)
+        eliminated = seat(state, "cy", eliminated=True)
         with self.assertRaises(TurnError):
             propose_trade(eliminated, "cy", ("Venus",), 0, (), 10)
         with self.assertRaises(TurnError):
@@ -115,13 +101,13 @@ class TestProposeTrade(unittest.TestCase):
             propose_trade(state, "bea", ("Venus",), True, (), 10)
         with self.assertRaises(TurnError):
             propose_trade(state, "bea", ("Venus",), -1, (), 10)
-        broke = _seat(state, "ada", credits=0)
+        broke = seat(state, "ada", credits=0)
         with self.assertRaises(TurnError):
             propose_trade(broke, "bea", (), 1, ("Mercury",), 0)
-        poor = _seat(state, "bea", credits=0)
+        poor = seat(state, "bea", credits=0)
         with self.assertRaises(TurnError):
             propose_trade(poor, "bea", ("Venus",), 0, (), 1)
-        station = _own(new_game(("ada", "bea")), "Station_1", "ada")
+        station = own(new_game(("ada", "bea")), "Station_1", "ada")
         opened = propose_trade(station, "bea", ("Station_1",), 0, (), 10)
         self.assertEqual(opened.pending.give_deeds, ("Station_1",))
 
@@ -141,7 +127,7 @@ class TestProposeTrade(unittest.TestCase):
 
     def test_accept_revalidation_failure_leaves_the_negotiation_open(self):
         state = _offer_venus()
-        stolen = _own(state, "Venus", "cy")
+        stolen = own(state, "Venus", "cy")
         with self.assertRaises(TurnError):
             accept_trade(stolen)
         self.assertEqual(stolen.phase, TRADE_OFFER)
@@ -183,14 +169,14 @@ class TestCounterAndDecline(unittest.TestCase):
         self.assertEqual(declined.log[-1].player_id, "bea")
 
         debt = DebtDue("ada", "bea", 500, "Mercury")
-        short = _seat(_own(new_game(("ada", "bea")), "Venus", "ada"), "ada", credits=100)
+        short = seat(own(new_game(("ada", "bea")), "Venus", "ada"), "ada", credits=100)
         short = replace(short, phase=DEBT, pending=debt)
         still_due = decline_trade(propose_trade(short, "bea", ("Venus",), 0, (), 10))
         self.assertEqual(still_due.phase, DEBT)
         self.assertEqual(still_due.pending, debt)
         self.assertEqual(_credits(still_due, "ada"), 100)
 
-        covered = _seat(short, "ada", credits=800)
+        covered = seat(short, "ada", credits=800)
         settled = decline_trade(propose_trade(covered, "bea", ("Venus",), 0, (), 10))
         self.assertEqual(settled.phase, POST_ROLL)
         self.assertIsNone(settled.pending)
@@ -198,7 +184,7 @@ class TestCounterAndDecline(unittest.TestCase):
         self.assertEqual(_credits(settled, "bea"), 2000 + 500)
 
         paid_by_trade = propose_trade(
-            _seat(short, "bea", credits=2000), "bea", ("Venus",), 0, (), 500,
+            seat(short, "bea", credits=2000), "bea", ("Venus",), 0, (), 500,
         )
         cleared = accept_trade(paid_by_trade)
         self.assertEqual(cleared.phase, POST_ROLL)
@@ -215,7 +201,7 @@ class TestCounterAndDecline(unittest.TestCase):
 
 class TestDeclineCap(unittest.TestCase):
     def test_two_declines_block_a_third_with_that_recipient_only(self):
-        state = _own(new_game(("ada", "bea", "cy")), "Venus", "ada")
+        state = own(new_game(("ada", "bea", "cy")), "Venus", "ada")
         for _ in range(2):
             state = decline_trade(propose_trade(state, "bea", ("Venus",), 0, (), 10))
         self.assertEqual(state.trade_declines, {"bea": 2})
@@ -225,16 +211,16 @@ class TestDeclineCap(unittest.TestCase):
         self.assertEqual(other.pending.partner_id, "cy")
 
     def test_accepted_trades_do_not_count_and_the_cap_resets_on_turn_pass(self):
-        state = _own(new_game(("ada", "bea")), "Venus", "ada")
-        state = _own(state, "Mercury", "ada")
-        state = _own(state, "Mars", "ada")
+        state = own(new_game(("ada", "bea")), "Venus", "ada")
+        state = own(state, "Mercury", "ada")
+        state = own(state, "Mars", "ada")
         for node_id in ("Venus", "Mercury", "Mars"):
             state = accept_trade(propose_trade(state, "bea", (node_id,), 0, (), 1))
             self.assertEqual(state.phase, PRE_ROLL)
         self.assertEqual(state.trade_declines, {})
         self.assertEqual(state.deeds["Mars"].owner_id, "bea")
 
-        capped = _own(new_game(("ada", "bea")), "Venus", "ada")
+        capped = own(new_game(("ada", "bea")), "Venus", "ada")
         for _ in range(2):
             capped = decline_trade(propose_trade(capped, "bea", ("Venus",), 0, (), 10))
         passed = end_turn(replace(capped, phase=POST_ROLL))

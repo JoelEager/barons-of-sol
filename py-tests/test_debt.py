@@ -9,6 +9,7 @@ import unittest
 from dataclasses import replace
 
 import _paths  # noqa: F401
+from state_fixtures import own, seat  # noqa: E402
 
 from board import get_board  # noqa: E402
 from turn import (  # noqa: E402
@@ -18,7 +19,6 @@ from turn import (  # noqa: E402
     PRE_ROLL,
     STRANDED,
     DebtDue,
-    DeedState,
     TurnError,
     buyback_price,
     current_player,
@@ -35,25 +35,11 @@ from turn import (  # noqa: E402
 RULES = get_board().rules
 
 
-def _seat(state, player_id, **changes):
-    players = tuple(
-        replace(player, **changes) if player.id == player_id else player
-        for player in state.players
-    )
-    return replace(state, players=players)
-
-
-def _own(state, node_id, owner_id, *, has_station=False):
-    deeds = dict(state.deeds)
-    deeds[node_id] = DeedState(owner_id=owner_id, has_station=has_station)
-    return replace(state, deeds=deeds)
-
-
 def _mercury_debt(**ada):
     """Ada lands on Bea's Mercury and cannot pay the 1035 rent."""
     state = new_game(("ada", "bea", "cy")[:ada.pop("seats", 2)])
-    state = _own(state, "Mercury", "bea")
-    state = _seat(state, "ada", **ada)
+    state = own(state, "Mercury", "bea")
+    state = seat(state, "ada", **ada)
     state = roll(state, (1, 3))
     assert state.phase == DEBT
     assert state.pending == DebtDue("ada", "bea", 1035, "Mercury")
@@ -62,7 +48,7 @@ def _mercury_debt(**ada):
 
 class TestBuyback(unittest.TestCase):
     def test_a_deed_can_be_sold_from_anywhere(self):
-        state = _own(new_game(("ada", "bea")), "Mercury", "ada")
+        state = own(new_game(("ada", "bea")), "Mercury", "ada")
         self.assertEqual(state.phase, PRE_ROLL)
         self.assertEqual(current_player(state).node_id, "Earth")
         self.assertEqual(buyback_price(state, "Mercury"), 375)
@@ -73,7 +59,7 @@ class TestBuyback(unittest.TestCase):
         self.assertEqual(sold.phase, PRE_ROLL)
 
     def test_a_station_stays_on_the_deed_and_is_paid_for(self):
-        state = _own(new_game(("ada", "bea")), "Venus", "ada", has_station=True)
+        state = own(new_game(("ada", "bea")), "Venus", "ada", has_station=True)
         self.assertEqual(buyback_price(state, "Venus"), 475 + 500)
         sold = sell_deed(state, "Venus")
         self.assertIsNone(sold.deeds["Venus"].owner_id)
@@ -113,7 +99,7 @@ class TestDebt(unittest.TestCase):
 
     def test_tokens_and_deeds_sell_in_any_order(self):
         state = _mercury_debt(credits=0, unplaced_stations=1)
-        state = _own(state, "Venus", "ada", has_station=True)
+        state = own(state, "Venus", "ada", has_station=True)
         state = sell_deed(state, "Venus")
         self.assertEqual(state.phase, DEBT)
         self.assertEqual(current_player(state).credits, 975)
@@ -127,7 +113,7 @@ class TestDebt(unittest.TestCase):
     def test_bankruptcy_gives_the_creditor_what_is_left(self):
         # 50 + 975 for Venus with its depot falls short of the 1035 rent.
         state = _mercury_debt(credits=50, unplaced_stations=0)
-        state = _own(state, "Venus", "ada", has_station=True)
+        state = own(state, "Venus", "ada", has_station=True)
         done = declare_bankruptcy(state)
         self.assertEqual(done.phase, GAME_OVER)
         self.assertEqual(current_player(done).id, "bea")
@@ -164,7 +150,7 @@ class TestDebt(unittest.TestCase):
     def test_bankruptcy_is_refused_while_assets_can_cover_the_debt(self):
         # 100 + 975 for Venus with its depot covers the 1035.
         state = _mercury_debt(credits=100, unplaced_stations=0)
-        state = _own(state, "Venus", "ada", has_station=True)
+        state = own(state, "Venus", "ada", has_station=True)
         with self.assertRaises(TurnError):
             declare_bankruptcy(state)
         # Unplaced Fuel Depots count toward the same total.
@@ -197,8 +183,8 @@ class TestDebt(unittest.TestCase):
 class TestStranded(unittest.TestCase):
     def test_deeds_and_cash_return_to_the_syndicate_and_the_other_player_wins(self):
         state = new_game(("ada", "bea"))
-        state = _seat(state, "ada", node_id="Mars", fuel=1, credits=80, unplaced_stations=2)
-        state = _own(state, "Venus", "ada", has_station=True)
+        state = seat(state, "ada", node_id="Mars", fuel=1, credits=80, unplaced_stations=2)
+        state = own(state, "Venus", "ada", has_station=True)
         supply = state.station_supply
         stranded = roll(state, (2, 2))
         self.assertEqual(stranded.phase, STRANDED)
@@ -217,7 +203,7 @@ class TestStranded(unittest.TestCase):
 
     def test_a_third_seat_takes_the_next_turn(self):
         state = new_game(("ada", "bea", "cy"))
-        state = _seat(state, "ada", node_id="Mars", fuel=0)
+        state = seat(state, "ada", node_id="Mars", fuel=0)
         done = resolve_stranded(roll(state, (1, 2)))
         self.assertEqual(done.phase, PRE_ROLL)
         self.assertEqual(current_player(done).id, "bea")
