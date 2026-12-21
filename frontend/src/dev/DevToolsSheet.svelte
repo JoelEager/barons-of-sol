@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { modalSheet } from "../layout/modalSheet";
+  import ModalSheet from "../layout/ModalSheet.svelte";
   import type { PublicState } from "../api";
   import { FUEL_DEPOT_NAME_PLURAL } from "../config";
   import { findPlayer } from "../players/playerRows";
@@ -105,27 +105,17 @@
   }
 </script>
 
-{#if open}
-  <button
-    type="button"
-    class="backdrop"
-    aria-label="Close dev tools"
-    onclick={onClose}
-  ></button>
-  <div
-    use:modalSheet={{ close: onClose }}
-    class="sheet bos-panel bos-scroll"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="devtools-title"
-  >
-    <header class="sheet-head">
-      <h2 id="devtools-title" class="bos-display">Dev Tools</h2>
-      <button type="button" class="close-btn bos-btn" onclick={onClose} aria-label="Close dev tools">
-        ✕
-      </button>
-    </header>
-    <div class="sheet-body bos-scroll-body">
+<ModalSheet
+  {open}
+  title="Dev Tools"
+  titleId="devtools-title"
+  closeLabel="Close dev tools"
+  width="28rem"
+  maxHeight="min(94dvh, 46rem)"
+  mobileMaxHeight="min(92dvh, 46rem)"
+  bodyFontSize="0.85rem"
+  {onClose}
+>
       <p class="meta">
         v{version} · <code>{gameState.phase}</code>
       </p>
@@ -280,57 +270,9 @@
           Grant deed
         </button>
       </section>
-    </div>
-  </div>
-{/if}
+</ModalSheet>
 
 <style>
-  .backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 28;
-    border: none;
-    padding: 0;
-    margin: 0;
-    background: rgba(4, 8, 16, 0.55);
-    cursor: default;
-  }
-  .sheet {
-    position: fixed;
-    z-index: 29;
-    left: 50%;
-    top: 50%;
-    transform: translate(-50%, -50%);
-    width: min(28rem, calc(100vw - 1.25rem));
-    max-height: min(94dvh, 46rem);
-    display: flex;
-    flex-direction: column;
-    padding: 0;
-  }
-  .sheet-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    padding: 0.65rem 0.75rem 0.5rem;
-    border-bottom: 1px solid var(--bos-border);
-  }
-  .sheet-head h2 {
-    margin: 0;
-    font-size: 1rem;
-  }
-  .close-btn {
-    min-width: 2.25rem;
-    min-height: 2.25rem;
-    padding: 0;
-    line-height: 1;
-    flex-shrink: 0;
-  }
-  .sheet-body {
-    padding: 0.65rem 0.85rem 0.85rem;
-    font-size: 0.85rem;
-    line-height: 1.45;
-  }
   .meta {
     margin: 0;
     color: var(--bos-text-muted);
@@ -405,17 +347,5 @@
   .apply:disabled {
     color: var(--bos-text-muted);
     cursor: default;
-  }
-  @media (max-width: 40rem) {
-    .sheet {
-      left: 0;
-      right: 0;
-      top: auto;
-      bottom: 0;
-      transform: none;
-      width: auto;
-      max-height: min(92dvh, 46rem);
-      border-radius: var(--bos-radius-lg) var(--bos-radius-lg) 0 0;
-    }
   }
 </style>

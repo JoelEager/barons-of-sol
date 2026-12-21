@@ -1,6 +1,6 @@
 <script lang="ts">
   import { tick } from "svelte";
-  import { modalSheet } from "../layout/modalSheet";
+  import ModalSheet from "../layout/ModalSheet.svelte";
   import {
     buildHowToSections,
     parseHowToText,
@@ -33,28 +33,18 @@
   {#each parseHowToText(text) as seg, i (i)}{#if seg.em}<em>{seg.text}</em>{:else}{seg.text}{/if}{/each}
 {/snippet}
 
-{#if open}
-  <button
-    type="button"
-    class="backdrop"
-    aria-label="Close how to play"
-    onclick={onClose}
-  ></button>
-  <div
-    bind:this={panelEl}
-    use:modalSheet={{ close: onClose }}
-    class="sheet bos-panel bos-scroll"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="howto-title"
-  >
-    <header class="sheet-head">
-      <h2 id="howto-title" class="bos-display">How to Play</h2>
-      <button type="button" class="close-btn bos-btn" onclick={onClose} aria-label="Close how to play">
-        ✕
-      </button>
-    </header>
-    <div class="sheet-body bos-scroll-body">
+<ModalSheet
+  {open}
+  bind:panelEl
+  title="How to Play"
+  titleId="howto-title"
+  closeLabel="Close how to play"
+  width="26rem"
+  maxHeight="min(85dvh, 36rem)"
+  mobileMaxHeight="min(88dvh, 40rem)"
+  bodyFontSize="0.88rem"
+  {onClose}
+>
       {#each sections as section (section.id)}
         <section id="howto-{section.id}" class="block" aria-labelledby={section.title ? `howto-h-${section.id}` : undefined}>
           {#if section.title}
@@ -72,57 +62,9 @@
           {/if}
         </section>
       {/each}
-    </div>
-  </div>
-{/if}
+</ModalSheet>
 
 <style>
-  .backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 28;
-    border: none;
-    padding: 0;
-    margin: 0;
-    background: rgba(4, 8, 16, 0.55);
-    cursor: default;
-  }
-  .sheet {
-    position: fixed;
-    z-index: 29;
-    left: 50%;
-    top: 50%;
-    transform: translate(-50%, -50%);
-    width: min(26rem, calc(100vw - 1.25rem));
-    max-height: min(85dvh, 36rem);
-    display: flex;
-    flex-direction: column;
-    padding: 0;
-  }
-  .sheet-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    padding: 0.65rem 0.75rem 0.5rem;
-    border-bottom: 1px solid var(--bos-border);
-  }
-  .sheet-head h2 {
-    margin: 0;
-    font-size: 1rem;
-  }
-  .close-btn {
-    min-width: 2.25rem;
-    min-height: 2.25rem;
-    padding: 0;
-    line-height: 1;
-    flex-shrink: 0;
-  }
-  .sheet-body {
-    padding: 0.65rem 0.85rem 0.85rem;
-    font-size: 0.88rem;
-    line-height: 1.45;
-  }
   .block + .block {
     margin-top: 1rem;
     padding-top: 1rem;
@@ -145,17 +87,5 @@
   }
   .block li + li {
     margin-top: 0.35rem;
-  }
-  @media (max-width: 40rem) {
-    .sheet {
-      left: 0;
-      right: 0;
-      top: auto;
-      bottom: 0;
-      transform: none;
-      width: auto;
-      max-height: min(88dvh, 40rem);
-      border-radius: var(--bos-radius-lg) var(--bos-radius-lg) 0 0;
-    }
   }
 </style>
