@@ -42,15 +42,6 @@ export function ratchetFaceSequence(finalFace: number, seed: number): DieFrame[]
   return frames;
 }
 
-export function faceAtTime(frames: DieFrame[], ms: number): { face: number; locked: boolean } {
-  let current = frames[0];
-  for (const frame of frames) {
-    if (frame.ms > ms) break;
-    current = frame;
-  }
-  return { face: current.face, locked: current.locked };
-}
-
 export const FACE_PIPS: Record<number, readonly number[]> = {
   1: [4],
   2: [0, 8],

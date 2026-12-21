@@ -1,18 +1,6 @@
 import type { BoardNode, NodeKind } from "./board";
 import markerArt from "./markerArt.json";
 
-/** Deed-bearing bodies use spheres; facilities use their category icon. */
-export const LOCATION_KINDS: NodeKind[] = [
-  "body",
-  "station",
-  "dock",
-  "lab",
-  "space",
-  "space_bar",
-  "well_orbit",
-  "well_pull",
-];
-
 export function usesDeedMarker(node: BoardNode): boolean {
   return node.kind === "body" && Boolean(node.deed);
 }

@@ -372,13 +372,3 @@ export function playEventSoundCues(
     playSoundEffect(cue.key, { delayMs: cue.delayMs, volumeScale: cue.volumeScale });
   }
 }
-
-export function consumeNewSoundEvents(
-  log: readonly GameEvent[],
-  cursor: number,
-): { events: GameEvent[]; cursor: number } {
-  if (cursor < 0 || cursor > log.length) {
-    return { events: [], cursor: log.length };
-  }
-  return { events: log.slice(cursor), cursor: log.length };
-}

@@ -6,7 +6,6 @@ import type { GameEvent } from "../../src/api";
 import {
   collapseSoundCues,
   configureSoundEffects,
-  consumeNewSoundEvents,
   EVENT_CUE_GAP_MS,
   installUiSoundEffects,
   loadSoundPreferences,
@@ -108,20 +107,6 @@ describe("sound event cues", () => {
     const moved = event("moved", { dice: [2, 3], path: ["Earth", "Mars"] });
     expect(soundCuesForEvents([moved], "ada", [choice]).map((cue) => cue.key)).toEqual([]);
     expect(soundCuesForEvents([choice, moved], "ada").map((cue) => cue.key)).toEqual(["dice-roll"]);
-  });
-});
-
-describe("sound event log cursor", () => {
-  it("suppresses the historical log on first use", () => {
-    const result = consumeNewSoundEvents([event("game_started")], -1);
-    expect(result.events).toEqual([]);
-    expect(result.cursor).toBe(1);
-  });
-
-  it("returns only appended events", () => {
-    const log = [event("game_started"), event("moved")];
-    expect(consumeNewSoundEvents(log, 1).events).toEqual([log[1]]);
-    expect(consumeNewSoundEvents(log, 1).cursor).toBe(2);
   });
 });
 

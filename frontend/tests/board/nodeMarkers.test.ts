@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { board } from "../../src/board/board";
 import {
-  LOCATION_KINDS,
   MOON_BODY_DISK_RADIUS,
   bodyDiskRadius,
   locationIconPath,
@@ -19,7 +18,6 @@ describe("nodeMarkers", () => {
         expect(path).toBeNull();
       } else {
         expect(path).toBeTruthy();
-        expect(LOCATION_KINDS).toContain(node.kind);
       }
     }
     for (const kind of ["dock", "lab"] as const) {

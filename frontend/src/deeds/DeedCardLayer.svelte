@@ -22,7 +22,6 @@
   let { nodeId, deeds, players, mobile = false, anchor = null, onClose }: Props = $props();
 
   let panelEl: HTMLDivElement | undefined = $state();
-  let backdropEl: HTMLButtonElement | undefined = $state();
 
   let panelStyle = $state("");
 
@@ -83,7 +82,6 @@
     type="button"
     class="backdrop"
     class:mobile
-    bind:this={backdropEl}
     aria-label="Close deed card"
     onclick={onClose}
   ></button>
