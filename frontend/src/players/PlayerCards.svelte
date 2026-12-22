@@ -8,6 +8,7 @@
   import { buildFuelGaugeModel } from "./fuelGaugeModel";
   import { formatNumber } from "../format";
   import { shieldMapGestures } from "../layout/panelGesture";
+  import PlayerStatsSheet from "./PlayerStatsSheet.svelte";
   import type { DeedRow, PlayerRow, PublicState } from "../api";
 
   interface Props {
@@ -31,6 +32,10 @@
   }: Props = $props();
 
   let expandedIds = $state<string[]>([]);
+  let statsPlayerId = $state<string | null>(null);
+  const statsPlayer = $derived(
+    gameState.players.find((player) => player.id === statsPlayerId) ?? null,
+  );
   const activePlayerId = $derived(currentPlayerId || gameState.currentPlayerId);
 
   const groups = $derived(deedsGroupedByPlayer(gameState.players, deeds));
@@ -75,6 +80,16 @@
     const depots = player.unplaced_stations === 1 ? "Depot" : "Depots";
     const deedsWord = deedCount === 1 ? "deed" : "deeds";
     return `${formatNumber(player.credits)} Cr · ${formatNumber(player.unplaced_stations)} ${depots} · ${formatNumber(deedCount)} ${deedsWord}`;
+  }
+
+  /** The cards panel's backdrop-filter would trap a fixed dialog inside it. */
+  function portal(node: HTMLElement) {
+    document.body.appendChild(node);
+    return {
+      destroy() {
+        node.remove();
+      },
+    };
   }
 
   function toggle(playerId: string) {
@@ -195,16 +210,53 @@
             </div>
           {/if}
         </div>
-        <button
-          type="button"
-          class="chevron"
-          aria-expanded={open}
-          aria-label={open
-            ? `Collapse ${player.name}'s details`
-            : `Expand ${player.name}'s details`}
-        >
-          {open ? "▾" : "▸"}
-        </button>
+        <div class="corner-col">
+          <button
+            type="button"
+            class="stats-btn"
+            aria-label={`View ${player.name}'s stats`}
+            title="Player stats"
+            onclick={(event) => {
+              event.stopPropagation();
+              statsPlayerId = player.id;
+            }}
+          >
+            <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+              <path
+                d="M5.7 2.6H4.2A1.2 1.2 0 0 0 3 3.8V13.6a1.2 1.2 0 0 0 1.2 1.2h7.6a1.2 1.2 0 0 0 1.2-1.2V3.8a1.2 1.2 0 0 0-1.2-1.2h-1.5"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.3"
+              />
+              <rect
+                x="5.6"
+                y="1.2"
+                width="4.8"
+                height="2.4"
+                rx="1"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.3"
+              />
+              <path
+                d="M5.6 7.4h4.8M5.6 10h4.8M5.6 12.6h3"
+                stroke="currentColor"
+                stroke-width="1.2"
+                stroke-linecap="round"
+              />
+            </svg>
+          </button>
+          <button
+            type="button"
+            class="chevron"
+            aria-expanded={open}
+            aria-label={open
+              ? `Collapse ${player.name}'s details`
+              : `Expand ${player.name}'s details`}
+          >
+            {open ? "▾" : "▸"}
+          </button>
+        </div>
       </div>
       {#if open && deedsForPlayer.length > 0}
         <div class="deeds">
@@ -216,6 +268,16 @@
     </article>
     {/each}
   </div>
+</div>
+
+<div use:portal>
+  <PlayerStatsSheet
+    open={statsPlayer !== null}
+    player={statsPlayer}
+    players={gameState.players}
+    log={gameState.log ?? []}
+    onClose={() => (statsPlayerId = null)}
+  />
 </div>
 
 <style>
@@ -406,11 +468,43 @@
     line-height: 1;
     flex-shrink: 0;
   }
+  .corner-col {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+  .stats-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.35rem;
+    height: 1.35rem;
+    padding: 0;
+    border: 1px solid var(--bos-border);
+    border-radius: var(--bos-radius-sm);
+    background: rgba(12, 20, 36, 0.6);
+    color: var(--bos-text-muted);
+    cursor: pointer;
+    line-height: 1;
+  }
+  .stats-btn:hover {
+    border-color: var(--bos-neon-cyan);
+    color: var(--bos-neon-cyan);
+  }
+  .stats-btn:focus-visible {
+    outline: 2px solid var(--bos-focus);
+    outline-offset: 1px;
+  }
+  .stats-btn svg {
+    width: 0.8rem;
+    height: 0.8rem;
+  }
   .chevron {
     color: var(--bos-neon-cyan);
     font-size: 1rem;
     line-height: 1;
-    align-self: flex-end;
     border: none;
     background: transparent;
     padding: 0;
