@@ -12,6 +12,7 @@ import {
 } from "../config";
 import type { HowToSectionId } from "../howto/howToSections";
 import { nodeLabel } from "../board/nodeNames";
+import { formatNumber } from "../format";
 
 export type AffordanceCause = "blocking" | "location" | "state" | "credits";
 
@@ -110,7 +111,7 @@ export function pelletOptions(
     const name = count === 1 ? FUEL_UNIT_NAME_SINGULAR : FUEL_UNIT_NAME;
     options.push({
       count,
-      label: `${count} ${name}`,
+      label: `${formatNumber(count)} ${name}`,
       disabled: count * price > player.credits,
     });
   }
@@ -350,14 +351,14 @@ function landingHint(
     return `Draws ${FLARE_DECK_NAME} cards until a card moves you`;
   }
   if (node.kind === "station") {
-    if (node.bonus?.type === "credits") return `+${node.bonus.amount} ${CURRENCY_NAME}`;
-    if (node.bonus?.type === "free_station") return `+${node.bonus.amount} ${FUEL_DEPOT_NAME}`;
+    if (node.bonus?.type === "credits") return `+${formatNumber(node.bonus.amount)} ${CURRENCY_NAME}`;
+    if (node.bonus?.type === "free_station") return `+${formatNumber(node.bonus.amount)} ${FUEL_DEPOT_NAME}`;
     return "";
   }
-  if (node.start) return `+${board.rules.landEarthCredits} ${CURRENCY_NAME}`;
+  if (node.start) return `+${formatNumber(board.rules.landEarthCredits)} ${CURRENCY_NAME}`;
   if (node.deed) {
     const ownerId = deeds[nodeId]?.owner_id;
-    if (!ownerId) return `Deed for sale · ${node.deed.price} ${CURRENCY_NAME}`;
+    if (!ownerId) return `Deed for sale · ${formatNumber(node.deed.price)} ${CURRENCY_NAME}`;
     return ownerId === playerId ? "Your deed" : "Rent due";
   }
   return "Open space";

@@ -7,6 +7,7 @@
   import { playerDisplayName } from "../players/playerNames";
   import { findPlayer } from "../players/playerRows";
   import DeedGroupList from "../deeds/DeedGroupList.svelte";
+  import { formatNumber } from "../format";
   import {
     MAX_TRADE_COUNTERS,
     declineReason,
@@ -281,8 +282,8 @@
     {#if mode !== "respond"}
       <footer class="summary">
         <p>
-          Give {giveDeeds.length} {giveDeeds.length === 1 ? "deed" : "deeds"}, {giveParsed ?? 0} {CURRENCY_NAME}
-          · Get {getDeeds.length} {getDeeds.length === 1 ? "deed" : "deeds"}, {getParsed ?? 0} {CURRENCY_NAME}
+          Give {formatNumber(giveDeeds.length)} {giveDeeds.length === 1 ? "deed" : "deeds"}, {formatNumber(giveParsed ?? 0)} {CURRENCY_NAME}
+          · Get {formatNumber(getDeeds.length)} {getDeeds.length === 1 ? "deed" : "deeds"}, {formatNumber(getParsed ?? 0)} {CURRENCY_NAME}
         </p>
         <div class="row">
           {#if narrow}
@@ -359,7 +360,7 @@
     {deeds.length
       ? deeds.map((id) => `${nodeLabel(id)}${gameState.deeds[id]?.has_station ? ` (${FUEL_DEPOT_NAME})` : ""}`).join(", ")
       : "no deeds"}
-    · {credits} {CURRENCY_NAME}
+    · {formatNumber(credits)} {CURRENCY_NAME}
   </p>
 {/snippet}
 
@@ -374,12 +375,12 @@
     {#each [impact.you, impact.them] as party (party.playerId)}
       <p>
         <strong>{playerDisplayName(party.playerId, gameState.players) || "—"}</strong>
-        {party.creditsBefore} → {party.creditsAfter} {CURRENCY_NAME}
+        {formatNumber(party.creditsBefore)} → {formatNumber(party.creditsAfter)} {CURRENCY_NAME}
       </p>
       {#each party.groups as group (group.groupId)}
         <p class="group-line">
-          {group.groupName}: {group.beforeCount} {group.beforeCount === 1 ? "deed" : "deeds"}, rent {group.beforeRent}
-          → {group.afterCount} {group.afterCount === 1 ? "deed" : "deeds"}, rent {group.afterRent}
+          {group.groupName}: {formatNumber(group.beforeCount)} {group.beforeCount === 1 ? "deed" : "deeds"}, rent {formatNumber(group.beforeRent)}
+          → {formatNumber(group.afterCount)} {group.afterCount === 1 ? "deed" : "deeds"}, rent {formatNumber(group.afterRent)}
         </p>
       {/each}
     {/each}

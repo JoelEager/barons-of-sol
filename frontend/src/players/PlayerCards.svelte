@@ -6,6 +6,7 @@
   import { groupColor, playerShipColor } from "../board/boardLayout";
   import { FUEL_UNIT_NAME, GROUP_NAMES } from "../config";
   import { buildFuelGaugeModel } from "./fuelGaugeModel";
+  import { formatNumber } from "../format";
   import { shieldMapGestures } from "../layout/panelGesture";
   import type { DeedRow, PlayerRow, PublicState } from "../api";
 
@@ -73,7 +74,7 @@
   function statsMeta(player: PlayerRow, deedCount: number): string {
     const depots = player.unplaced_stations === 1 ? "Depot" : "Depots";
     const deedsWord = deedCount === 1 ? "deed" : "deeds";
-    return `${player.credits} Cr · ${player.unplaced_stations} ${depots} · ${deedCount} ${deedsWord}`;
+    return `${formatNumber(player.credits)} Cr · ${formatNumber(player.unplaced_stations)} ${depots} · ${formatNumber(deedCount)} ${deedsWord}`;
   }
 
   function toggle(playerId: string) {
@@ -145,7 +146,7 @@
                       aria-valuemin={0}
                       aria-valuemax={board.rules.maxFuel}
                       aria-valuenow={fuelGauge.displayFuel}
-                      aria-label="{FUEL_UNIT_NAME} {fuelGauge.displayFuel} of {board.rules.maxFuel}"
+                      aria-label="{FUEL_UNIT_NAME} {formatNumber(fuelGauge.displayFuel)} of {formatNumber(board.rules.maxFuel)}"
                     >
                       {#each fuelGauge.segments as segment (segment.index)}
                         <span

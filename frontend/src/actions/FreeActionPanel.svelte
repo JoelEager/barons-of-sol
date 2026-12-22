@@ -21,6 +21,7 @@
     placeStationTargets,
   } from "./actions";
   import { findPlayer } from "../players/playerRows";
+  import { formatNumber } from "../format";
   import type { ActionHelpLine } from "./actionPanelHelp";
   import ActionHelpNote from "./ActionHelpNote.svelte";
 
@@ -66,7 +67,7 @@
   const pelletPrice = $derived(me ? fusionPelletPrice(me, gameState.deeds) : null);
   const pelletChoices = $derived(me ? pelletOptions(me, gameState.deeds) : []);
   const refuelLabel = $derived(
-    pelletPrice === null ? "Buy" : `Buy (${pelletCount * pelletPrice} Cr)`,
+    pelletPrice === null ? "Buy" : `Buy (${formatNumber(pelletCount * pelletPrice)} Cr)`,
   );
   const fillPellets = $derived(me ? pelletsToFillTank(me) : 0);
   const fillRule = $derived(
@@ -90,7 +91,7 @@
       const value = deedSaleValue(nodeId, gameState.deeds);
       return {
         nodeId,
-        label: value === null ? nodeLabel(nodeId) : `${nodeLabel(nodeId)} (+${value} Cr)`,
+        label: value === null ? nodeLabel(nodeId) : `${nodeLabel(nodeId)} (+${formatNumber(value)} Cr)`,
       };
     }),
   );
@@ -152,7 +153,7 @@
     class="compact"
     disabled={!fillRule.ok}
     onclick={() => act("refuel", { pellets: fillPellets })}
-  >Fill Tank{pelletPrice !== null && fillPellets > 0 ? ` (${fillPellets * pelletPrice} Cr)` : ""}</button>
+  >Fill Tank{pelletPrice !== null && fillPellets > 0 ? ` (${formatNumber(fillPellets * pelletPrice)} Cr)` : ""}</button>
 </div>
 <ActionHelpNote {actionHelp} {onOpenHowTo} />
 <div class="row tight">

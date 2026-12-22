@@ -22,6 +22,7 @@
     visitorRent,
   } from "./deedEconomics";
   import { playerDisplayName } from "../players/playerNames";
+  import { formatNumber } from "../format";
 
   interface Props {
     nodeId: string;
@@ -67,7 +68,7 @@
   );
   const headSub = $derived(
     deed
-      ? `${deed.price} ${CURRENCY_NAME} · ${ownerLabel === "Unowned" ? "Unowned" : `Owned by ${ownerLabel}`}`
+      ? `${formatNumber(deed.price)} ${CURRENCY_NAME} · ${ownerLabel === "Unowned" ? "Unowned" : `Owned by ${ownerLabel}`}`
       : "Not for sale",
   );
   const stationIncome = $derived(
@@ -90,12 +91,12 @@
   const incomeLabel = $derived.by(() => {
     if (!stationIncome) return "";
     if (stationIncome.type === "credits") {
-      return `${stationIncome.amount}`;
+      return `${formatNumber(stationIncome.amount)}`;
     }
     const count = stationIncome.amount;
     return count === 1
       ? `1 ${FUEL_DEPOT_NAME}`
-      : `${count} ${FUEL_DEPOT_NAME_PLURAL}`;
+      : `${formatNumber(count)} ${FUEL_DEPOT_NAME_PLURAL}`;
   });
 
   function memberOwnerColor(memberId: string): string {
@@ -179,7 +180,7 @@
           </div>
         </div>
         <p class="station-deed-note">
-          Passing {nodeLabel(node.id)} pays {board.rules.passEarthCredits} {CURRENCY_NAME}.
+          Passing {nodeLabel(node.id)} pays {formatNumber(board.rules.passEarthCredits)} {CURRENCY_NAME}.
         </p>
       {:else if stationIncome}
         <div class="hero bos-tabular">
@@ -222,9 +223,10 @@
             {#each deed.rent ?? [] as amount, index (index)}
               <tr class:current={tierIndex === index}>
                 <td>{index + 1}</td>
-                <td>{amount}</td>
+                <td>{formatNumber(amount)}</td>
                 {#if deed.fuel.length > 0}
-                  <td>{deed.fuel[index] ?? "—"}</td>
+                  {@const fuelCell = deed.fuel[index]}
+                  <td>{fuelCell === undefined ? "—" : formatNumber(fuelCell)}</td>
                 {/if}
               </tr>
             {/each}

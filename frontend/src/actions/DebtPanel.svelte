@@ -6,6 +6,7 @@
   import type { DebtPending } from "../pending";
   import { playerDisplayName } from "../players/playerNames";
   import { findPlayer } from "../players/playerRows";
+  import { formatNumber } from "../format";
   import {
     canDeclareBankruptcy,
     canSellDeed,
@@ -58,7 +59,7 @@
       const value = deedSaleValue(nodeId, gameState.deeds);
       return {
         nodeId,
-        label: value === null ? nodeLabel(nodeId) : `${nodeLabel(nodeId)} (+${value} Cr)`,
+        label: value === null ? nodeLabel(nodeId) : `${nodeLabel(nodeId)} (+${formatNumber(value)} Cr)`,
       };
     }),
   );
@@ -66,16 +67,16 @@
     if (!me || !pending) return "";
     const total = liquidationValue(me, gameState.deeds);
     if (bankruptcyRule.ok) {
-      return `Credits and assets total ${total} ${CURRENCY_NAME}. Declare bankruptcy or trade with other players to get a better price.`;
+      return `Credits and assets total ${formatNumber(total)} ${CURRENCY_NAME}. Declare bankruptcy or trade with other players to get a better price.`;
     }
-    return `Credits and assets total ${total} ${CURRENCY_NAME}. Sell assets or trade to cover the deficit.`;
+    return `Credits and assets total ${formatNumber(total)} ${CURRENCY_NAME}. Sell assets or trade to cover the deficit.`;
   });
 </script>
 
 <ActionHelpNote {actionHelp} {onOpenHowTo} />
 {#if pending}
   <p>
-    Debt: {pending.amount} {CURRENCY_NAME} to {playerDisplayName(pending.creditor_id, gameState.players)}
+    Debt: {formatNumber(pending.amount)} {CURRENCY_NAME} to {playerDisplayName(pending.creditor_id, gameState.players)}
     after landing on {nodeLabel(pending.node_id)}.
   </p>
 {/if}

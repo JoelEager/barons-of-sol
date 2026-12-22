@@ -12,6 +12,7 @@ import {
   FUEL_UNIT_NAME_SINGULAR,
   GROUP_NAMES,
 } from "../config";
+import { formatNumber } from "../format";
 
 export type { GameEvent };
 
@@ -119,7 +120,7 @@ function formatDice(dice: number[] | null | undefined): string {
 
 function tradeSide(deeds: string[] | undefined, credits: number | undefined): string {
   const parts = (deeds ?? []).map((id) => spaceLabel(id));
-  if (credits) parts.push(`${credits} ${CURRENCY_NAME}`);
+  if (credits) parts.push(`${formatNumber(credits)} ${CURRENCY_NAME}`);
   return parts.length > 0 ? parts.join(", ") : `0 ${CURRENCY_NAME}`;
 }
 
@@ -128,12 +129,12 @@ export function holdingsSummary(event: GameEvent): string | null {
   const holdings = event.holdings;
   if (!holdings) return null;
   const parts: string[] = [];
-  if (holdings.credits) parts.push(`${holdings.credits} ${CURRENCY_NAME}`);
+  if (holdings.credits) parts.push(`${formatNumber(holdings.credits)} ${CURRENCY_NAME}`);
   const deedCount = holdings.deeds?.length ?? 0;
-  if (deedCount) parts.push(`${deedCount} ${deedCount === 1 ? "deed" : "deeds"}`);
+  if (deedCount) parts.push(`${formatNumber(deedCount)} ${deedCount === 1 ? "deed" : "deeds"}`);
   if (holdings.stations) {
     parts.push(
-      `${holdings.stations} ${holdings.stations === 1 ? FUEL_DEPOT_NAME : FUEL_DEPOT_NAME_PLURAL}`,
+      `${formatNumber(holdings.stations)} ${holdings.stations === 1 ? FUEL_DEPOT_NAME : FUEL_DEPOT_NAME_PLURAL}`,
     );
   }
   return parts.length > 0 ? parts.join(", ") : "nothing";
@@ -236,23 +237,23 @@ export function turnEventFragment(
     case "space_bar":
       return "Drew a flare instead of rolling";
     case "rent_paid":
-      return `Paid ${event.amount ?? 0} ${CURRENCY_NAME} rent`;
+      return `Paid ${formatNumber(event.amount ?? 0)} ${CURRENCY_NAME} rent`;
     case "bought":
       return `Bought ${spaceLabel(event.node_id)}`;
     case "takeover":
       return `Took ${spaceLabel(event.node_id)} from ${playerName(event.other_id ?? "?")}`;
     case "refueled":
-      return `Refueled (${event.amount ?? 0} ${FUEL_UNIT_NAME})`;
+      return `Refueled (${formatNumber(event.amount ?? 0)} ${FUEL_UNIT_NAME})`;
     case "placed_station":
       return `Placed a ${FUEL_DEPOT_NAME} at ${spaceLabel(event.node_id)}`;
     case "debt":
-      return `Owes ${event.amount ?? 0} ${CURRENCY_NAME}`;
+      return `Owes ${formatNumber(event.amount ?? 0)} ${CURRENCY_NAME}`;
     case "bankrupt":
       return "Declared bankruptcy";
     case "eliminated":
       return "Eliminated";
     case "camp_warning":
-      return `Camping at ${spaceLabel(event.node_id)}; ${event.amount ?? 0} ${event.amount === 1 ? "turn" : "turns"} left to move`;
+      return `Camping at ${spaceLabel(event.node_id)}; ${formatNumber(event.amount ?? 0)} ${event.amount === 1 ? "turn" : "turns"} left to move`;
     case "stranded":
       return `Stranded at ${spaceLabel(event.node_id)}`;
     case "game_started":
@@ -283,6 +284,12 @@ export function summarizeTurn(
   return parts.join("; ");
 }
 
+function formatDetail(detail: string | null | undefined): string {
+  return detail === null || detail === undefined
+    ? "?"
+    : formatNumber(Number(detail));
+}
+
 export function describeEvent(
   event: GameEvent,
   labels: EventLogLabels,
@@ -299,7 +306,7 @@ export function describeEvent(
       const fuel =
         event.amount === null || event.amount === undefined || event.amount === 0
           ? ""
-          : `; spent ${event.amount} ${event.amount === 1 ? FUEL_UNIT_NAME_SINGULAR : FUEL_UNIT_NAME}`;
+          : `; spent ${formatNumber(event.amount)} ${event.amount === 1 ? FUEL_UNIT_NAME_SINGULAR : FUEL_UNIT_NAME}`;
       return `${who} rolled ${formatDice(event.dice)}; moved to ${spaceLabel(event.node_id)}${fuel}`;
     }
     case "choose_move":
@@ -317,7 +324,7 @@ export function describeEvent(
     case "space_bar":
       return `${who} skipped rolling at ${spaceLabel(event.node_id)}`;
     case "stranded":
-      return `${who} is stranded at ${spaceLabel(event.node_id)} with ${event.amount ?? 0} fuel`;
+      return `${who} is stranded at ${spaceLabel(event.node_id)} with ${formatNumber(event.amount ?? 0)} fuel`;
     case "flare_drawn": {
       const cardTitle = event.detail ? FLARE_CARDS[event.detail]?.title : undefined;
       return `${who} drew ${FLARE_DECK_NAME}: ${cardTitle ?? event.node_id ?? event.detail ?? "unknown card"}`;
@@ -325,16 +332,16 @@ export function describeEvent(
     case "flare_advance": {
       const destination = spaceLabel(event.node_id);
       const stayed = previousNode === event.node_id ? "; already there" : "";
-      return `${who} advanced to ${destination}${stayed}; cost ${event.amount ?? 0} ${FUEL_UNIT_NAME}`;
+      return `${who} advanced to ${destination}${stayed}; cost ${formatNumber(event.amount ?? 0)} ${FUEL_UNIT_NAME}`;
     }
     case "flare_discover":
-      return `${who} discovered ${event.amount ?? 0} ${CURRENCY_NAME}`;
+      return `${who} discovered ${formatNumber(event.amount ?? 0)} ${CURRENCY_NAME}`;
     case "flare_meteor":
       return event.detail === "insufficient_fuel"
         ? `${who} could not pay the meteor's fuel cost`
-        : `${who} weathered a meteor; cost ${event.amount ?? 0} ${FUEL_UNIT_NAME}`;
+        : `${who} weathered a meteor; cost ${formatNumber(event.amount ?? 0)} ${FUEL_UNIT_NAME}`;
     case "flare_fuel_short":
-      return `${who} could not pay the ${FLARE_DECK_NAME}'s ${event.amount ?? 0}-pellet cost`;
+      return `${who} could not pay the ${FLARE_DECK_NAME}'s ${formatNumber(event.amount ?? 0)}-pellet cost`;
     case "flare_lost_deed":
       return `${who} returned ${spaceLabel(event.node_id)} to ${BANK_NAME}`;
     case "flare_won_deed":
@@ -348,19 +355,19 @@ export function describeEvent(
     case "flare_multiplier_choice":
       return `${who} rolled flare × move ${formatDice(event.dice)}; choose a landing`;
     case "rent_paid":
-      return `${who} paid ${event.amount ?? 0} ${CURRENCY_NAME} rent to ${labels.playerName(event.other_id ?? "?")} at ${spaceLabel(event.node_id)}`;
+      return `${who} paid ${formatNumber(event.amount ?? 0)} ${CURRENCY_NAME} rent to ${labels.playerName(event.other_id ?? "?")} at ${spaceLabel(event.node_id)}`;
     case "debt":
-      return `${who} owes ${event.amount ?? 0} ${CURRENCY_NAME} to ${labels.playerName(event.other_id ?? "?")} for ${spaceLabel(event.node_id)}`;
+      return `${who} owes ${formatNumber(event.amount ?? 0)} ${CURRENCY_NAME} to ${labels.playerName(event.other_id ?? "?")} for ${spaceLabel(event.node_id)}`;
     case "debt_paid":
-      return `${who} settled a debt of ${event.amount ?? 0} ${CURRENCY_NAME}`;
+      return `${who} settled a debt of ${formatNumber(event.amount ?? 0)} ${CURRENCY_NAME}`;
     case "bankrupt": {
       const creditor = labels.playerName(event.other_id ?? "?");
       const received = holdingsSummary(event);
       const handoff = received ? `${creditor} received ${received}` : `holdings went to ${creditor}`;
-      return `${who} declared bankruptcy; ${handoff} (debt ${event.amount ?? 0} ${CURRENCY_NAME} at ${spaceLabel(event.node_id)})`;
+      return `${who} declared bankruptcy; ${handoff} (debt ${formatNumber(event.amount ?? 0)} ${CURRENCY_NAME} at ${spaceLabel(event.node_id)})`;
     }
     case "refueled": {
-      const pellets = `${event.amount ?? 0} ${event.amount === 1 ? FUEL_UNIT_NAME_SINGULAR : FUEL_UNIT_NAME}`;
+      const pellets = `${formatNumber(event.amount ?? 0)} ${event.amount === 1 ? FUEL_UNIT_NAME_SINGULAR : FUEL_UNIT_NAME}`;
       if (event.detail === "0") {
         return `${who} refueled ${pellets} at ${spaceLabel(event.node_id)}`;
       }
@@ -368,41 +375,41 @@ export function describeEvent(
         event.other_id && event.other_id !== event.player_id
           ? ` from ${labels.playerName(event.other_id)}`
           : "";
-      return `${who} bought ${pellets}${seller} at ${spaceLabel(event.node_id)} for ${event.detail ?? "?"} ${CURRENCY_NAME}`;
+      return `${who} bought ${pellets}${seller} at ${spaceLabel(event.node_id)} for ${formatDetail(event.detail)} ${CURRENCY_NAME}`;
     }
     case "bought_stations":
-      return `${who} bought ${event.amount ?? 0} ${event.amount === 1 ? FUEL_DEPOT_NAME : FUEL_DEPOT_NAME_PLURAL} from ${BANK_NAME} at ${spaceLabel(event.node_id)}`;
+      return `${who} bought ${formatNumber(event.amount ?? 0)} ${event.amount === 1 ? FUEL_DEPOT_NAME : FUEL_DEPOT_NAME_PLURAL} from ${BANK_NAME} at ${spaceLabel(event.node_id)}`;
     case "placed_station":
       return `${who} placed a ${FUEL_DEPOT_NAME} on ${spaceLabel(event.node_id)}`;
     case "sold_tokens":
-      return `${who} sold ${event.amount ?? 0} ${event.amount === 1 ? FUEL_DEPOT_NAME : FUEL_DEPOT_NAME_PLURAL} to ${BANK_NAME} for ${event.detail ?? "?"} ${CURRENCY_NAME}`;
+      return `${who} sold ${formatNumber(event.amount ?? 0)} ${event.amount === 1 ? FUEL_DEPOT_NAME : FUEL_DEPOT_NAME_PLURAL} to ${BANK_NAME} for ${formatDetail(event.detail)} ${CURRENCY_NAME}`;
     case "sold_deed":
-      return `${who} sold ${spaceLabel(event.node_id)} to ${BANK_NAME} for ${event.amount ?? 0} ${CURRENCY_NAME}`;
+      return `${who} sold ${spaceLabel(event.node_id)} to ${BANK_NAME} for ${formatNumber(event.amount ?? 0)} ${CURRENCY_NAME}`;
     case "bought":
-      return `${who} bought ${spaceLabel(event.node_id)} from ${BANK_NAME} for ${event.amount ?? 0} ${CURRENCY_NAME}`;
+      return `${who} bought ${spaceLabel(event.node_id)} from ${BANK_NAME} for ${formatNumber(event.amount ?? 0)} ${CURRENCY_NAME}`;
     case "declined_buy":
-      return `${who} declined to buy ${spaceLabel(event.node_id)} (${event.amount ?? 0} ${CURRENCY_NAME})`;
+      return `${who} declined to buy ${spaceLabel(event.node_id)} (${formatNumber(event.amount ?? 0)} ${CURRENCY_NAME})`;
     case "takeover":
-      return `${who} took ${spaceLabel(event.node_id)} from ${labels.playerName(event.other_id ?? "?")} for ${event.amount ?? 0} ${CURRENCY_NAME}`;
+      return `${who} took ${spaceLabel(event.node_id)} from ${labels.playerName(event.other_id ?? "?")} for ${formatNumber(event.amount ?? 0)} ${CURRENCY_NAME}`;
     case "declined_takeover":
       return `${who} declined takeover of ${spaceLabel(event.node_id)} from ${labels.playerName(event.other_id ?? "?")}`;
     case "takeover_offer":
-      return `${who} may take ${spaceLabel(event.node_id)} from ${labels.playerName(event.other_id ?? "?")} for ${event.amount ?? 0} ${CURRENCY_NAME} instead of rent`;
+      return `${who} may take ${spaceLabel(event.node_id)} from ${labels.playerName(event.other_id ?? "?")} for ${formatNumber(event.amount ?? 0)} ${CURRENCY_NAME} instead of rent`;
     case "buy_offer":
-      return `${who} may buy ${spaceLabel(event.node_id)} from ${BANK_NAME} for ${event.amount ?? 0} ${CURRENCY_NAME}`;
+      return `${who} may buy ${spaceLabel(event.node_id)} from ${BANK_NAME} for ${formatNumber(event.amount ?? 0)} ${CURRENCY_NAME}`;
     case "passed_earth":
-      return `${who} passed ${spaceLabel("Earth")} and collected ${event.amount ?? 0} ${CURRENCY_NAME}`;
+      return `${who} passed ${spaceLabel("Earth")} and collected ${formatNumber(event.amount ?? 0)} ${CURRENCY_NAME}`;
     case "landed_earth":
-      return `${who} landed on ${spaceLabel("Earth")} and collected ${event.amount ?? 0} ${CURRENCY_NAME}`;
+      return `${who} landed on ${spaceLabel("Earth")} and collected ${formatNumber(event.amount ?? 0)} ${CURRENCY_NAME}`;
     case "station_bonus":
       if (event.detail === "free_station") {
-        return `${who} received ${event.amount ?? 0} free ${event.amount === 1 ? FUEL_DEPOT_NAME : FUEL_DEPOT_NAME_PLURAL} at ${spaceLabel(event.node_id)}`;
+        return `${who} received ${formatNumber(event.amount ?? 0)} free ${event.amount === 1 ? FUEL_DEPOT_NAME : FUEL_DEPOT_NAME_PLURAL} at ${spaceLabel(event.node_id)}`;
       }
-      return `${who} collected ${event.amount ?? 0} ${CURRENCY_NAME} at ${spaceLabel(event.node_id)}`;
+      return `${who} collected ${formatNumber(event.amount ?? 0)} ${CURRENCY_NAME} at ${spaceLabel(event.node_id)}`;
     case "station_unavailable":
-      return `${who} could not claim ${event.amount ?? 0} free ${event.amount === 1 ? FUEL_DEPOT_NAME : FUEL_DEPOT_NAME_PLURAL} at ${spaceLabel(event.node_id)} — supply empty`;
+      return `${who} could not claim ${formatNumber(event.amount ?? 0)} free ${event.amount === 1 ? FUEL_DEPOT_NAME : FUEL_DEPOT_NAME_PLURAL} at ${spaceLabel(event.node_id)} — supply empty`;
     case "camp_warning":
-      return `${who} is camping at ${spaceLabel(event.node_id)}; ${event.amount ?? 0} ${event.amount === 1 ? "turn" : "turns"} left to move`;
+      return `${who} is camping at ${spaceLabel(event.node_id)}; ${formatNumber(event.amount ?? 0)} ${event.amount === 1 ? "turn" : "turns"} left to move`;
     case "eliminated":
       return `${who} was eliminated (${(event.detail ?? "out").replaceAll("_", " ")})`;
     case "renamed":

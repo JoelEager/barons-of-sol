@@ -6,6 +6,7 @@
   import { playerDisplayName } from "../players/playerNames";
   import { nodeLabel } from "../board/nodeNames";
   import { canTakeover } from "./actions";
+  import { formatNumber } from "../format";
   import type { ActionHelpLine } from "./actionPanelHelp";
   import ActionHelpNote from "./ActionHelpNote.svelte";
 
@@ -26,7 +27,7 @@
 <ActionHelpNote {actionHelp} {onOpenHowTo} />
 {#if pending}
   <p>
-    Takeover offer: {nodeLabel(pending.node_id)} for {pending.price} {CURRENCY_NAME}
+    Takeover offer: {nodeLabel(pending.node_id)} for {formatNumber(pending.price)} {CURRENCY_NAME}
     from {playerDisplayName(pending.owner_id, gameState.players)} (instead of rent).
   </p>
   <div class="row">

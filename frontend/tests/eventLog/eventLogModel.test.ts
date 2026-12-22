@@ -166,7 +166,7 @@ describe("describeEvent", () => {
       }),
     ];
     expect(describeEvent(log[0], labels, log, 0)).toBe(
-      "Bea declared bankruptcy; Ada received 50 Credits, 1 deed (debt 1035 Credits at Mercury)",
+      "Bea declared bankruptcy; Ada received 50 Credits, 1 deed (debt 1,035 Credits at Mercury)",
     );
     expect(describeEvent(log[1], labels, log, 1)).toBe(
       "Cy declared bankruptcy; holdings went to Ada (debt 200 Credits at Mars)",
