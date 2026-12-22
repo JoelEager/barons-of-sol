@@ -2,10 +2,33 @@
 
 import api
 import config
-from dev import memory_store
+import game_routes
+from dev import memory_store, seed
 from dev.playtest_actions import register_playtest_actions
+from state_store import StoreError
 
 register_playtest_actions()
+
+
+def _seed(event):
+    try:
+        body = game_routes._parse_body(event)
+        if not isinstance(body, dict):
+            raise StoreError("invalid request body")
+        game_id = body.get("gameId")
+        if not isinstance(game_id, str) or not game_id.strip():
+            raise StoreError("gameId is required")
+        base_url = body.get("baseUrl")
+        if not isinstance(base_url, str) or not base_url.strip():
+            raise StoreError("baseUrl is required — paste a full prod join link")
+        payload = seed.seed_from_prod(
+            memory_store.STORE,
+            game_id.strip(),
+            base_url,
+        )
+        return 201, payload
+    except Exception as exc:
+        return game_routes.map_error(exc)
 
 
 def _playtest_create_extras(body):
@@ -23,6 +46,10 @@ def _playtest_create_extras(body):
 
 
 def route(event, cfg):
+    http = event.get("requestContext", {}).get("http", {})
+    if http.get("method") == "POST" and event.get("rawPath") == "/api/dev/seed":
+        status, payload = _seed(event)
+        return api._response(status, payload)
     return api.route(
         event,
         cfg,

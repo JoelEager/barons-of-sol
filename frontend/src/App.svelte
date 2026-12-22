@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onDestroy, onMount } from "svelte";
   import DevToolsSheet from "./dev/DevToolsSheet.svelte";
-  import { createGameExtras } from "./dev/devTools";
+  import { createGameExtras, parseSeedSource } from "./dev/devTools";
   import HowToPlaySheet from "./howto/HowToPlaySheet.svelte";
   import type { HowToSectionId } from "./howto/howToSections";
   import { shouldAutoOpenHowToPlay } from "./howto/howToIntroGate";
@@ -29,6 +29,7 @@
     fetchConfig,
     fetchGame,
     joinGame,
+    seedGame,
     sendAction,
     type GameSnapshot,
   } from "./api";
@@ -305,20 +306,38 @@
             })
           : {},
       );
-      gameId = created.gameId;
-      const cfg = await fetchConfig();
-      devToolsAvailable = cfg.devTools;
-      saveHostSeatTokens(localStorage, cfg.devTools, gameId, created.seats);
-      const first = players[0];
-      playerId = first;
-      token = created.seats?.find((seat) => seat.playerId === first)?.token ?? "";
-      snapshot = created;
-      refreshFailed = false;
-      playSoundEffect("game-start");
-      trackRecentGame(created.expiresAt);
-      enterGameSession();
-      bumpMapFit();
+      await enterCreatedGame(created, players[0]);
     });
+  }
+
+  async function seedFromProd(input: string) {
+    const source = parseSeedSource(input);
+    if (!source) {
+      error = "Paste a prod join link with ?game=<code>";
+      return;
+    }
+    await withBusy("seed failed", async () => {
+      const created = await seedGame(source.gameId, source.baseUrl);
+      // The roster comes from prod; an AI or hotseat first seat lands you in
+      // a spectator view until refresh() moves you to a human seat.
+      await enterCreatedGame(created, created.state.players[0]?.id ?? SPECTATOR_ID);
+    });
+  }
+
+  async function enterCreatedGame(created: GameSnapshot, firstPlayerId: string) {
+    gameId = created.gameId;
+    const cfg = await fetchConfig();
+    devToolsAvailable = cfg.devTools;
+    saveHostSeatTokens(localStorage, cfg.devTools, gameId, created.seats);
+    playerId = firstPlayerId;
+    token =
+      created.seats?.find((seat) => seat.playerId === firstPlayerId)?.token ?? "";
+    snapshot = created;
+    refreshFailed = false;
+    playSoundEffect("game-start");
+    trackRecentGame(created.expiresAt);
+    enterGameSession();
+    bumpMapFit();
   }
 
   async function watchGame() {
@@ -563,6 +582,7 @@
       onResumeGame={() => void resumeGame()}
       onResumeRecent={(recent) => void resumeRecent(recent)}
       onHostGame={() => void hostGame()}
+      onSeedGame={(source) => void seedFromProd(source)}
     />
     {/if}
   {:else}

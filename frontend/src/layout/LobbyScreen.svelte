@@ -35,6 +35,7 @@
     onResumeGame: () => void;
     onResumeRecent: (recent: RecentGame) => void;
     onHostGame: () => void;
+    onSeedGame: (source: string) => void;
   }
 
   let {
@@ -56,7 +57,10 @@
     onResumeGame,
     onResumeRecent,
     onHostGame,
+    onSeedGame,
   }: Props = $props();
+
+  let seedSource = $state("");
 
   const seatOptions = $derived(lobbySeats(allSeats, []));
 
@@ -227,6 +231,28 @@
               placeholder="Serialized state document"
             ></textarea>
           </label>
+          <div class="row seed-prod-row">
+            <label>
+              Seed from prod
+              <input
+                bind:value={seedSource}
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="prod join link (…?game=code)"
+              />
+            </label>
+            <button
+              type="button"
+              disabled={busy || !seedSource.trim()}
+              onclick={() => onSeedGame(seedSource)}
+            >
+              Seed game
+            </button>
+          </div>
+          <p class="hint">
+            Copies a deployed game's current state into a local game with the
+            same code; the flare deck is reshuffled.
+          </p>
         </div>
       </details>
     {/if}
@@ -392,8 +418,13 @@
     gap: 0.5rem 1rem;
     margin-top: 0.5rem;
   }
-  .dev-options .seed-state {
+  .dev-options .seed-state,
+  .dev-options .seed-prod-row {
     flex-basis: 100%;
+  }
+  .dev-options .seed-prod-row {
+    margin-top: 0;
+    align-items: end;
   }
   .dev-options textarea {
     font: inherit;

@@ -10,7 +10,7 @@ import os
 import socket
 import sys
 import time
-from http.server import HTTPServer, SimpleHTTPRequestHandler
+from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
 
 HOST, PORT = "127.0.0.1", 8000
@@ -82,4 +82,4 @@ if __name__ == "__main__":
     cfg = config.load()
     print(f"API on http://{HOST}:{PORT} (stage={cfg['stage']}, table={cfg['table_name']})")
     print("Front end: npm run dev  (proxies /api here)")
-    HTTPServer((HOST, PORT), Handler).serve_forever()
+    ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()

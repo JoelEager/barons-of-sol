@@ -87,6 +87,30 @@ export function createGameExtras(fields: LobbyDevFields): CreateGameExtras {
   return extras;
 }
 
+/**
+ * Parses a deployed game's join link carrying ?game=<code>; the URL's origin
+ * becomes the seed source.
+ */
+export function parseSeedSource(
+  input: string,
+): { gameId: string; baseUrl: string } | null {
+  const text = input.trim();
+  if (!text) return null;
+  try {
+    const url = new URL(text);
+    const gameId = url.searchParams.get("game");
+    if (
+      !gameId ||
+      (url.protocol !== "http:" && url.protocol !== "https:")
+    ) {
+      return null;
+    }
+    return { gameId, baseUrl: url.origin };
+  } catch {
+    return null;
+  }
+}
+
 function parseNonNegInt(raw: string | number | null): number | null {
   if (raw === null) return null;
   const value = typeof raw === "number" ? raw : raw.trim() === "" ? NaN : Number(raw);

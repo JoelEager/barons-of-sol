@@ -118,6 +118,11 @@ export async function createGame(
   return postJson("/api/games", { players, names, aiPlayers, hotseatPlayers, ...extras });
 }
 
+/** Dev-server-only route; the deployed API returns 404 for it. */
+export async function seedGame(gameId: string, baseUrl: string): Promise<GameSnapshot> {
+  return postJson("/api/dev/seed", { gameId, baseUrl });
+}
+
 export async function joinGame(gameId: string, playerId: string): Promise<{ token: string; version: number; expiresAt?: number | null }> {
   return postJson(`/api/games/${encodeURIComponent(gameId)}/join`, { playerId });
 }

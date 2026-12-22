@@ -33,6 +33,7 @@ class MemoryGameStore:
         ai_players=(),
         hotseat_players=(),
         first_player=None,
+        game_id=None,
     ) -> tuple[GameRecord, list[dict]]:
         state, tokens, seats = prepare_game(
             player_ids,
@@ -45,7 +46,10 @@ class MemoryGameStore:
         )
         version = 1
         expires_at = row_expires_at()
-        game_id = allocate_game_code(lambda code: code not in self._memory)
+        if game_id is None:
+            game_id = allocate_game_code(lambda code: code not in self._memory)
+        elif game_id in self._memory:
+            raise ConflictError("a local game already uses that code")
         self._memory[game_id] = {
             "pk": game_id,
             "version": version,

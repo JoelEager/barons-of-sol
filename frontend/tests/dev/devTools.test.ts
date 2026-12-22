@@ -6,6 +6,7 @@ import {
   createGameExtras,
   currentTurnPlayerHasShip,
   grantDeedArgs,
+  parseSeedSource,
   placeShipArgs,
   tuneSeatArgs,
 } from "../../src/dev/devTools";
@@ -131,6 +132,28 @@ describe("createGameExtras", () => {
     });
     expect(extras.firstPlayer).toBe("bea");
     expect(extras.devState).toEqual({ phase: "pre_roll" });
+  });
+});
+
+describe("parseSeedSource", () => {
+  it("extracts the code and origin from a prod join link", () => {
+    expect(parseSeedSource("https://d1234.cloudfront.net/?game=abc123")).toEqual({
+      gameId: "abc123",
+      baseUrl: "https://d1234.cloudfront.net",
+    });
+    expect(
+      parseSeedSource("  http://localhost:4173/play?game=prod42&seat=bea  "),
+    ).toEqual({ gameId: "prod42", baseUrl: "http://localhost:4173" });
+  });
+
+  it("rejects bare codes, empty input, and URLs without a game param", () => {
+    expect(parseSeedSource("")).toBeNull();
+    expect(parseSeedSource("   ")).toBeNull();
+    expect(parseSeedSource("abc123")).toBeNull();
+    expect(parseSeedSource("https://d1234.cloudfront.net/")).toBeNull();
+    expect(parseSeedSource("ftp://x/?game=abc123")).toBeNull();
+    expect(parseSeedSource("not a code!")).toBeNull();
+    expect(parseSeedSource("example.com/?game=abc123")).toBeNull();
   });
 });
 

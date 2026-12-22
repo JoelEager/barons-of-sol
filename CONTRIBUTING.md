@@ -8,7 +8,7 @@ project layout.
 - Python 3.14
 - Node.js 22 (npm)
 
-No AWS account is needed to run the API locally — DynamoDB calls are stubbed
+No AWS account is needed to run the API locally. DynamoDB calls are stubbed
 by `config` defaults and the dev server never touches AWS unless you point it
 at a table.
 
@@ -46,6 +46,14 @@ cd frontend && npm run dev   # front end on Vite's port, /api proxied
 
 `TABLE_NAME` and `STAGE` environment variables carry deployment-time values;
 `GET /api/config` exposes the non-secret shape.
+
+### Seeding a local game from a production game
+
+The lobby's dev options can copy a production game's current state into the
+in-memory dev server. The dev server fetches the public snapshot once 
+(`GET /api/games/<code>`). No AWS credentials are needed and prod is never written. 
+The seeded game reuses the prod code with fresh seat tokens. The Solar Flare deck is
+reshuffled since its true order is not exposed by the public API.
 
 ## Solar system layout editor
 
