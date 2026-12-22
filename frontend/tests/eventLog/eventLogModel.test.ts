@@ -14,7 +14,7 @@ describe("buy_offer visibility", () => {
       ev({ kind: "buy_offer", node_id: "Mars", amount: 100 }),
       ev({ kind: "turn_ended", player_id: "ada", other_id: "bea" }),
     ];
-    const { turns } = groupEventsIntoTurns(raw);
+    const { turns } = groupEventsIntoTurns(raw, labels.playerName);
     expect(turns[0].events.map((row) => row.event.kind)).toEqual(["bought", "buy_offer"]);
   });
 });
@@ -37,7 +37,7 @@ describe("groupEventsIntoTurns", () => {
       ev({ kind: "turn_ended", player_id: "ada", other_id: "bea" }),
       ev({ kind: "moved", player_id: "bea", node_id: "Venus", dice: [4, 4] }),
     ];
-    const { preamble, turns } = groupEventsIntoTurns(raw);
+    const { preamble, turns } = groupEventsIntoTurns(raw, labels.playerName);
     expect(preamble).toHaveLength(1);
     expect(turns).toHaveLength(2);
     expect(turns[0].playerId).toBe("ada");
@@ -53,7 +53,7 @@ describe("groupEventsIntoTurns", () => {
       ev({ kind: "moved", dice: [1, 1] }),
       ev({ kind: "turn_ended", player_id: "ada", other_id: "bea" }),
     ];
-    const { turns } = groupEventsIntoTurns(raw);
+    const { turns } = groupEventsIntoTurns(raw, labels.playerName);
     expect(turns.at(-1)).toMatchObject({
       playerId: "bea",
       events: [],
@@ -68,7 +68,7 @@ describe("groupEventsIntoTurns", () => {
       ev({ kind: "moved", node_id: "Mars", dice: [2, 3] }),
       ev({ kind: "game_over", player_id: "bea" }),
     ];
-    const { preamble, turns, postscript } = groupEventsIntoTurns(raw);
+    const { preamble, turns, postscript } = groupEventsIntoTurns(raw, labels.playerName);
     expect(preamble).toHaveLength(1);
     expect(turns).toHaveLength(1);
     expect(turns[0].events.map((row) => row.event.kind)).toEqual(["moved"]);
@@ -270,7 +270,7 @@ describe("summarizeTurn", () => {
       { event: ev({ kind: "camp_warning", node_id: "Mars", amount: 3 }), logIndex: 0 },
       { event: ev({ kind: "camp_warning", node_id: "Mars", amount: 1 }), logIndex: 1 },
     ];
-    expect(summarizeTurn(events, "ada")).toBe(
+    expect(summarizeTurn(events, "ada", labels.playerName)).toBe(
       "Camping at Mars; 3 turns left to move; Camping at Mars; 1 turn left to move",
     );
   });
@@ -288,8 +288,20 @@ describe("summarizeTurn", () => {
         logIndex: 1,
       },
     ];
-    expect(summarizeTurn(events, "ada")).toBe(
+    expect(summarizeTurn(events, "ada", labels.playerName)).toBe(
       "Landed on Mars; Paid 50 Credits rent",
+    );
+  });
+
+  it("names the previous owner in a takeover", () => {
+    const events = [
+      {
+        event: ev({ kind: "takeover", node_id: "Venus", other_id: "bea", amount: 180 }),
+        logIndex: 0,
+      },
+    ];
+    expect(summarizeTurn(events, "ada", labels.playerName)).toBe(
+      "Took Venus from Bea",
     );
   });
 });

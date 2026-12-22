@@ -147,7 +147,10 @@ function tradeTermsLine(event: GameEvent, labels: EventLogLabels): string {
   return `${opener} gives ${tradeSide(terms.give_deeds, terms.give_credits)}; ${partner} gives ${tradeSide(terms.get_deeds, terms.get_credits)}`;
 }
 
-export function groupEventsIntoTurns(events: GameEvent[]): GroupedEventLog {
+export function groupEventsIntoTurns(
+  events: GameEvent[],
+  playerName: (id: string) => string,
+): GroupedEventLog {
   const preamble: IndexedEvent[] = [];
   const postscript: IndexedEvent[] = [];
   const turns: TurnGroup[] = [];
@@ -161,7 +164,7 @@ export function groupEventsIntoTurns(events: GameEvent[]): GroupedEventLog {
       events: bucket,
       complete,
       dice: diceFromEvents(bucket),
-      summary: summarizeTurn(bucket, playerId),
+      summary: summarizeTurn(bucket, playerId, playerName),
     });
     bucket = [];
   };
@@ -213,7 +216,11 @@ export function groupEventsIntoTurns(events: GameEvent[]): GroupedEventLog {
 }
 
 /** Terse one-line summary of a single event from `subjectId`'s turn. */
-export function turnEventFragment(event: GameEvent, subjectId: string): string | null {
+export function turnEventFragment(
+  event: GameEvent,
+  subjectId: string,
+  playerName: (id: string) => string,
+): string | null {
   if (event.player_id !== subjectId && event.kind !== "game_started") return null;
   switch (event.kind) {
     case "moved":
@@ -233,7 +240,7 @@ export function turnEventFragment(event: GameEvent, subjectId: string): string |
     case "bought":
       return `Bought ${spaceLabel(event.node_id)}`;
     case "takeover":
-      return `Took ${spaceLabel(event.node_id)} from ${event.other_id ?? "?"}`;
+      return `Took ${spaceLabel(event.node_id)} from ${playerName(event.other_id ?? "?")}`;
     case "refueled":
       return `Refueled (${event.amount ?? 0} ${FUEL_UNIT_NAME})`;
     case "placed_station":
@@ -263,9 +270,13 @@ export function turnEventFragment(event: GameEvent, subjectId: string): string |
   }
 }
 
-export function summarizeTurn(events: IndexedEvent[], playerId: string): string {
+export function summarizeTurn(
+  events: IndexedEvent[],
+  playerId: string,
+  playerName: (id: string) => string,
+): string {
   const parts = events
-    .map(({ event }) => turnEventFragment(event, playerId))
+    .map(({ event }) => turnEventFragment(event, playerId, playerName))
     .filter((part): part is string => part !== null);
 
   if (parts.length === 0) return "—";

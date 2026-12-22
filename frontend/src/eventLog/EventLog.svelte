@@ -29,12 +29,12 @@
   let logRoot: HTMLElement | undefined = $state();
   let previousEventCount = 0;
 
-  const grouped = $derived(groupEventsIntoTurns(events));
-
   const labels = $derived({
     playerName: (id: string) => names[id] ?? id,
     isAi: (id: string) => Boolean(aiPlayers[id]),
   });
+
+  const grouped = $derived(groupEventsIntoTurns(events, labels.playerName));
 
   $effect(() => {
     const count = events.length;

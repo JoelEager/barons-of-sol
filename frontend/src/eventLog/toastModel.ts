@@ -147,7 +147,7 @@ function consequenceFragment(
     case "landed_earth":
       return { tone: "positive", text: `Collected ${amount} ${CURRENCY_NAME} landing on ${nodeLabel("Earth")}` };
     case "rent_paid":
-      return { tone: "negative", text: turnEventFragment(event, playerId) ?? `Paid ${amount} ${CURRENCY_NAME} rent` };
+      return { tone: "negative", text: turnEventFragment(event, playerId, labels.playerName) ?? `Paid ${amount} ${CURRENCY_NAME} rent` };
     case "bankrupt": {
       const received = holdingsSummary(event);
       const handoff = event.other_id
@@ -157,7 +157,7 @@ function consequenceFragment(
     }
     case "camp_warning":
     case "eliminated": {
-      const fragment = turnEventFragment(event, playerId);
+      const fragment = turnEventFragment(event, playerId, labels.playerName);
       return fragment ? { tone: "negative", text: fragment } : null;
     }
     default:
