@@ -223,25 +223,18 @@
           >
             <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
               <path
-                d="M5.7 2.6H4.2A1.2 1.2 0 0 0 3 3.8V13.6a1.2 1.2 0 0 0 1.2 1.2h7.6a1.2 1.2 0 0 0 1.2-1.2V3.8a1.2 1.2 0 0 0-1.2-1.2h-1.5"
+                d="M2.5 13.5h11"
                 fill="none"
-                stroke="currentColor"
-                stroke-width="1.3"
-              />
-              <rect
-                x="5.6"
-                y="1.2"
-                width="4.8"
-                height="2.4"
-                rx="1"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.3"
-              />
-              <path
-                d="M5.6 7.4h4.8M5.6 10h4.8M5.6 12.6h3"
                 stroke="currentColor"
                 stroke-width="1.2"
+                stroke-linecap="round"
+                opacity="0.65"
+              />
+              <path
+                d="M4.7 13.5v-3.7M8 13.5V7.1M11.3 13.5V3.3"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7"
                 stroke-linecap="round"
               />
             </svg>
