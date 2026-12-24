@@ -18,7 +18,6 @@ export type { GameEvent };
 
 export interface EventLogLabels {
   playerName: (id: string) => string;
-  isAi: (id: string) => boolean;
 }
 
 export interface IndexedEvent {

@@ -21,7 +21,6 @@ describe("buy_offer visibility", () => {
 
 const labels = {
   playerName: (id: string) => ({ ada: "Ada", bea: "Bea", cy: "Cy" })[id] ?? id,
-  isAi: (id: string) => id === "bea",
 };
 
 function ev(partial: GameEvent): GameEvent {

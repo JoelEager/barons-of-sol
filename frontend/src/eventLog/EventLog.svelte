@@ -31,7 +31,6 @@
 
   const labels = $derived({
     playerName: (id: string) => names[id] ?? id,
-    isAi: (id: string) => Boolean(aiPlayers[id]),
   });
 
   const grouped = $derived(groupEventsIntoTurns(events, labels.playerName));
