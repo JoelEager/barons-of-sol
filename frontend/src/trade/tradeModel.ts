@@ -2,6 +2,7 @@ import type { DeedRow, PlayerRow } from "../api";
 import { board, nodesById, type GroupId } from "../board/board";
 import { GROUP_NAMES } from "../config";
 import { countGroupDeeds } from "../deeds/deedEconomics";
+import { cloneDeeds } from "../deeds/deedRows";
 import type { Pending, TradeOfferPending } from "../pending";
 
 export type { TradeOfferPending };
@@ -187,10 +188,6 @@ export function groupIncome(
     total += rent[count - 1];
   }
   return total;
-}
-
-function cloneDeeds(deeds: Record<string, DeedRow>): Record<string, DeedRow> {
-  return Object.fromEntries(Object.entries(deeds).map(([id, deed]) => [id, { ...deed }]));
 }
 
 const groupOrder = new Map<string, number>(board.groups.map((groupId, index) => [groupId, index]));

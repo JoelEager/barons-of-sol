@@ -1,5 +1,6 @@
 import type { DeedRow, GameEvent } from "../api";
 import type { PositionChange } from "../board/shipMotion";
+import { cloneDeeds } from "./deedRows";
 
 export function moveEventIndex(events: GameEvent[], change: PositionChange): number {
   for (let i = events.length - 1; i >= 0; i--) {
@@ -34,12 +35,6 @@ export function sortMovesByEventOrder(
       return aIndex - bIndex || a.index - b.index;
     })
     .map(({ change }) => change);
-}
-
-function cloneDeeds(deeds: Record<string, DeedRow>): Record<string, DeedRow> {
-  return Object.fromEntries(
-    Object.entries(deeds).map(([nodeId, deed]) => [nodeId, { ...deed }]),
-  );
 }
 
 export function deedStateBeforeArrival(
