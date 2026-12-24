@@ -195,6 +195,24 @@ export function deedSaleValue(
   return node.deed.price + (held.has_station ? board.rules.stationPrice : 0);
 }
 
+export interface SellDeedOption {
+  nodeId: string;
+  label: string;
+}
+
+export function sellDeedOptions(
+  playerId: string,
+  deeds: Record<string, DeedRow>,
+): SellDeedOption[] {
+  return ownedDeedIds(playerId, deeds).map((nodeId) => {
+    const value = deedSaleValue(nodeId, deeds);
+    return {
+      nodeId,
+      label: value === null ? nodeLabel(nodeId) : `${nodeLabel(nodeId)} (+${formatNumber(value)} Cr)`,
+    };
+  });
+}
+
 /** Credits plus what The Syndicate pays for every deed and Fuel Depot held. */
 export function liquidationValue(
   player: PlayerRow,

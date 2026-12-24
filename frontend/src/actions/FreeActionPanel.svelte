@@ -12,10 +12,9 @@
     canSellTokens,
     clampPelletCount,
     NO_AFFORDANCE,
-    deedSaleValue,
     fusionPelletPrice,
     isOnSpaceBar,
-    ownedDeedIds,
+    sellDeedOptions,
     pelletOptions,
     pelletsToFillTank,
     placeStationTargets,
@@ -24,6 +23,7 @@
   import { formatNumber } from "../format";
   import type { ActionHelpLine } from "./actionPanelHelp";
   import ActionHelpNote from "./ActionHelpNote.svelte";
+  import SellDeedControl from "./SellDeedControl.svelte";
 
   interface Props {
     gameState: PublicState;
@@ -85,16 +85,7 @@
       : NO_AFFORDANCE,
   );
   const placeTargets = $derived(me && myTurn ? placeStationTargets(playerId, gameState.deeds) : []);
-  const myDeeds = $derived(ownedDeedIds(playerId, gameState.deeds));
-  const sellDeedOptions = $derived(
-    myDeeds.map((nodeId) => {
-      const value = deedSaleValue(nodeId, gameState.deeds);
-      return {
-        nodeId,
-        label: value === null ? nodeLabel(nodeId) : `${nodeLabel(nodeId)} (+${formatNumber(value)} Cr)`,
-      };
-    }),
-  );
+  const sellOptions = $derived(sellDeedOptions(playerId, gameState.deeds));
 
   $effect(() => {
     playerId;
@@ -187,20 +178,17 @@
     >Place</button>
   </div>
 {/if}
-{#if myDeeds.length > 0}
+{#if sellOptions.length > 0}
   <p class="label">Sell deed to {BANK_NAME}:</p>
   <div class="row tight">
-    <select bind:value={sellDeedNode}>
-      <option value="">Pick deed</option>
-      {#each sellDeedOptions as option (option.nodeId)}
-        <option value={option.nodeId}>{option.label}</option>
-      {/each}
-    </select>
-    <button
-      type="button"
-      class="compact"
-      disabled={!sellDeedNode || !sellDeedRule.ok}
-      onclick={() => act("sell_deed", { node_id: sellDeedNode })}
-    >Sell</button>
+    <SellDeedControl
+      options={sellOptions}
+      enabled={sellDeedRule.ok}
+      placeholder="Pick deed"
+      buttonLabel="Sell"
+      compact
+      bind:value={sellDeedNode}
+      {act}
+    />
   </div>
 {/if}

@@ -11,11 +11,11 @@
     canDeclareBankruptcy,
     canSellDeed,
     canSellTokens,
-    deedSaleValue,
     NO_AFFORDANCE,
     liquidationValue,
-    ownedDeedIds,
+    sellDeedOptions,
   } from "./actions";
+  import SellDeedControl from "./SellDeedControl.svelte";
   import type { ActionHelpLine } from "./actionPanelHelp";
   import ActionHelpNote from "./ActionHelpNote.svelte";
 
@@ -53,16 +53,7 @@
       ? canDeclareBankruptcy(me, gameState.deeds, pending?.amount)
       : NO_AFFORDANCE,
   );
-  const myDeeds = $derived(ownedDeedIds(playerId, gameState.deeds));
-  const sellDeedOptions = $derived(
-    myDeeds.map((nodeId) => {
-      const value = deedSaleValue(nodeId, gameState.deeds);
-      return {
-        nodeId,
-        label: value === null ? nodeLabel(nodeId) : `${nodeLabel(nodeId)} (+${formatNumber(value)} Cr)`,
-      };
-    }),
-  );
+  const sellOptions = $derived(sellDeedOptions(playerId, gameState.deeds));
   const bankruptcyNote = $derived.by(() => {
     if (!me || !pending) return "";
     const total = liquidationValue(me, gameState.deeds);
@@ -90,20 +81,17 @@
     <button type="button" onclick={onTrade}>Trade</button>
   {/if}
 </div>
-{#if myDeeds.length > 0}
+{#if sellOptions.length > 0}
   <div class="sub"></div>
   <div class="row">
-    <select bind:value={sellDeedNode}>
-      <option value="">Pick deed to sell</option>
-      {#each sellDeedOptions as option (option.nodeId)}
-        <option value={option.nodeId}>{option.label}</option>
-      {/each}
-    </select>
-    <button
-      type="button"
-      disabled={!sellDeedNode || !sellDeedRule.ok}
-      onclick={() => act("sell_deed", { node_id: sellDeedNode })}
-    >Sell deed</button>
+    <SellDeedControl
+      options={sellOptions}
+      enabled={sellDeedRule.ok}
+      placeholder="Pick deed to sell"
+      buttonLabel="Sell deed"
+      bind:value={sellDeedNode}
+      {act}
+    />
   </div>
 {/if}
 <div class="row">
