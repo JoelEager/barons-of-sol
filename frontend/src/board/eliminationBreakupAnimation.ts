@@ -1,3 +1,4 @@
+import { mix32 } from "../deterministic";
 import { ROCKET_PATH } from "./nodeMarkers";
 
 export const BREAKUP_DURATION_MS = 1600;
@@ -27,13 +28,6 @@ export interface BreakupSpark {
   delayPct: number;
 }
 
-function mix(seed: number): number {
-  let x = seed | 0;
-  x = Math.imul(x ^ (x >>> 16), 0x7feb352d);
-  x = Math.imul(x ^ (x >>> 15), 0x846ca68b);
-  return (x ^ (x >>> 16)) >>> 0;
-}
-
 function unitDirection(angleDeg: number): { dx: number; dy: number } {
   const rad = (angleDeg * Math.PI) / 180;
   return { dx: Math.cos(rad), dy: Math.sin(rad) };
@@ -50,7 +44,7 @@ const PIECE_ANGLES: Record<keyof typeof ROCKET_PIECES, number> = {
 /** Deterministic drift (10–18 units) and spin per rocket fragment. */
 export function breakupPieceMotions(seed: number): BreakupPieceMotion[] {
   return (Object.keys(ROCKET_PIECES) as Array<keyof typeof ROCKET_PIECES>).map((id, index) => {
-    const rand = mix(seed + index * 29 + 11);
+    const rand = mix32(seed + index * 29 + 11);
     const distance = 10 + (rand % 900) / 100;
     const angle = PIECE_ANGLES[id] + ((rand % 50) - 25);
     const { dx, dy } = unitDirection(angle);
@@ -67,7 +61,7 @@ export function breakupPieceMotions(seed: number): BreakupPieceMotion[] {
 
 export function breakupSparks(seed: number): BreakupSpark[] {
   return [0, 1, 2, 3].map((index) => {
-    const rand = mix(seed + index * 41 + 3);
+    const rand = mix32(seed + index * 41 + 3);
     const angle = rand % 360;
     const dist = 6 + (rand % 600) / 100;
     const { dx, dy } = unitDirection(angle);

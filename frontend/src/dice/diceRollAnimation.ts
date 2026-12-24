@@ -1,3 +1,5 @@
+import { mix32 } from "../deterministic";
+
 export const ROLL_DURATION_MS = 450;
 export const DIE1_LOCK_MS = 330;
 export const DIE2_LOCK_MS = 430;
@@ -7,13 +9,6 @@ export interface DieFrame {
   ms: number;
   face: number;
   locked: boolean;
-}
-
-function mix(seed: number): number {
-  let x = seed | 0;
-  x = Math.imul(x ^ (x >>> 16), 0x7feb352d);
-  x = Math.imul(x ^ (x >>> 15), 0x846ca68b);
-  return (x ^ (x >>> 16)) >>> 0;
 }
 
 /** Deterministic ratchet sequence ending on `finalFace` (1–6). */
@@ -30,7 +25,7 @@ export function ratchetFaceSequence(finalFace: number, seed: number): DieFrame[]
     t += delay;
     if (t >= lockMs) break;
     step += 1;
-    const bump = (mix(seed + step * 17) % 5) + 1;
+    const bump = (mix32(seed + step * 17) % 5) + 1;
     face = ((face - 1 + bump) % 6) + 1;
     frames.push({ ms: t, face, locked: false });
   }
