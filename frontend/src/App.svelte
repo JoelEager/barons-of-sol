@@ -289,13 +289,8 @@
 
   async function hostGame() {
     await withBusy("create failed", async () => {
-      const players = configuredSeats.map((seat) => seat.id);
-      const names = Object.fromEntries(
-        configuredSeats.map((seat) => [seat.id, seat.name]),
-      );
       const created = await createGame(
-        players,
-        names,
+        hostCount,
         aiSeatIds(ALL_SEATS, aiSeats, hostCount),
         hotseatSeatIds(ALL_SEATS, hotseatSeats, hostCount),
         devToolsAvailable
@@ -306,7 +301,7 @@
             })
           : {},
       );
-      await enterCreatedGame(created, players[0]);
+      await enterCreatedGame(created, configuredSeats[0].id);
     });
   }
 

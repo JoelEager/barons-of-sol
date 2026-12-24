@@ -109,13 +109,12 @@ export interface CreateGameExtras {
 }
 
 export async function createGame(
-  players: string[],
-  names?: Record<string, string>,
+  playerCount: number,
   aiPlayers: string[] = [],
   hotseatPlayers: string[] = [],
   extras: CreateGameExtras = {},
 ): Promise<GameSnapshot> {
-  return postJson("/api/games", { players, names, aiPlayers, hotseatPlayers, ...extras });
+  return postJson("/api/games", { playerCount, aiPlayers, hotseatPlayers, ...extras });
 }
 
 /** Dev-server-only route; the deployed API returns 404 for it. */

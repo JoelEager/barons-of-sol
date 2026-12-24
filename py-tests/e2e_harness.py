@@ -49,10 +49,21 @@ class ApiHarness:
         payload = json.loads(result["body"])
         return result["statusCode"], payload
 
-    def create(self, players, *, names=None, flare_deck=None, dev_state=None, first_player=None):
-        body = {"players": list(players)}
-        if names:
-            body["names"] = names
+    def create(
+        self,
+        player_count=2,
+        *,
+        ai_players=None,
+        hotseat_players=None,
+        flare_deck=None,
+        dev_state=None,
+        first_player=None,
+    ):
+        body = {"playerCount": player_count}
+        if ai_players:
+            body["aiPlayers"] = list(ai_players)
+        if hotseat_players:
+            body["hotseatPlayers"] = list(hotseat_players)
         if flare_deck:
             body["flareDeck"] = list(flare_deck)
         if first_player:

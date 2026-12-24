@@ -6,6 +6,7 @@ from board import get_board
 from .model import (
     DEBT,
     GAME_OVER,
+    GAME_SEAT_IDS,
     POST_ROLL,
     PRE_ROLL,
     STRANDED,
@@ -24,17 +25,21 @@ from .model import (
     TurnError,
 )
 
+
+def _seat_display_name(seat_id: str) -> str:
+    return seat_id[:1].upper() + seat_id[1:]
+
+
 def new_game(
     player_ids,
     *,
-    names=None,
     board=None,
     flare_deck=None,
     ai_players=(),
     hotseat_players=(),
     first_player=None,
 ):
-    """Deal a game. Seat order is the order of `player_ids`.
+    """Deal a game. `player_ids` must be the first N entries of `GAME_SEAT_IDS`.
 
     `first_player` names the seat that opens the game (default: the first
     seat). Callers that want a random opener pick one themselves — this
@@ -44,8 +49,9 @@ def new_game(
     ids = tuple(player_ids)
     if not _MIN_PLAYERS <= len(ids) <= _MAX_PLAYERS:
         raise TurnError(f"a game has {_MIN_PLAYERS} to {_MAX_PLAYERS} players")
-    if len(set(ids)) != len(ids) or any(not isinstance(pid, str) or not pid for pid in ids):
-        raise TurnError("player ids must be unique non-empty strings")
+    expected = GAME_SEAT_IDS[: len(ids)]
+    if ids != expected:
+        raise TurnError("player ids must be the first seats in table order")
     ai_players = frozenset(ai_players)
     if not ai_players <= set(ids):
         raise TurnError("AI players must be seats in this game")
@@ -62,7 +68,6 @@ def new_game(
         start_index = ids.index(first_player)
     else:
         raise TurnError("first_player must be a seat in this game")
-    names = {} if names is None else names
     rules = board.rules
     supply = rules.total_stations - rules.start_stations * len(ids)
     if supply < 0:
@@ -70,7 +75,7 @@ def new_game(
     players = tuple(
         Player(
             id=pid,
-            name=names[pid] if isinstance(names.get(pid), str) and names[pid] else pid,
+            name=_seat_display_name(pid),
             node_id=board.start_id,
             credits=rules.start_credits,
             fuel=rules.start_fuel,

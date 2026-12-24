@@ -72,7 +72,7 @@ class TestApi(unittest.TestCase):
         created = self._call(
             "POST",
             "/api/games",
-            {"players": ["ada", "bea"], "names": {"ada": "Ada"}, "firstPlayer": "ada"},
+            {"playerCount": 2, "firstPlayer": "ada"},
         )
         self.assertEqual(created["statusCode"], 201)
         game = json.loads(created["body"])
@@ -106,7 +106,7 @@ class TestApi(unittest.TestCase):
 
     def test_first_player_extra_picks_the_opener(self):
         created = self._call(
-            "POST", "/api/games", {"players": ["ada", "bea"], "firstPlayer": "bea"}
+            "POST", "/api/games", {"playerCount": 2, "firstPlayer": "bea"}
         )
         game = json.loads(created["body"])
         self.assertEqual(game["state"]["currentPlayerId"], "bea")
@@ -115,9 +115,7 @@ class TestApi(unittest.TestCase):
         created = self._call(
             "POST",
             "/api/games",
-            {
-                "players": ["ada", "bea", "cy"],
-                "aiPlayers": ["bea", "cy"],
+            {"playerCount": 3, "aiPlayers": ["bea", "cy"],
                 "flareDeck": ["SF_DISC_400"] * 39,
             },
         )
@@ -139,9 +137,7 @@ class TestApi(unittest.TestCase):
         created = self._call(
             "POST",
             "/api/games",
-            {
-                "players": ["ada", "bea", "cy"],
-                "aiPlayers": ["bea", "cy"],
+            {"playerCount": 3, "aiPlayers": ["bea", "cy"],
                 "devState": seeded,
             },
         )
@@ -167,9 +163,7 @@ class TestApi(unittest.TestCase):
         created = self._call(
             "POST",
             "/api/games",
-            {
-                "players": ["ada", "bea", "cy"],
-                "hotseatPlayers": ["bea"],
+            {"playerCount": 3, "hotseatPlayers": ["bea"],
                 "firstPlayer": "bea",
             },
         )
@@ -218,9 +212,7 @@ class TestApi(unittest.TestCase):
         created = self._call(
             "POST",
             "/api/games",
-            {
-                "players": ["ada", "bea", "cy"],
-                "hotseatPlayers": ["bea"],
+            {"playerCount": 3, "hotseatPlayers": ["bea"],
                 "firstPlayer": "bea",
             },
         )
@@ -261,15 +253,13 @@ class TestApi(unittest.TestCase):
             result = self._call(
                 "POST",
                 "/api/games",
-                {"players": ["ada", "bea"], "hotseatPlayers": hotseat_players},
+                {"playerCount": 2, "hotseatPlayers": hotseat_players},
             )
             self.assertEqual(result["statusCode"], 400)
         overlapping = self._call(
             "POST",
             "/api/games",
-            {
-                "players": ["ada", "bea", "cy"],
-                "aiPlayers": ["cy"],
+            {"playerCount": 3, "aiPlayers": ["cy"],
                 "hotseatPlayers": ["cy"],
             },
         )
@@ -280,7 +270,7 @@ class TestApi(unittest.TestCase):
             result = self._call(
                 "POST",
                 "/api/games",
-                {"players": ["ada", "bea"], "aiPlayers": ai_players},
+                {"playerCount": 2, "aiPlayers": ai_players},
             )
             self.assertEqual(result["statusCode"], 400)
 
@@ -297,7 +287,7 @@ class TestApi(unittest.TestCase):
 
     def test_request_log_records_the_event(self):
         with self.assertLogs("api", level="INFO") as logs:
-            result = self._call("POST", "/api/games", {"players": ["ada", "bea"]})
+            result = self._call("POST", "/api/games", {"playerCount": 2})
         self.assertEqual(result["statusCode"], 201)
         entry = json.loads(logs.records[-1].getMessage())
         self.assertEqual(entry["event"]["requestContext"]["http"]["method"], "POST")
@@ -307,7 +297,7 @@ class TestApi(unittest.TestCase):
 
     def test_request_log_redacts_the_player_token(self):
         created = self._call(
-            "POST", "/api/games", {"players": ["ada", "bea"], "firstPlayer": "ada"}
+            "POST", "/api/games", {"playerCount": 2, "firstPlayer": "ada"}
         )
         game = json.loads(created["body"])
         token = game["seats"][0]["token"]
@@ -324,13 +314,13 @@ class TestApi(unittest.TestCase):
         self.assertNotIn(token, record)
 
     def test_routine_poll_is_not_logged(self):
-        created = self._call("POST", "/api/games", {"players": ["ada", "bea"]})
+        created = self._call("POST", "/api/games", {"playerCount": 2})
         game_id = json.loads(created["body"])["gameId"]
         with self.assertNoLogs("api", level="INFO"):
             self._call("GET", f"/api/games/{game_id}")
 
     def test_poll_that_advances_ai_is_logged(self):
-        created = self._call("POST", "/api/games", {"players": ["ada", "bea"]})
+        created = self._call("POST", "/api/games", {"playerCount": 2})
         game_id = json.loads(created["body"])["gameId"]
         with mock.patch("state_store.plan_ai_step", return_value=("end_turn", {})):
             with self.assertLogs("api", level="INFO") as logs:
@@ -341,14 +331,14 @@ class TestApi(unittest.TestCase):
 
     def test_client_error_is_logged_at_info(self):
         with self.assertLogs("api", level="INFO") as logs:
-            result = self._call("POST", "/api/games", {"players": []})
+            result = self._call("POST", "/api/games", {"playerCount": 1})
         self.assertEqual(result["statusCode"], 400)
         entry = json.loads(logs.records[-1].getMessage())
         self.assertEqual(entry["status"], 400)
         self.assertEqual(entry["errorCode"], "bad_request")
 
     def test_version_conflict(self):
-        created = self._call("POST", "/api/games", {"players": ["ada", "bea"]})
+        created = self._call("POST", "/api/games", {"playerCount": 2})
         game = json.loads(created["body"])
         token = game["seats"][0]["token"]
         stale = self._call(
@@ -360,7 +350,7 @@ class TestApi(unittest.TestCase):
         self.assertEqual(stale["statusCode"], 409)
 
     def test_action_without_token_is_forbidden(self):
-        created = self._call("POST", "/api/games", {"players": ["ada", "bea"]})
+        created = self._call("POST", "/api/games", {"playerCount": 2})
         game = json.loads(created["body"])
         missing = self._call(
             "POST",
@@ -374,7 +364,7 @@ class TestApi(unittest.TestCase):
 
     def test_wrong_turn(self):
         created = self._call(
-            "POST", "/api/games", {"players": ["ada", "bea"], "firstPlayer": "ada"}
+            "POST", "/api/games", {"playerCount": 2, "firstPlayer": "ada"}
         )
         game = json.loads(created["body"])
         bea_token = game["seats"][1]["token"]
@@ -388,7 +378,7 @@ class TestApi(unittest.TestCase):
 
     def test_dev_grant_deed_rejects_station_off_body(self):
         created = self._call(
-            "POST", "/api/games", {"players": ["ada", "bea"], "firstPlayer": "ada"}
+            "POST", "/api/games", {"playerCount": 2, "firstPlayer": "ada"}
         )
         game = json.loads(created["body"])
         token = game["seats"][0]["token"]
@@ -419,7 +409,7 @@ class TestApi(unittest.TestCase):
 
     def test_dev_tune_seat_targets_any_seat_from_any_caller(self):
         created = self._call(
-            "POST", "/api/games", {"players": ["ada", "bea"], "firstPlayer": "ada"}
+            "POST", "/api/games", {"playerCount": 2, "firstPlayer": "ada"}
         )
         game = json.loads(created["body"])
         bea_token = game["seats"][1]["token"]
@@ -457,7 +447,7 @@ class TestApi(unittest.TestCase):
 
     def test_rename_player_anytime(self):
         created = self._call(
-            "POST", "/api/games", {"players": ["ada", "bea"], "firstPlayer": "ada"}
+            "POST", "/api/games", {"playerCount": 2, "firstPlayer": "ada"}
         )
         game = json.loads(created["body"])
         game_id = game["gameId"]
@@ -478,7 +468,7 @@ class TestApi(unittest.TestCase):
         self.assertEqual(body["state"]["currentPlayerId"], "ada")
         self.assertEqual(
             body["state"]["log"][-1],
-            {"kind": "renamed", "player_id": "bea", "detail": "bea"},
+            {"kind": "renamed", "player_id": "bea", "detail": "Bea"},
         )
         # The active player never polled, so they still hold version 1 — the
         # rename must not stale their next action.
@@ -510,7 +500,7 @@ class TestApi(unittest.TestCase):
         created = self._call(
             "POST",
             "/api/games",
-            {"players": ["ada", "bea"], "firstPlayer": "ada", "devState": seeded},
+            {"playerCount": 2, "firstPlayer": "ada", "devState": seeded},
         )
         game = json.loads(created["body"])
         ada = game["seats"][0]["token"]
@@ -562,7 +552,7 @@ class TestApi(unittest.TestCase):
             "POST",
             "/api/games",
             {
-                "players": ["ada", "bea"],
+                "playerCount": 2,
                 "aiPlayers": ["bea"],
                 "firstPlayer": "ada",
                 "devState": ai_seed,
@@ -591,7 +581,7 @@ class TestApi(unittest.TestCase):
         self.assertEqual(ai_state["actingPlayerId"], "ada")
 
     def test_rename_rejects_bad_names(self):
-        created = self._call("POST", "/api/games", {"players": ["ada", "bea"]})
+        created = self._call("POST", "/api/games", {"playerCount": 2})
         game = json.loads(created["body"])
         token = game["seats"][0]["token"]
         for name in ("", "   ", 42, "x" * 41):
@@ -602,6 +592,68 @@ class TestApi(unittest.TestCase):
                 headers={"x-player-token": token},
             )
             self.assertEqual(result["statusCode"], 400)
+
+    def test_create_rejects_legacy_and_unknown_fields(self):
+        for body in (
+            {"players": ["ada", "bea"]},
+            {"playerCount": 2, "names": {"ada": "Ada"}},
+            {"playerCount": 2, "extra": 1},
+        ):
+            result = self._call("POST", "/api/games", body)
+            self.assertEqual(result["statusCode"], 400, body)
+
+    def test_create_validates_player_count(self):
+        for body in ({"playerCount": 1}, {"playerCount": 7}, {"playerCount": True}):
+            result = self._call("POST", "/api/games", body)
+            self.assertEqual(result["statusCode"], 400)
+
+    def test_create_rejects_unknown_ai_or_hotseat_seats(self):
+        for body in (
+            {"playerCount": 2, "aiPlayers": ["dee"]},
+            {"playerCount": 2, "hotseatPlayers": ["dee"]},
+        ):
+            result = self._call("POST", "/api/games", body)
+            self.assertEqual(result["statusCode"], 400)
+
+    def test_boolean_version_is_rejected(self):
+        created = self._call("POST", "/api/games", {"playerCount": 2})
+        game = json.loads(created["body"])
+        token = game["seats"][0]["token"]
+        for version in (True, False):
+            result = self._call(
+                "POST",
+                f"/api/games/{game['gameId']}/actions",
+                {"version": version, "action": "roll", "args": {"dice": [1, 2]}},
+                headers={"x-player-token": token},
+            )
+            self.assertEqual(result["statusCode"], 400)
+
+    def test_join_logs_seat_claimed_without_token(self):
+        created = self._call("POST", "/api/games", {"playerCount": 2})
+        game = json.loads(created["body"])
+        game_id = game["gameId"]
+        token = game["seats"][1]["token"]
+        with self.assertLogs("state_store", level="INFO") as logs:
+            first = self._call(
+                "POST", f"/api/games/{game_id}/join", {"playerId": "bea"}
+            )
+            second = self._call(
+                "POST", f"/api/games/{game_id}/join", {"playerId": "bea"}
+            )
+        self.assertEqual(json.loads(first["body"])["token"], token)
+        self.assertEqual(json.loads(second["body"])["token"], token)
+        claim_logs = [
+            json.loads(record.getMessage())
+            for record in logs.records
+            if record.getMessage().startswith('{"event": "seat_claimed"')
+        ]
+        self.assertEqual(len(claim_logs), 2)
+        self.assertFalse(claim_logs[0]["reclaimed"])
+        self.assertTrue(claim_logs[1]["reclaimed"])
+        for entry in claim_logs:
+            self.assertEqual(entry["gameId"], game_id)
+            self.assertEqual(entry["seatId"], "bea")
+            self.assertNotIn(token, json.dumps(entry))
 
 
 if __name__ == "__main__":

@@ -27,17 +27,16 @@ class MemoryGameStore:
         self,
         player_ids,
         *,
-        names=None,
         flare_deck=None,
         dev_state=None,
         ai_players=(),
         hotseat_players=(),
         first_player=None,
         game_id=None,
+        **_,
     ) -> tuple[GameRecord, list[dict]]:
         state, tokens, seats = prepare_game(
             player_ids,
-            names=names,
             ai_players=ai_players,
             hotseat_players=hotseat_players,
             flare_deck=flare_deck,
@@ -56,9 +55,15 @@ class MemoryGameStore:
             "state": json.dumps(state_to_document(state)),
             "tokens": tokens,
             "expires_at": expires_at,
+            "claimed_seats": set(),
         }
         record = GameRecord(
-            game_id=game_id, version=version, state=state, tokens=tokens, expires_at=expires_at
+            game_id=game_id,
+            version=version,
+            state=state,
+            tokens=tokens,
+            expires_at=expires_at,
+            claimed_seats=frozenset(),
         )
         return record, seats
 
@@ -75,6 +80,7 @@ class MemoryGameStore:
         state,
         *,
         bump_version: bool = True,
+        claimed_seats: frozenset[str] | None = None,
     ) -> tuple[int, int]:
         new_version = expected_version + 1 if bump_version else expected_version
         expires_at = row_expires_at()
@@ -87,6 +93,8 @@ class MemoryGameStore:
         merged["version"] = new_version
         merged["state"] = json.dumps(state_to_document(state))
         merged["expires_at"] = expires_at
+        if claimed_seats is not None:
+            merged["claimed_seats"] = set(claimed_seats)
         self._memory[game_id] = merged
         return new_version, expires_at
 

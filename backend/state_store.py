@@ -2,6 +2,7 @@
 
 import gzip
 import json
+import logging
 import secrets
 import time
 from dataclasses import dataclass
@@ -16,6 +17,7 @@ from flare import shuffled_deck_order
 from state_codec import state_from_document, state_to_document, state_to_public
 from turn import TurnError, new_game
 
+_log = logging.getLogger(__name__)
 
 # DynamoDB TTL attribute: rows expire this many seconds after their last write.
 ROW_TTL_SECONDS = 90 * 24 * 60 * 60
@@ -67,12 +69,12 @@ class GameRecord:
     state: object
     tokens: dict
     expires_at: int | None = None
+    claimed_seats: frozenset[str] = frozenset()
 
 
 def prepare_game(
     player_ids,
     *,
-    names=None,
     ai_players=(),
     hotseat_players=(),
     flare_deck=None,
@@ -107,7 +109,6 @@ def prepare_game(
             first_player = secrets.SystemRandom().choice(tuple(player_ids))
         state = new_game(
             tuple(player_ids),
-            names=names,
             flare_deck=flare_deck,
             ai_players=ai_players,
             hotseat_players=hotseat_players,
@@ -124,12 +125,14 @@ def prepare_game(
 
 
 def record_from_item(game_id, item) -> GameRecord:
+    claimed = item.get("claimed_seats")
     return GameRecord(
         game_id=game_id,
         version=int(item["version"]),
         state=state_from_document(json.loads(item["state"])),
         tokens=dict(item["tokens"]),
         expires_at=item.get("expires_at"),
+        claimed_seats=frozenset(claimed) if claimed else frozenset(),
     )
 
 
@@ -137,7 +140,7 @@ class GameStore(Protocol):
     """Load and save one game. DynamoDB and the dev memory store both implement it."""
 
     def create(
-        self, player_ids, *, names=None, ai_players=(), hotseat_players=()
+        self, player_ids, *, ai_players=(), hotseat_players=(), **extras
     ) -> tuple[GameRecord, list[dict]]: ...
 
     def load(self, game_id: str) -> GameRecord: ...
@@ -149,6 +152,7 @@ class GameStore(Protocol):
         state,
         *,
         bump_version: bool = True,
+        claimed_seats: frozenset[str] | None = None,
     ) -> tuple[int, int]: ...
 
 
@@ -160,13 +164,13 @@ class DynamoGameStore:
         self.client = client
 
     def create(
-        self, player_ids, *, names=None, ai_players=(), hotseat_players=()
+        self, player_ids, *, ai_players=(), hotseat_players=(), **extras
     ) -> tuple[GameRecord, list[dict]]:
         state, tokens, seats = prepare_game(
             player_ids,
-            names=names,
             ai_players=ai_players,
             hotseat_players=hotseat_players,
+            **extras,
         )
         version = 1
         expires_at = row_expires_at()
@@ -179,6 +183,7 @@ class DynamoGameStore:
                 "state": marshaled_state,
                 "tokens": tokens,
                 "expires_at": expires_at,
+                "claimed_seats": set(),
             }
             try:
                 self.client.put_item(
@@ -215,6 +220,7 @@ class DynamoGameStore:
         state,
         *,
         bump_version: bool = True,
+        claimed_seats: frozenset[str] | None = None,
     ) -> tuple[int, int]:
         """Write `state` if `version` still equals `expected_version`.
 
@@ -223,6 +229,7 @@ class DynamoGameStore:
         a client holding the old snapshot is not staled.
         """
         expires_at = row_expires_at()
+        names = {"#v": "version", "#s": "state", "#e": "expires_at"}
         update = "SET #s = :state, #e = :expires"
         values = {
             ":expected": expected_version,
@@ -232,15 +239,20 @@ class DynamoGameStore:
         new_version = expected_version
         if bump_version:
             new_version += 1
-            update = "SET #v = :newv, #s = :state, #e = :expires"
             values[":newv"] = new_version
+        if claimed_seats is not None:
+            names["#c"] = "claimed_seats"
+            values[":claimed"] = sorted(claimed_seats)
+            update += ", #c = :claimed"
+        if bump_version:
+            update = "SET #v = :newv, " + update.removeprefix("SET ")
         try:
             self.client.update_item(
                 TableName=self.table_name,
                 Key=_marshal_key(game_id),
                 UpdateExpression=update,
                 ConditionExpression="#v = :expected",
-                ExpressionAttributeNames={"#v": "version", "#s": "state", "#e": "expires_at"},
+                ExpressionAttributeNames=names,
                 ExpressionAttributeValues=_marshal_values(values),
             )
         except Exception as exc:
@@ -264,6 +276,25 @@ def join_game(store: GameStore, game_id: str, player_id: str) -> dict:
         raise ForbiddenError("hot seat players share the host's token")
     for token, pid in record.tokens.items():
         if pid == player_id:
+            reclaimed = player_id in record.claimed_seats
+            _log.info(
+                json.dumps(
+                    {
+                        "event": "seat_claimed",
+                        "gameId": game_id,
+                        "seatId": player_id,
+                        "reclaimed": reclaimed,
+                    }
+                )
+            )
+            if not reclaimed:
+                store.save(
+                    game_id,
+                    record.version,
+                    record.state,
+                    bump_version=False,
+                    claimed_seats=record.claimed_seats | {player_id},
+                )
             return {
                 "playerId": player_id,
                 "token": token,
@@ -380,23 +411,31 @@ def _unmarshal_state(attribute):
 
 
 def _marshal_item(item):
-    return {
+    out = {
         **_marshal_key(item["pk"]),
         "version": {"N": str(item["version"])},
         "state": {"B": item["state"]},
         "tokens": {"M": {key: {"S": value} for key, value in item["tokens"].items()}},
         "expires_at": {"N": str(item["expires_at"])},
     }
+    claimed = item.get("claimed_seats")
+    if claimed:
+        out["claimed_seats"] = {"SS": sorted(claimed)}
+    return out
 
 
 def _unmarshal_item(item):
     tokens = {key: value["S"] for key, value in item["tokens"]["M"].items()}
+    claimed = None
+    if "claimed_seats" in item:
+        claimed = {value for value in item["claimed_seats"]["SS"]}
     return {
         "pk": item["pk"]["S"],
         "version": int(item["version"]["N"]),
         "state": _unmarshal_state(item["state"]),
         "tokens": tokens,
         "expires_at": int(item["expires_at"]["N"]) if "expires_at" in item else None,
+        "claimed_seats": claimed,
     }
 
 
@@ -407,6 +446,8 @@ def _marshal_values(values):
             out[key] = {"N": str(value)}
         elif isinstance(value, bytes):
             out[key] = {"B": value}
+        elif isinstance(value, list):
+            out[key] = {"SS": [str(v) for v in value]}
         else:
             out[key] = {"S": value}
     return out
