@@ -1,4 +1,5 @@
 import json
+import logging
 import os
 import unittest
 from unittest import mock
@@ -654,6 +655,40 @@ class TestApi(unittest.TestCase):
             self.assertEqual(entry["gameId"], game_id)
             self.assertEqual(entry["seatId"], "bea")
             self.assertNotIn(token, json.dumps(entry))
+
+    def test_join_seat_claimed_emitted_with_root_at_warning(self):
+        """Lambda leaves the root logger at WARNING; the record must still emit."""
+        created = self._call("POST", "/api/games", {"playerCount": 2})
+        game = json.loads(created["body"])
+        game_id = game["gameId"]
+        token = game["seats"][1]["token"]
+        root = logging.getLogger()
+        records = []
+
+        class _Capture(logging.Handler):
+            def emit(self, record):
+                records.append(record)
+
+        handler = _Capture()
+        root.addHandler(handler)
+        old_level = root.level
+        root.setLevel(logging.WARNING)
+        try:
+            result = self._call(
+                "POST", f"/api/games/{game_id}/join", {"playerId": "bea"}
+            )
+        finally:
+            root.setLevel(old_level)
+            root.removeHandler(handler)
+        self.assertEqual(result["statusCode"], 200)
+        claims = [
+            record
+            for record in records
+            if record.getMessage().startswith('{"event": "seat_claimed"')
+        ]
+        self.assertEqual(len(claims), 1)
+        for record in records:
+            self.assertNotIn(token, record.getMessage())
 
     def test_join_appends_joined_event_without_version_bump(self):
         created = self._call("POST", "/api/games", {"playerCount": 2})

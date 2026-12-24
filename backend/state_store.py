@@ -17,7 +17,10 @@ from flare import shuffled_deck_order
 from state_codec import state_from_document, state_to_document, state_to_public
 from turn import Event, TurnError, new_game
 
+# Lambda leaves the root logger at WARNING (see api.py); pin ours to INFO so
+# seat_claimed records reach CloudWatch.
 _log = logging.getLogger(__name__)
+_log.setLevel(logging.INFO)
 
 # DynamoDB TTL attribute: rows expire this many seconds after their last write.
 ROW_TTL_SECONDS = 90 * 24 * 60 * 60
