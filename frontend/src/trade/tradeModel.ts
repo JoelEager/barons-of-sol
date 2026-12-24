@@ -1,7 +1,5 @@
-import { nodeLabel } from "../board/nodeNames";
 import type { DeedRow, PlayerRow } from "../api";
 import { board, nodesById, type GroupId } from "../board/board";
-import { groupColor } from "../board/boardLayout";
 import { GROUP_NAMES } from "../config";
 import { countGroupDeeds } from "../deeds/deedEconomics";
 import type { Pending, TradeOfferPending } from "../pending";
@@ -39,13 +37,6 @@ export interface PartyImpact {
   creditsBefore: number;
   creditsAfter: number;
   groups: GroupImpact[];
-}
-
-export interface DeedGroup {
-  id: string;
-  name: string;
-  color: string;
-  nodeIds: string[];
 }
 
 const ok: TradeCheck = { ok: true, reason: "" };
@@ -269,22 +260,6 @@ export function tradeImpact(input: {
       "them",
     ),
   };
-}
-
-export function deedGroups(nodeIds: string[]): DeedGroup[] {
-  const byGroup = new Map<string, string[]>();
-  for (const nodeId of nodeIds) {
-    const groupId = nodesById().get(nodeId)?.deed?.group ?? "Unknown";
-    byGroup.set(groupId, [...(byGroup.get(groupId) ?? []), nodeId]);
-  }
-  return [...byGroup.entries()]
-    .sort(([a], [b]) => (groupOrder.get(a) ?? Number.MAX_SAFE_INTEGER) - (groupOrder.get(b) ?? Number.MAX_SAFE_INTEGER))
-    .map(([id, ids]) => ({
-      id,
-      name: GROUP_NAMES[id as GroupId] ?? id,
-      color: groupColor(id),
-      nodeIds: [...ids].sort((a, b) => nodeLabel(a).localeCompare(nodeLabel(b))),
-    }));
 }
 
 export function livingPartners(players: PlayerRow[], viewerId: string): PlayerRow[] {

@@ -1,9 +1,10 @@
 <script lang="ts">
   import type { DeedRow } from "../api";
   import { nodeLabel } from "../board/nodeNames";
+  import type { DeedGroup } from "./deedGrouping";
 
   interface Props {
-    groups: { id: string; name: string; color: string; nodeIds: string[] }[];
+    groups: DeedGroup[];
     deeds: Record<string, DeedRow>;
     onOpenDeed?: (nodeId: string) => void;
     /** When provided, each row shows a checkbox bound to this selection. */

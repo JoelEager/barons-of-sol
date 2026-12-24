@@ -7,11 +7,11 @@
   import { playerDisplayName } from "../players/playerNames";
   import { findPlayer } from "../players/playerRows";
   import DeedGroupList from "../deeds/DeedGroupList.svelte";
+  import { deedGroups } from "../deeds/deedGrouping";
   import { formatNumber } from "../format";
   import {
     MAX_TRADE_COUNTERS,
     declineReason,
-    deedGroups,
     livingPartners,
     openerArgs,
     parseCredits,

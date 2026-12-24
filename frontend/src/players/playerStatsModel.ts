@@ -1,8 +1,6 @@
 import type { GameEvent } from "../api";
-import { board, nodesById, type GroupId } from "../board/board";
-import { groupColor } from "../board/boardLayout";
 import { nodeLabel } from "../board/nodeNames";
-import { GROUP_NAMES } from "../config";
+import { groupItemsByDeedGroup } from "../deeds/deedGrouping";
 
 export interface RentEntry {
   amount: number;
@@ -80,32 +78,16 @@ function rentRow(rows: Map<string, DeedRentRow>, nodeId: string): DeedRentRow {
 }
 
 function sortedRentGroups(rows: Map<string, DeedRentRow>): DeedRentGroup[] {
-  const groupOrder = new Map<string, number>(
-    board.groups.map((groupId, index) => [groupId, index]),
-  );
-  const byGroup = new Map<string, DeedRentRow[]>();
-  for (const row of rows.values()) {
-    const groupId = nodesById().get(row.nodeId)?.deed?.group ?? "Unknown";
-    const bucket = byGroup.get(groupId);
-    if (bucket) bucket.push(row);
-    else byGroup.set(groupId, [row]);
-  }
-  return [...byGroup.entries()]
-    .sort(
-      ([a], [b]) =>
-        (groupOrder.get(a) ?? Number.MAX_SAFE_INTEGER) -
-        (groupOrder.get(b) ?? Number.MAX_SAFE_INTEGER),
-    )
-    .map(([groupId, groupRows]) => ({
-      groupId,
-      name: GROUP_NAMES[groupId as GroupId] ?? groupId,
-      color: groupColor(groupId),
-      received: groupRows.reduce((sum, row) => sum + row.received, 0),
-      paid: groupRows.reduce((sum, row) => sum + row.paid, 0),
-      rows: groupRows.sort((a, b) =>
-        nodeLabel(a.nodeId).localeCompare(nodeLabel(b.nodeId)),
-      ),
-    }));
+  return groupItemsByDeedGroup([...rows.values()], (row) => row.nodeId).map((group) => ({
+    groupId: group.id,
+    name: group.name,
+    color: group.color,
+    received: group.items.reduce((sum, row) => sum + row.received, 0),
+    paid: group.items.reduce((sum, row) => sum + row.paid, 0),
+    rows: group.items.sort((a, b) =>
+      nodeLabel(a.nodeId).localeCompare(nodeLabel(b.nodeId)),
+    ),
+  }));
 }
 
 /** Fold the public event log into per-player statistics. */

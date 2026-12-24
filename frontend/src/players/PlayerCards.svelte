@@ -2,9 +2,10 @@
   import { deedsGroupedByPlayer } from "../actions/actions";
   import { nodeLabel } from "../board/nodeNames";
   import DeedGroupList from "../deeds/DeedGroupList.svelte";
-  import { board, nodesById, type GroupId } from "../board/board";
-  import { groupColor, playerShipColor } from "../board/boardLayout";
-  import { FUEL_UNIT_NAME, GROUP_NAMES } from "../config";
+  import { deedGroups } from "../deeds/deedGrouping";
+  import { board } from "../board/board";
+  import { playerShipColor } from "../board/boardLayout";
+  import { FUEL_UNIT_NAME } from "../config";
   import { buildFuelGaugeModel } from "./fuelGaugeModel";
   import { formatNumber } from "../format";
   import { shieldMapGestures } from "../layout/panelGesture";
@@ -42,38 +43,6 @@
 
   function deedList(playerId: string): string[] {
     return groups.find((g) => g.playerId === playerId)?.nodeIds ?? [];
-  }
-
-  interface DeedDisplayGroup {
-    id: string;
-    name: string;
-    color: string;
-    nodeIds: string[];
-  }
-
-  const deedGroupOrder = new Map<string, number>(
-    board.groups.map((groupId, index) => [groupId, index]),
-  );
-
-  function deedDisplayGroups(playerId: string): DeedDisplayGroup[] {
-    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- scratch map, not state
-    const byGroup = new Map<string, string[]>();
-    for (const nodeId of deedList(playerId)) {
-      const groupId = nodesById().get(nodeId)?.deed?.group ?? "Unknown";
-      byGroup.set(groupId, [...(byGroup.get(groupId) ?? []), nodeId]);
-    }
-    return [...byGroup.entries()]
-      .sort(
-        ([a], [b]) =>
-          (deedGroupOrder.get(a) ?? Number.MAX_SAFE_INTEGER) -
-          (deedGroupOrder.get(b) ?? Number.MAX_SAFE_INTEGER),
-      )
-      .map(([id, nodeIds]) => ({
-        id,
-        name: GROUP_NAMES[id as GroupId] ?? id,
-        color: groupColor(id),
-        nodeIds,
-      }));
   }
 
   function statsMeta(player: PlayerRow, deedCount: number): string {
@@ -253,7 +222,7 @@
       </div>
       {#if open && deedsForPlayer.length > 0}
         <div class="deeds">
-          <DeedGroupList groups={deedDisplayGroups(player.id)} {deeds} {onOpenDeed} />
+          <DeedGroupList groups={deedGroups(deedList(player.id))} {deeds} {onOpenDeed} />
         </div>
       {:else if open && deedsForPlayer.length === 0}
         <p class="empty-deeds">No deeds</p>
