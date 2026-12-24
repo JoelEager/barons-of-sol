@@ -3,7 +3,6 @@
   import { board, type BoardData, type BoardNode } from "./board";
   import {
     buildBoardEdges,
-    groupColor,
     LAYOUT_MIN_NODE_DISTANCE,
     layoutById,
     layoutViewBox,
@@ -20,14 +19,15 @@
   import { gasGiantMarkers, SOL_MARKER, type GasGiantMarker } from "./gasGiants";
   import {
     bodyDiskRadius,
-    locationIconFill,
-    locationIconPath,
-    locationIconScale,
-    FUEL_DEPOT_PATH,
-    markerTop,
     ownerRingRadius,
     usesDeedMarker,
   } from "./nodeMarkers";
+  import BoardDeedDisk from "./BoardDeedDisk.svelte";
+  import BoardDepotMarker from "./BoardDepotMarker.svelte";
+  import BoardEdgeLine from "./BoardEdgeLine.svelte";
+  import BoardGasGiantVisual from "./BoardGasGiantVisual.svelte";
+  import BoardLocationIcon from "./BoardLocationIcon.svelte";
+  import BoardNodeLabel from "./BoardNodeLabel.svelte";
   import RocketShip from "./RocketShip.svelte";
   import ShipBreakupWreck from "./ShipBreakupWreck.svelte";
   import { shipRingOffset } from "./shipPlacement";
@@ -471,14 +471,13 @@
         r={SOL_MARKER.r}
         fill={orreryLayoutMeta ? "url(#sungrad)" : "#ffd43b"}
       />
-      <text
-        class="label body-label"
-        class:visible={showGiantNames}
+      <BoardNodeLabel
+        text="Sol"
         x={SOL_MARKER.cx}
         y={SOL_MARKER.cy}
-        text-anchor="middle"
-        dominant-baseline="central"
-      >Sol</text>
+        visible={showGiantNames}
+        body
+      />
     </g>
     {#if orreryLayoutMeta}
       {@const mercuryRx = orreryLayoutMeta.orbit_rx.Mercury}
@@ -493,42 +492,11 @@
         {@const a = positions.get(edge.from)}
         {@const b = positions.get(edge.to)}
         {#if a && b}
-          <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} class="edge" />
+          <BoardEdgeLine x1={a.x} y1={a.y} x2={b.x} y2={b.y} />
         {/if}
       {/each}
     </g>
     <g class="giants">
-      {#snippet giantVisual(giant: GasGiantMarker)}
-        {#if giant.id === "Saturn" && orreryLayoutMeta}
-          <ellipse
-            class="saturn-ring"
-            cx={giant.cx}
-            cy={giant.cy}
-            rx={giant.r * 2.2}
-            ry={giant.r * 0.62}
-            transform={`rotate(-14 ${giant.cx} ${giant.cy})`}
-          />
-        {/if}
-        <circle cx={giant.cx} cy={giant.cy} r={giant.r} fill={groupColor(giant.id)} />
-        {#if orreryLayoutMeta}
-          <circle cx={giant.cx} cy={giant.cy} r={giant.r} fill="url(#planet-shade)" />
-        {/if}
-        {#if giant.id === "Saturn" && orreryLayoutMeta}
-          <path
-            class="saturn-ring"
-            d={`M ${giant.cx - giant.r * 2.2} ${giant.cy} A ${giant.r * 2.2} ${giant.r * 0.62} 0 0 0 ${giant.cx + giant.r * 2.2} ${giant.cy}`}
-            transform={`rotate(-14 ${giant.cx} ${giant.cy})`}
-          />
-        {/if}
-        <text
-          class="label body-label"
-          class:visible={showGiantNames}
-          x={giant.cx}
-          y={giant.cy}
-          text-anchor="middle"
-          dominant-baseline="central"
-        >{giant.name}</text>
-      {/snippet}
       {#each giants as giant (giant.id)}
         {#if onOpenDeed}
           <g
@@ -545,11 +513,23 @@
               }
             }}
           >
-            {@render giantVisual(giant)}
+            <BoardGasGiantVisual
+              {giant}
+              shaded={Boolean(orreryLayoutMeta)}
+              shadeId="planet-shade"
+              labeled
+              labelVisible={showGiantNames}
+            />
           </g>
         {:else}
           <g class="giant" data-giant-id={giant.id} role="group" aria-label={giant.name}>
-            {@render giantVisual(giant)}
+            <BoardGasGiantVisual
+              {giant}
+              shaded={Boolean(orreryLayoutMeta)}
+              shadeId="planet-shade"
+              labeled
+              labelVisible={showGiantNames}
+            />
           </g>
         {/if}
       {/each}
@@ -583,66 +563,34 @@
             />
           {/if}
           {#if disk}
-            <circle
-              r={r}
-              fill={groupColor(node.deed?.group ?? "Earth")}
-              stroke="#1a1f36"
-              stroke-width="1.2"
-              opacity="1"
-              filter={landable ? "url(#glow-legal)" : undefined}
-              class:deed-pointer={clickAction === "deed"}
+            <BoardDeedDisk
+              {node}
+              {r}
+              shaded={Boolean(orreryLayoutMeta)}
+              shadeId="planet-shade"
+              filterId={landable ? "glow-legal" : undefined}
+              pointer={clickAction === "deed"}
             />
-            {#if orreryLayoutMeta}
-              <circle r={r} fill="url(#planet-shade)" pointer-events="none" />
-              <circle
-                r={r}
-                fill="none"
-                stroke="#1a1f36"
-                stroke-width="1.2"
-                pointer-events="none"
-              />
-            {/if}
           {:else}
-            {@const icon = locationIconPath(node.kind, node)}
             <g class:deed-inspect={clickAction === "deed"}>
               {#if clickAction}
                 <circle class="node-hit" r={ICON_HIT_RADIUS} fill="transparent" />
               {/if}
-              <g transform={`scale(${locationIconScale(node.kind)})`}>
-                {#if icon}
-                  <path
-                    d={icon}
-                    fill={locationIconFill(node.kind)}
-                    fill-rule="nonzero"
-                    stroke="#05070f"
-                    stroke-width={node.kind === "space" || node.kind === "space_bar" || node.kind === "well_orbit" || node.kind === "well_pull" ? 0.35 : 0.8}
-                    stroke-linejoin="round"
-                    stroke-linecap="round"
-                    paint-order="stroke fill"
-                    filter={landable ? "url(#glow-legal)" : undefined}
-                  />
-                {/if}
-              </g>
+              <BoardLocationIcon
+                {node}
+                filterId={landable ? "glow-legal" : undefined}
+              />
             </g>
           {/if}
           {#if showsMapLabel(node.kind)}
-          <text
-            class="label"
-            class:visible={showLabel}
+          <BoardNodeLabel
+            text={nodeDisplayLabel(node)}
             y={disk ? r + 12 : 14}
-            text-anchor="middle"
-            pointer-events="none"
-          >
-            {nodeDisplayLabel(node)}
-          </text>
+            visible={showLabel}
+          />
           {/if}
           {#if hasStation}
-            <path
-              class="depot"
-              transform={`translate(0 ${markerTop(node)})`}
-              d={FUEL_DEPOT_PATH}
-              pointer-events="none"
-            />
+            <BoardDepotMarker {node} />
           {/if}
         {/snippet}
         {#if clickAction}
@@ -763,25 +711,13 @@
     stroke-opacity: 0.16;
     stroke-width: 1;
   }
-  .saturn-ring {
-    fill: none;
-    stroke: #82703f;
-    stroke-width: 4;
-  }
-  .edge {
-    stroke: #5c8fd6;
-    stroke-width: 1.65;
-    stroke-opacity: 0.9;
-    filter: drop-shadow(0 0 2px rgba(60, 242, 255, 0.35));
-  }
   .node {
     transition: opacity 0.2s ease;
   }
   .node.dimmed {
     opacity: 0.3;
   }
-  .node .deed-inspect,
-  .node .deed-pointer {
+  .node .deed-inspect {
     cursor: pointer;
   }
   .node:focus:not(:focus-visible) {
@@ -800,33 +736,6 @@
   .giant:focus-visible {
     outline: 2px solid #74c0fc;
     outline-offset: 2px;
-  }
-  .depot {
-    fill: #f4f7ff;
-    stroke: #05070f;
-    stroke-width: 0.9;
-    stroke-linejoin: round;
-    paint-order: stroke fill;
-  }
-  .label {
-    font-size: 7.5px;
-    fill: #f4f7ff;
-    opacity: 0;
-    user-select: none;
-    paint-order: stroke;
-    stroke: #060a14;
-    stroke-width: 2.5px;
-    transition: opacity 0.15s ease;
-  }
-  .label.visible {
-    opacity: 1;
-    filter: drop-shadow(0 0 2px rgba(60, 242, 255, 0.55));
-  }
-  .label.body-label {
-    stroke: #3a4763;
-  }
-  .label.body-label.visible {
-    filter: none;
   }
   .board.motion-paused :global(*) {
     animation-play-state: paused !important;

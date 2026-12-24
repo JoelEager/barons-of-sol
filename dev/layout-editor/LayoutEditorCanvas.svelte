@@ -1,18 +1,19 @@
 <script lang="ts">
   import { board, type BoardNode } from "../../frontend/src/board/board";
   import type { OrreryRing } from "../../frontend/src/board/boardLayout";
-  import { groupColor, nodeDisplayLabel, playerShipColor } from "../../frontend/src/board/boardLayout";
+  import { nodeDisplayLabel, playerShipColor } from "../../frontend/src/board/boardLayout";
   import { nodeLabel } from "../../frontend/src/board/nodeNames";
   import {
     bodyDiskRadius,
-    FUEL_DEPOT_PATH,
-    locationIconFill,
-    locationIconPath,
-    locationIconScale,
-    markerTop,
     ownerRingRadius,
     usesDeedMarker,
   } from "../../frontend/src/board/nodeMarkers";
+  import BoardDeedDisk from "../../frontend/src/board/BoardDeedDisk.svelte";
+  import BoardDepotMarker from "../../frontend/src/board/BoardDepotMarker.svelte";
+  import BoardEdgeLine from "../../frontend/src/board/BoardEdgeLine.svelte";
+  import BoardGasGiantVisual from "../../frontend/src/board/BoardGasGiantVisual.svelte";
+  import BoardLocationIcon from "../../frontend/src/board/BoardLocationIcon.svelte";
+  import BoardNodeLabel from "../../frontend/src/board/BoardNodeLabel.svelte";
   import RocketShip from "../../frontend/src/board/RocketShip.svelte";
   import { shipRingOffset } from "../../frontend/src/board/shipPlacement";
   import { gasGiantMarkers, SOL_MARKER } from "../../frontend/src/board/gasGiants";
@@ -152,12 +153,12 @@
         {@const a = positions[edge.from]}
         {@const b = positions[edge.to]}
         {#if a && b}
-          <line
+          <BoardEdgeLine
             x1={a.x}
             y1={a.y}
             x2={b.x}
             y2={b.y}
-            class={edge.from === selectedNodeId || edge.to === selectedNodeId ? "edge selected-edge" : "edge"}
+            selected={edge.from === selectedNodeId || edge.to === selectedNodeId}
           />
         {/if}
       {/each}
@@ -182,25 +183,7 @@
 
     <g class="giants" pointer-events="none">
       {#each giants as giant (giant.id)}
-        {#if giant.id === "Saturn"}
-          <ellipse
-            class="saturn-ring"
-            cx={giant.cx}
-            cy={giant.cy}
-            rx={giant.r * 2.2}
-            ry={giant.r * 0.62}
-            transform={`rotate(-14 ${giant.cx} ${giant.cy})`}
-          />
-        {/if}
-        <circle cx={giant.cx} cy={giant.cy} r={giant.r} fill={groupColor(giant.id)} />
-        <circle cx={giant.cx} cy={giant.cy} r={giant.r} fill="url(#editor-planet-shade)" />
-        {#if giant.id === "Saturn"}
-          <path
-            class="saturn-ring"
-            d={`M ${giant.cx - giant.r * 2.2} ${giant.cy} A ${giant.r * 2.2} ${giant.r * 0.62} 0 0 0 ${giant.cx + giant.r * 2.2} ${giant.cy}`}
-            transform={`rotate(-14 ${giant.cx} ${giant.cy})`}
-          />
-        {/if}
+        <BoardGasGiantVisual {giant} shadeId="editor-planet-shade" />
       {/each}
     </g>
 
@@ -243,57 +226,22 @@
             />
           {/if}
           {#if disk}
-            <circle
-              r={r}
-              fill={groupColor(node.deed?.group ?? "Earth")}
-              stroke="#1a1f36"
-              stroke-width="1.2"
-            />
-            <circle r={r} fill="url(#editor-planet-shade)" pointer-events="none" />
-            <circle
-              r={r}
-              fill="none"
-              stroke="#1a1f36"
-              stroke-width="1.2"
-              pointer-events="none"
-            />
+            <BoardDeedDisk {node} {r} shadeId="editor-planet-shade" />
           {:else}
-            {@const icon = locationIconPath(node.kind, node)}
-            <g transform={`scale(${locationIconScale(node.kind)})`} pointer-events="none">
-              {#if icon}
-                <path
-                  d={icon}
-                  fill={locationIconFill(node.kind)}
-                  fill-rule="nonzero"
-                  stroke="#05070f"
-                  stroke-width={node.kind === "space" || node.kind === "space_bar" || node.kind === "well_orbit" || node.kind === "well_pull" ? 0.35 : 0.8}
-                  stroke-linejoin="round"
-                  stroke-linecap="round"
-                  paint-order="stroke fill"
-                />
-              {/if}
-            </g>
+            <BoardLocationIcon {node} pointerEvents="none" />
           {/if}
           {#if selected}
             <circle class="selection-mark" r="3.2" pointer-events="none" />
           {/if}
           {#if showAllLabels || selected || hovered}
-            <text
-              class="label visible"
+            <BoardNodeLabel
+              text={nodeDisplayLabel(node)}
               y={disk ? r + 12 : 14}
-              text-anchor="middle"
-              pointer-events="none"
-            >
-              {nodeDisplayLabel(node)}
-            </text>
+              visible={true}
+            />
           {/if}
           {#if selected && showDepotPreview}
-            <path
-              class="depot"
-              transform={`translate(0 ${markerTop(node)})`}
-              d={FUEL_DEPOT_PATH}
-              pointer-events="none"
-            />
+            <BoardDepotMarker {node} />
           {/if}
         </g>
       {/if}
@@ -352,17 +300,6 @@
     stroke-dasharray: 8 4;
     filter: drop-shadow(0 0 3px rgba(255, 142, 243, 0.45));
   }
-  .edge {
-    stroke: #5c8fd6;
-    stroke-width: 1.65;
-    stroke-opacity: 0.9;
-    filter: drop-shadow(0 0 2px rgba(60, 242, 255, 0.35));
-  }
-  .edge.selected-edge {
-    stroke: #a5d8ff;
-    stroke-width: 2.4;
-    stroke-opacity: 1;
-  }
   .direction-arrow {
     fill: #ffd43b;
     stroke: #060a14;
@@ -370,11 +307,6 @@
     stroke-linejoin: round;
     paint-order: stroke fill;
     filter: drop-shadow(0 0 2px rgba(255, 212, 59, 0.7));
-  }
-  .saturn-ring {
-    fill: none;
-    stroke: #82703f;
-    stroke-width: 4;
   }
   .node {
     cursor: move;
@@ -388,21 +320,5 @@
     stroke: #060a14;
     stroke-width: 0.9;
     filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.75));
-  }
-  .depot {
-    fill: #f4f7ff;
-    stroke: #05070f;
-    stroke-width: 0.9;
-    stroke-linejoin: round;
-    paint-order: stroke fill;
-  }
-  .label {
-    font-size: 7.5px;
-    fill: #f4f7ff;
-    user-select: none;
-    paint-order: stroke;
-    stroke: #060a14;
-    stroke-width: 2.5px;
-    filter: drop-shadow(0 0 2px rgba(60, 242, 255, 0.55));
   }
 </style>
