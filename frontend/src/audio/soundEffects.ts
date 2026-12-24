@@ -202,8 +202,6 @@ function rentSound(event: GameEvent, viewerId: string): SoundEffectKey {
   return viewerId && event.other_id === viewerId ? "credits-in" : "credits-out";
 }
 
-export { sameDice, isMoveChoice, rollAlreadyHeard } from "../dice/diceRollModel";
-
 function scheduleSoundCue(
   cursorMs: number,
   emit: ((key: SoundEffectKey, volumeScale?: number, delayMs?: number) => void) | undefined,
