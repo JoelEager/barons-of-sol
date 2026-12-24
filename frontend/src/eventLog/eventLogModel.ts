@@ -415,6 +415,10 @@ export function describeEvent(
       return event.detail
         ? `${event.detail} is now known as ${who}`
         : `${who} changed their name`;
+    case "joined":
+      return `${who} joined`;
+    case "seat_reclaimed":
+      return `${who}'s seat was claimed again from another device`;
     case "trade_offered":
       return `${who} offered ${labels.playerName(event.other_id ?? "?")} a trade (${tradeTermsLine(event, labels)})`;
     case "trade_countered":

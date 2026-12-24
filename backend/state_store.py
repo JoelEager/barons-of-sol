@@ -5,7 +5,7 @@ import json
 import logging
 import secrets
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Protocol
 
 import config
@@ -15,7 +15,7 @@ from auto_advance import auto_advance
 from game_actions import ActionError
 from flare import shuffled_deck_order
 from state_codec import state_from_document, state_to_document, state_to_public
-from turn import TurnError, new_game
+from turn import Event, TurnError, new_game
 
 _log = logging.getLogger(__name__)
 
@@ -287,14 +287,18 @@ def join_game(store: GameStore, game_id: str, player_id: str) -> dict:
                     }
                 )
             )
-            if not reclaimed:
-                store.save(
-                    game_id,
-                    record.version,
-                    record.state,
-                    bump_version=False,
-                    claimed_seats=record.claimed_seats | {player_id},
-                )
+            event = Event(
+                kind="seat_reclaimed" if reclaimed else "joined",
+                player_id=player_id,
+            )
+            new_state = replace(record.state, log=record.state.log + (event,))
+            store.save(
+                game_id,
+                record.version,
+                new_state,
+                bump_version=False,
+                claimed_seats=record.claimed_seats | {player_id},
+            )
             return {
                 "playerId": player_id,
                 "token": token,

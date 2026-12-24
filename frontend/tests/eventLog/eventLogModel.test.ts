@@ -191,6 +191,17 @@ describe("describeEvent", () => {
     expect(describeEvent(log[0], labels, log, 0)).toBe("Ada rolled 2 + 3; moved to Europa");
   });
 
+  it("describes seat claims", () => {
+    const log: GameEvent[] = [
+      ev({ kind: "joined", player_id: "bea" }),
+      ev({ kind: "seat_reclaimed", player_id: "bea" }),
+    ];
+    expect(describeEvent(log[0], labels, log, 0)).toBe("Bea joined");
+    expect(describeEvent(log[1], labels, log, 1)).toBe(
+      "Bea's seat was claimed again from another device",
+    );
+  });
+
   it("shows fuel on moved and card title on flare_drawn", () => {
     const log: GameEvent[] = [
       ev({ kind: "moved", node_id: "Mars", dice: [3, 4], amount: 2 }),

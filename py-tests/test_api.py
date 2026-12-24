@@ -655,6 +655,46 @@ class TestApi(unittest.TestCase):
             self.assertEqual(entry["seatId"], "bea")
             self.assertNotIn(token, json.dumps(entry))
 
+    def test_join_appends_joined_event_without_version_bump(self):
+        created = self._call("POST", "/api/games", {"playerCount": 2})
+        game = json.loads(created["body"])
+        game_id = game["gameId"]
+        token = game["seats"][1]["token"]
+        joined = self._call("POST", f"/api/games/{game_id}/join", {"playerId": "bea"})
+        self.assertEqual(joined["statusCode"], 200)
+        self.assertEqual(json.loads(joined["body"])["version"], 1)
+        fetched = json.loads(self._call(path=f"/api/games/{game_id}")["body"])
+        self.assertEqual(fetched["version"], 1)
+        entries = [e for e in fetched["state"]["log"] if e["kind"] == "joined"]
+        self.assertEqual(len(entries), 1)
+        self.assertEqual(entries[0]["player_id"], "bea")
+        self.assertNotIn(token, json.dumps(entries))
+
+    def test_join_repeat_appends_seat_reclaimed_event(self):
+        created = self._call("POST", "/api/games", {"playerCount": 2})
+        game = json.loads(created["body"])
+        game_id = game["gameId"]
+        token = game["seats"][1]["token"]
+        self._call("POST", f"/api/games/{game_id}/join", {"playerId": "bea"})
+        rejoined = self._call(
+            "POST", f"/api/games/{game_id}/join", {"playerId": "bea"}
+        )
+        self.assertEqual(rejoined["statusCode"], 200)
+        self.assertEqual(json.loads(rejoined["body"])["version"], 1)
+        fetched = json.loads(self._call(path=f"/api/games/{game_id}")["body"])
+        self.assertEqual(fetched["version"], 1)
+        kinds = [
+            e["kind"]
+            for e in fetched["state"]["log"]
+            if e["kind"] in ("joined", "seat_reclaimed")
+        ]
+        self.assertEqual(kinds, ["joined", "seat_reclaimed"])
+        reclaimed = [
+            e for e in fetched["state"]["log"] if e["kind"] == "seat_reclaimed"
+        ]
+        self.assertEqual(reclaimed[0]["player_id"], "bea")
+        self.assertNotIn(token, json.dumps(reclaimed))
+
 
 if __name__ == "__main__":
     unittest.main()
