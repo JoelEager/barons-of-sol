@@ -9,6 +9,7 @@
   import { buildFuelGaugeModel } from "./fuelGaugeModel";
   import { formatNumber } from "../format";
   import { shieldMapGestures } from "../layout/panelGesture";
+  import { portal } from "../layout/portal";
   import PlayerStatsSheet from "./PlayerStatsSheet.svelte";
   import type { DeedRow, PlayerRow, PublicState } from "../api";
 
@@ -49,16 +50,6 @@
     const depots = player.unplaced_stations === 1 ? "Depot" : "Depots";
     const deedsWord = deedCount === 1 ? "deed" : "deeds";
     return `${formatNumber(player.credits)} Cr · ${formatNumber(player.unplaced_stations)} ${depots} · ${formatNumber(deedCount)} ${deedsWord}`;
-  }
-
-  /** The cards panel's backdrop-filter would trap a fixed dialog inside it. */
-  function portal(node: HTMLElement) {
-    document.body.appendChild(node);
-    return {
-      destroy() {
-        node.remove();
-      },
-    };
   }
 
   function toggle(playerId: string) {

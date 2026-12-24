@@ -3,6 +3,7 @@
   import { ownedDeedIds } from "../actions/actions";
   import { nodeLabel } from "../board/nodeNames";
   import { modalSheet } from "../layout/modalSheet";
+  import { portal } from "../layout/portal";
   import { CURRENCY_NAME, FUEL_DEPOT_NAME } from "../config";
   import { playerDisplayName } from "../players/playerNames";
   import { findPlayer } from "../players/playerRows";
@@ -168,16 +169,6 @@
     void act(action);
     sessionKey = "";
     onDone();
-  }
-
-  /** The action card is transformed, which would trap a fixed dialog inside it. */
-  function portal(node: HTMLElement) {
-    document.body.appendChild(node);
-    return {
-      destroy() {
-        node.remove();
-      },
-    };
   }
 
   const stepName: Record<Step, string> = {
