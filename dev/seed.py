@@ -54,7 +54,6 @@ def seed_from_prod(store, game_id, base_url):
         raise StoreError("seed source state has no usable player roster")
     record, seats = store.create(
         tuple(p["id"] for p in players),
-        names={p["id"]: p["name"] for p in players if p.get("name")},
         ai_players=tuple(p["id"] for p in players if p.get("is_ai")),
         hotseat_players=tuple(p["id"] for p in players if p.get("is_hotseat")),
         dev_state=doc,

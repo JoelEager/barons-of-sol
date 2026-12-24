@@ -4,8 +4,12 @@ import json
 
 import state_store
 from state_store import ForbiddenError, StoreError
+from turn.model import GAME_SEAT_IDS, _MIN_PLAYERS
 
 _PLAYER_HEADER = "x-player-token"
+
+_CREATE_KEYS = frozenset({"playerCount", "aiPlayers", "hotseatPlayers"})
+_DEV_CREATE_KEYS = _CREATE_KEYS | frozenset({"flareDeck", "firstPlayer", "devState"})
 
 
 def _parse_body(event):
@@ -21,6 +25,22 @@ def _parse_body(event):
 
 def _lower_headers(event):
     return {key.lower(): value for key, value in (event.get("headers") or {}).items()}
+
+
+def _reject_unknown_fields(body, allowed):
+    unknown = set(body.keys()) - allowed
+    if unknown:
+        raise StoreError(f"unknown fields: {', '.join(sorted(unknown))}")
+
+
+def _require_int(value, name, *, minimum=None, maximum=None):
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise StoreError(f"{name} must be an integer")
+    if minimum is not None and value < minimum:
+        raise StoreError(f"{name} must be between {minimum} and {maximum}")
+    if maximum is not None and value > maximum:
+        raise StoreError(f"{name} must be between {minimum} and {maximum}")
+    return value
 
 
 def _seat_ids(body, key, players, message, invalid=lambda ids: False):
@@ -39,10 +59,15 @@ def _seat_ids(body, key, players, message, invalid=lambda ids: False):
 def handle_games(method, path, event, cfg, store, *, create_extras=None, meta=None):
     if path == "/api/games" and method == "POST":
         body = _parse_body(event)
-        players = body.get("players")
-        if not isinstance(players, list) or len(players) < 2:
-            raise StoreError("players must be a list of at least two ids")
-        names = body.get("names") if isinstance(body.get("names"), dict) else None
+        allowed = _DEV_CREATE_KEYS if create_extras else _CREATE_KEYS
+        _reject_unknown_fields(body, allowed)
+        count = _require_int(
+            body.get("playerCount"),
+            "playerCount",
+            minimum=_MIN_PLAYERS,
+            maximum=len(GAME_SEAT_IDS),
+        )
+        players = tuple(GAME_SEAT_IDS[:count])
         ai_players = _seat_ids(
             body,
             "aiPlayers",
@@ -59,8 +84,7 @@ def handle_games(method, path, event, cfg, store, *, create_extras=None, meta=No
         )
         extras = create_extras(body) if create_extras else {}
         record, seats = store.create(
-            tuple(players),
-            names=names,
+            players,
             ai_players=tuple(ai_players),
             hotseat_players=tuple(hotseat_players),
             **extras,
@@ -96,10 +120,8 @@ def handle_games(method, path, event, cfg, store, *, create_extras=None, meta=No
 
     if len(parts) == 2 and parts[1] == "actions" and method == "POST":
         body = _parse_body(event)
-        version = body.get("version")
+        version = _require_int(body.get("version"), "version")
         action = body.get("action")
-        if not isinstance(version, int):
-            raise StoreError("version must be an integer")
         if not isinstance(action, str) or not action:
             raise StoreError("action is required")
         args = body.get("args") if isinstance(body.get("args"), dict) else {}

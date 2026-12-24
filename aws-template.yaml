@@ -2,6 +2,10 @@ AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
 Description: Barons of Sol - API Lambda, DynamoDB state, S3+CloudFront static front end
 
+Globals:
+  Function:
+    PermissionsBoundary: !Sub "arn:aws:iam::${AWS::AccountId}:policy/barons-of-sol-ci-boundary"
+
 # Scale-to-zero: no warmers, no always-on resources. API Gateway and Lambda
 # bill per request; the static front end rides S3 + CloudFront free tiers.
 #
@@ -112,9 +116,6 @@ Resources:
                 - dynamodb:GetItem
                 - dynamodb:PutItem
                 - dynamodb:UpdateItem
-                - dynamodb:DeleteItem
-                - dynamodb:Query
-                - dynamodb:Scan
               Resource:
                 - !GetAtt GameTable.Arn
       Events:

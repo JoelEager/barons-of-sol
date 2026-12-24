@@ -113,13 +113,7 @@ describe("hot seat play", () => {
     await vi.advanceTimersByTimeAsync(0);
     flushSync();
 
-    expect(api.createGame).toHaveBeenCalledWith(
-      ["ada", "bea"],
-      { ada: "Ada", bea: "Bea" },
-      [],
-      ["bea"],
-      {},
-    );
+    expect(api.createGame).toHaveBeenCalledWith(2, [], ["bea"], {});
 
     // Bea's seat is hot seat and it is her turn: the device switches to her.
     expect(document.body.textContent).toContain("(your move)");
@@ -178,13 +172,7 @@ describe("hot seat play", () => {
     await vi.advanceTimersByTimeAsync(0);
     flushSync();
 
-    expect(api.createGame).toHaveBeenCalledWith(
-      ["ada", "bea", "cy"],
-      { ada: "Ada", bea: "Bea", cy: "Cy" },
-      [],
-      ["bea"],
-      {},
-    );
+    expect(api.createGame).toHaveBeenCalledWith(3, [], ["bea"], {});
 
     // Cy is a remote human: the host device stays on Ada's seat.
     expect(document.body.textContent).toContain("Waiting for Cy");

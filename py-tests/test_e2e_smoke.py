@@ -68,8 +68,7 @@ class TestE2ESmoke(unittest.TestCase):
     def test_full_game_through_api(self):
         h = self.h
         game_id, version, tokens, state = h.create(
-            ("ada", "bea", "cy"),
-            names={"ada": "Ada", "bea": "Bea", "cy": "Cy"},
+            3,
             flare_deck=_deck("SF_DISC_400"),
         )
         for pid in tokens:

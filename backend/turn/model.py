@@ -26,9 +26,11 @@ STRANDED = "stranded"
 
 GAME_OVER = "game_over"
 
+GAME_SEAT_IDS = ("ada", "bea", "cy", "dee", "eve", "fae")
+
 _MIN_PLAYERS = 2
 
-_MAX_PLAYERS = 6
+_MAX_PLAYERS = len(GAME_SEAT_IDS)
 
 _MAX_NAME_LENGTH = 40
 

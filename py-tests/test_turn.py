@@ -55,7 +55,7 @@ def _roll_past_station_offer(state, dice):
 
 class TestSetup(unittest.TestCase):
     def test_opening_deal(self):
-        state = new_game(("ada", "bea"), names={"ada": "Ada"})
+        state = new_game(("ada", "bea"))
         self.assertEqual(state.phase, PRE_ROLL)
         self.assertEqual(state.turn_index, 0)
         self.assertEqual(current_player(state).name, "Ada")
@@ -63,7 +63,7 @@ class TestSetup(unittest.TestCase):
         self.assertEqual(current_player(state).credits, RULES.start_credits)
         self.assertEqual(current_player(state).fuel, RULES.start_fuel)
         self.assertEqual(current_player(state).unplaced_stations, RULES.start_stations)
-        self.assertEqual(state.players[1].name, "bea")
+        self.assertEqual(state.players[1].name, "Bea")
         # The supply is the total minus the tokens dealt to each seat.
         self.assertEqual(state.station_supply, RULES.total_stations - 2 * RULES.start_stations)
         self.assertEqual(len(state.deeds), 57)

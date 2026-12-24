@@ -27,14 +27,14 @@ def _reload_local_api():
     return local_api.lambda_handler
 
 
-def _public_doc(invoke, players=("ada", "bea"), **body):
+def _public_doc(invoke, player_count=2, **body):
     """A real public state document: what GET /api/games/{id} returns."""
     created = invoke(
         {
             "rawPath": "/api/games",
             "requestContext": {"http": {"method": "POST"}},
             "headers": {},
-            "body": json.dumps({"players": list(players), **body}),
+            "body": json.dumps({"playerCount": player_count, **body}),
         },
         None,
     )
@@ -74,9 +74,9 @@ class TestSeed(unittest.TestCase):
         return self._call("POST", "/api/dev/seed", body)
 
     def test_seed_copies_state_and_reuses_code(self):
-        doc = _public_doc(
-            self.invoke, names={"ada": "Ada Lovelace", "bea": "Bea Miller"}
-        )
+        doc = _public_doc(self.invoke)
+        doc["players"][0]["name"] = "Ada Lovelace"
+        doc["players"][1]["name"] = "Bea Miller"
         doc["players"][0]["credits"] = 1234
         doc["phase"] = "post_roll"
         with mock.patch("dev.seed.fetch_public_doc", return_value=doc):
@@ -98,7 +98,7 @@ class TestSeed(unittest.TestCase):
     def test_seed_carries_ai_and_hotseat_flags(self):
         doc = _public_doc(
             self.invoke,
-            players=("ada", "bea", "cy"),
+            player_count=3,
             aiPlayers=["bea"],
             hotseatPlayers=["cy"],
         )
