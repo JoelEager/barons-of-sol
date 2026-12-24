@@ -624,8 +624,6 @@ Create the managed policy from this document (name:
 }
 ```
 
-#### Fresh deployment IAM setup
-
 Use an administrator (or another role outside this boundary) to prepare IAM
 before the first `sam deploy` or CI deploy:
 
@@ -647,24 +645,6 @@ before the first `sam deploy` or CI deploy:
    `Globals.Function.PermissionsBoundary` to the Lambda execution role. Deploy
    **fails** if the `barons-of-sol-ci-boundary` managed policy is not in the
    account yet, because the template references that ARN.
-
-#### Upgrading an existing deployment (pre-boundary)
-
-If production already runs without `Globals.Function.PermissionsBoundary`:
-
-1. Create `barons-of-sol-ci-boundary` and substitute `<API_ID>`,
-   `<DISTRIBUTION_ID>`, `<DEPLOY_ROLE_NAME>`, and `<ACCOUNT_ID>` from the live
-   stack and role.
-2. Attach the boundary to the **existing** Lambda execution role
-   (`barons-of-sol-ApiLambdaFunctionRole-*` in IAM) before or as part of the
-   same maintenance window.
-3. Deploy the template change that adds `Globals.Function.PermissionsBoundary`
-   (keep the old inline deploy policy on the deploy role until this deploy
-   succeeds).
-4. Attach `barons-of-sol-ci-boundary` as the permissions boundary on the deploy
-   role.
-5. Replace the deploy role's inline policy with the deployment role policy JSON
-   in this document.
 
 ## Deployment-time configuration
 
