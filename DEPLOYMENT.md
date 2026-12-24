@@ -120,14 +120,25 @@ The policy covers the SAM bootstrap stack, the serverless transform, the
 CloudFormation-managed application resources, artifact uploads, frontend
 sync, and CloudFront invalidation. It intentionally does not include
 DynamoDB data-plane access: that belongs to the Lambda execution role SAM
-creates, not to the deployment role.
+creates, not to the deployment role. The IAM role statements only allow
+managing the Lambda execution role while it carries the
+`barons-of-sol-ci-boundary` permissions boundary, so the CI role cannot give
+that role more access than the boundary allows.
 
-CloudFormation's API Gateway resource providers enforce
-`apigateway:TagResource` and `apigateway:UntagResource` when tagging stages,
-even though the IAM console and Access Analyzer reject those literal action
-names. `ManageHttpApi` therefore uses `apigateway:*` so the wildcard also
-covers them. Keep its `Resource` list scoped to this deployment's API Gateway
-paths rather than using `"Resource": "*"`.
+API Gateway permissions use the five HTTP verbs (`apigateway:GET`, `POST`,
+`PUT`, `PATCH`, `DELETE`), which cover the tagging calls CloudFormation makes
+on the API and its stages. `ManageHttpApi` is scoped to this deployment's API
+and its sub-resources (stages, routes, integrations). If the API is ever
+recreated, update the API ID.
+
+### Permissions boundary
+
+The deploy role and the Lambda execution role both carry the managed policy
+`barons-of-sol-ci-boundary` as a permissions boundary. It caps both roles at
+what deploying and running this app needs, and blocks changes to the deploy
+role itself, to the boundary policy, and to IAM users and keys. The template
+sets it on the Lambda role through `Globals.Function.PermissionsBoundary`. See
+the IAM kit for the boundary document.
 
 ```json
 {
@@ -215,22 +226,50 @@ paths rather than using `"Resource": "*"`.
       "Resource": "arn:aws:lambda:us-east-1:<ACCOUNT_ID>:function:barons-of-sol-api-prod"
     },
     {
-      "Sid": "ManageLambdaExecutionRole",
+      "Sid": "ReadLambdaExecutionRole",
       "Effect": "Allow",
       "Action": [
-        "iam:AttachRolePolicy",
-        "iam:CreateRole",
-        "iam:DeleteRole",
-        "iam:DeleteRolePolicy",
-        "iam:DetachRolePolicy",
         "iam:GetRole",
-        "iam:PutRolePolicy",
-        "iam:TagRole",
-        "iam:UntagRole",
-        "iam:UpdateAssumeRolePolicy",
-        "iam:UpdateRole"
+        "iam:GetRolePolicy",
+        "iam:ListRolePolicies",
+        "iam:ListAttachedRolePolicies"
       ],
       "Resource": "arn:aws:iam::<ACCOUNT_ID>:role/barons-of-sol-ApiLambdaFunctionRole-*"
+    },
+    {
+      "Sid": "CreateLambdaExecutionRoleOnlyWithBoundary",
+      "Effect": "Allow",
+      "Action": [
+        "iam:CreateRole",
+        "iam:PutRolePermissionsBoundary"
+      ],
+      "Resource": "arn:aws:iam::<ACCOUNT_ID>:role/barons-of-sol-ApiLambdaFunctionRole-*",
+      "Condition": {
+        "StringEquals": {
+          "iam:PermissionsBoundary": "arn:aws:iam::<ACCOUNT_ID>:policy/barons-of-sol-ci-boundary"
+        }
+      }
+    },
+    {
+      "Sid": "ManageLambdaExecutionRoleThatHasBoundary",
+      "Effect": "Allow",
+      "Action": [
+        "iam:DeleteRole",
+        "iam:PutRolePolicy",
+        "iam:DeleteRolePolicy",
+        "iam:AttachRolePolicy",
+        "iam:DetachRolePolicy",
+        "iam:UpdateRole",
+        "iam:UpdateAssumeRolePolicy",
+        "iam:TagRole",
+        "iam:UntagRole"
+      ],
+      "Resource": "arn:aws:iam::<ACCOUNT_ID>:role/barons-of-sol-ApiLambdaFunctionRole-*",
+      "Condition": {
+        "StringEquals": {
+          "iam:PermissionsBoundary": "arn:aws:iam::<ACCOUNT_ID>:policy/barons-of-sol-ci-boundary"
+        }
+      }
     },
     {
       "Sid": "PassOnlyLambdaExecutionRole",
@@ -246,11 +285,17 @@ paths rather than using `"Resource": "*"`.
     {
       "Sid": "ManageHttpApi",
       "Effect": "Allow",
-      "Action": "apigateway:*",
+      "Action": [
+        "apigateway:GET",
+        "apigateway:POST",
+        "apigateway:PUT",
+        "apigateway:PATCH",
+        "apigateway:DELETE"
+      ],
       "Resource": [
         "arn:aws:apigateway:us-east-1::/apis",
-        "arn:aws:apigateway:us-east-1::/apis/*",
-        "arn:aws:apigateway:us-east-1::/tags/*"
+        "arn:aws:apigateway:us-east-1::/apis/<API_ID>",
+        "arn:aws:apigateway:us-east-1::/apis/<API_ID>/*"
       ]
     },
     {
@@ -289,7 +334,7 @@ paths rather than using `"Resource": "*"`.
         "cloudfront:UntagResource",
         "cloudfront:UpdateDistribution"
       ],
-      "Resource": "arn:aws:cloudfront::<ACCOUNT_ID>:distribution/*"
+      "Resource": "arn:aws:cloudfront::<ACCOUNT_ID>:distribution/<DISTRIBUTION_ID>"
     },
     {
       "Sid": "ManageCloudFrontOriginAccessControl",
@@ -301,12 +346,6 @@ paths rather than using `"Resource": "*"`.
         "cloudfront:UpdateOriginAccessControl"
       ],
       "Resource": "arn:aws:cloudfront::<ACCOUNT_ID>:origin-access-control/*"
-    },
-    {
-      "Sid": "ValidateWebAclForCloudFront",
-      "Effect": "Allow",
-      "Action": "wafv2:GetWebACL",
-      "Resource": "arn:aws:wafv2:us-east-1:<ACCOUNT_ID>:global/webacl/*/*"
     }
   ]
 }
