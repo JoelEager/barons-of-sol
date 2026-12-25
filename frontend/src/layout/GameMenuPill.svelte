@@ -151,7 +151,7 @@
       {#if !token}
         <p class="warn">
           {#if isSpectator(playerId)}
-            Spectating — quit and pick a seat to play.
+            Spectating; quit and pick a seat to play.
           {:else}
             Join as {playerId} to take actions for this seat.
           {/if}

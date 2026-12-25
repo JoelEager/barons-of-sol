@@ -57,7 +57,7 @@
 
 <ModalSheet
   {open}
-  title="{player?.name ?? 'Player'} — Stats"
+  title="{player?.name ?? 'Player'} — Game Stats"
   titleId="player-stats-title"
   closeLabel="Close player stats"
   width="24rem"
