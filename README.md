@@ -6,18 +6,17 @@
 Monopoly-style real estate game. [Click here to play](https://sol.joeleager.me).**
 
 Inspired by [SolarQuest](https://en.wikipedia.org/wiki/Solarquest) (Western Publishing, 
-1986). This is an independent fan project, not affiliated with or endorsed by 
-the rights holders. All code, art, and text are original.
+1986). This is an independent fan project, not affiliated with or endorsed by the rights 
+holders. All code, art, and text are original.
 
 ## About the game
 
-Barons of Sol is a turn-based, multiplayer game. Ships circle the solar
-system buying deeds on planets, moons, and space stations, then charging rent
-to anyone who lands on them. Moving burns Fusion Pellets, refueled at
-docks and Fuel Depots, and rolling doubles draws a Solar Flare card. Players who 
-go bankrupt, run out of fuel, or camp on one space for five turns are
-eliminated, and the last player left wins. Join a table with a game code, no accounts 
-required.
+Barons of Sol is a turn-based, multiplayer game. Ships circle the solar system 
+buying deeds on planets, moons, and space stations, then charging rent to anyone 
+who lands on them. Moving burns Fusion Pellets, refueled at docks and Fuel Depots, 
+and rolling doubles draws a Solar Flare card. Players who go bankrupt, run out of 
+fuel, or camp on one space for five turns are eliminated, and the last player left 
+wins. Join a table with a game code, no accounts required.
 
 ## Repository structure
 
@@ -41,7 +40,7 @@ required.
 
 ## Documentation
 
-- [CONTRIBUTING.md](CONTRIBUTING.md) - Local development, tests, and rules implementation
+- [CONTRIBUTING.md](CONTRIBUTING.md) - Local development, tests, and project layout
 - [DEPLOYMENT.md](DEPLOYMENT.md) - Hosting your own copy, CI deploy, and configuration
 
 ---

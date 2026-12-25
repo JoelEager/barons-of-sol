@@ -23,7 +23,6 @@ for entry in (str(_ROOT), str(_ROOT / "backend")):
     if entry not in sys.path:
         sys.path.insert(0, entry)
 
-os.environ.setdefault("TABLE_NAME", ":memory:")
 os.environ.setdefault("STAGE", "local")
 
 import config
@@ -80,6 +79,6 @@ if __name__ == "__main__":
     if _port_in_use():
         sys.exit(f"port {PORT} is already in use — is the API already running?")
     cfg = config.load()
-    print(f"API on http://{HOST}:{PORT} (stage={cfg['stage']}, table={cfg['table_name']})")
+    print(f"API on http://{HOST}:{PORT} (stage={cfg['stage']}, store=memory)")
     print("Front end: npm run dev  (proxies /api here)")
     ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()

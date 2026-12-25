@@ -11,7 +11,6 @@ const child = spawn(python, ["-m", "dev.serve"], {
   stdio: "inherit",
   env: {
     ...process.env,
-    TABLE_NAME: process.env.TABLE_NAME ?? ":memory:",
     STAGE: process.env.STAGE ?? "local",
   },
 });
