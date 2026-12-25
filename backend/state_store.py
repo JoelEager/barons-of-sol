@@ -318,7 +318,9 @@ def resume_ai(store: GameStore, game_id: str) -> tuple[GameRecord, bool]:
         return record, False
     new_state = auto_advance(record.state)
     version, expires_at = store.save(game_id, record.version, new_state)
-    return GameRecord(game_id, version, new_state, record.tokens, expires_at), True
+    return replace(
+        record, version=version, state=new_state, expires_at=expires_at
+    ), True
 
 
 def perform_action(
@@ -331,7 +333,7 @@ def perform_action(
     *,
     cfg=None,
     player_id=None,
-):
+) -> GameRecord:
     record = store.load(game_id)
     player_id = resolve_player_id(record, token, player_id)
     seat = _seat(record.state, player_id)
@@ -355,7 +357,7 @@ def perform_action(
         new_state,
         bump_version=action not in SEAT_ACTIONS,
     )
-    return version, state_to_public(new_state), expires_at
+    return replace(record, version=version, state=new_state, expires_at=expires_at)
 
 
 def public_view(record: GameRecord) -> dict:
