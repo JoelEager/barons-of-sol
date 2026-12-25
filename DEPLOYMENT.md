@@ -1,137 +1,230 @@
 # Deploying Barons of Sol
 
-The static front end is served from S3 through CloudFront; `/api/*` routes 
-through the same CloudFront domain to a Lambda behind an HTTP API. The 
-on-demand DynamoDB table, S3, CloudFront, and the free request tiers mean an 
-instance typically costs $0–1/month.
+`aws-template.yaml` defines a scale-to-zero serverless stack: CloudFront serves
+the static front end from S3 and forwards `/api/*` to Lambda through an HTTP
+API; game state uses on-demand DynamoDB. Player identity uses game codes and
+browser-stored player tokens, so there is no user database or authentication
+service to deploy. Low-traffic hosting typically costs $0-1/month.
 
-## Deploying manually
+## First deployment
 
-Prerequisites: an AWS account, the [AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html)
-configured (`aws configure`), and [AWS SAM](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/install-sam-cli.html).
+Prerequisites: an AWS account, the
+[AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html)
+configured (`aws configure`),
+[AWS SAM](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/install-sam-cli.html),
+Node.js 22+ with npm, and an administrator identity for the initial IAM setup.
+
+The template requires a permissions-boundary policy named
+`barons-of-sol-ci-boundary`. This flow deploys once manually so the API and
+distribution IDs exist before the policies are scoped to them.
+
+1. **Create the bootstrap boundary.** Copy the
+   [permissions boundary policy](#permissions-boundary-policy). Replace
+   `<ACCOUNT_ID>` and `<DEPLOY_ROLE_NAME>` (the planned role name; the role does
+   not need to exist yet). Because the API and distribution do not exist yet,
+   replace `<API_ID>` and `<DISTRIBUTION_ID>` with `*`. Create a customer-managed
+   policy named `barons-of-sol-ci-boundary` from the result.
+
+   The policy examples use `us-east-1` for regional resources, matching the CI
+   workflow. If you deploy elsewhere, change those ARNs in both policies; keep
+   global WAF ARNs in `us-east-1`.
+
+2. **Build and deploy the stack:**
+
+   ```bash
+   sam build
+   sam deploy --guided
+   ```
+
+   Use stack name `barons-of-sol` and select your region. Accept the defaults
+   unless you need the optional settings below.
+
+3. **Build and publish the front end:**
+
+   ```bash
+   (cd frontend && npm ci && npm run build)
+
+   bucket=$(aws cloudformation describe-stacks \
+     --stack-name barons-of-sol \
+     --query "Stacks[0].Outputs[?OutputKey=='StaticBucketName'].OutputValue" \
+     --output text)
+   distribution_id=$(aws cloudformation describe-stacks \
+     --stack-name barons-of-sol \
+     --query "Stacks[0].Outputs[?OutputKey=='DistributionId'].OutputValue" \
+     --output text)
+
+   aws s3 sync frontend/dist "s3://$bucket" --delete
+   aws cloudfront create-invalidation \
+     --distribution-id "$distribution_id" --paths "/*"
+   aws cloudformation describe-stacks \
+     --stack-name barons-of-sol \
+     --query "Stacks[0].Outputs[?OutputKey=='SiteUrl'].OutputValue" \
+     --output text
+   ```
+
+   The last command prints the game URL.
+
+4. **Scope the boundary.** Retrieve the created resource IDs:
+
+   ```bash
+   api_id=$(aws cloudformation describe-stack-resource \
+     --stack-name barons-of-sol \
+     --logical-resource-id HttpApi \
+     --query 'StackResourceDetail.PhysicalResourceId' \
+     --output text)
+   distribution_id=$(aws cloudformation describe-stacks \
+     --stack-name barons-of-sol \
+     --query "Stacks[0].Outputs[?OutputKey=='DistributionId'].OutputValue" \
+     --output text)
+   printf 'API_ID=%s\nDISTRIBUTION_ID=%s\n' "$api_id" "$distribution_id"
+   ```
+
+   Replace the API and distribution wildcards in the boundary with these IDs
+   and save the result as a new default version of the managed policy. Roles
+   using the boundary pick up the new default version automatically.
+
+## Update manually
+
+Rerun `sam build && sam deploy` after backend or template changes. Rerun the
+publish commands from step 3 after front-end changes.
+
+Do not edit the distribution in the CloudFront console: CloudFormation reapplies
+the template on each deploy and removes console-only settings. Use template
+parameters instead.
+
+## Deploy with CI
+
+On every push to `prod`, `.github/workflows/deploy.yaml` runs the test workflow,
+deploys the stack, syncs the built front end to S3, and invalidates CloudFront.
+
+After the first deployment:
+
+1. [Configure the GitHub OIDC provider](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_create_oidc.html)
+   once per account if needed. Create a role whose trust policy allows
+   `sts:AssumeRoleWithWebIdentity` for audience `sts.amazonaws.com` and subject
+   `repo:<OWNER>/<REPOSITORY>:ref:refs/heads/prod`. Use the role name you put in
+   `<DEPLOY_ROLE_NAME>`.
+2. Attach the scoped `barons-of-sol-ci-boundary` as the role's permissions
+   boundary. Add the [deployment role policy](#deployment-role-policy) as an
+   inline policy, replacing `<ACCOUNT_ID>` and using the same final API and
+   distribution IDs.
+3. Add the role ARN as repository secret `DEPLOY_ROLE_ARN`. Set optional
+   repository variables for the features below (`FLAT_RATE_PLAN`/`WEB_ACL_ID`
+   or `DOMAIN_NAME`/`CERTIFICATE_ARN`).
+4. Push to `prod`.
+
+The workflow deploys in `us-east-1`; to use another region, update `aws-region`
+in `deploy.yaml` as well as the policy ARNs. To bootstrap entirely through CI,
+temporarily use `*` for the API and distribution in both policies and tighten
+both after the first deploy.
+
+## CloudFront options
+
+### Flat-rate pricing
+
+To use a
+[CloudFront flat-rate plan](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/flat-rate-pricing-plan.html)
+subscribe the deployed distribution in the CloudFront console. Before the next
+stack deployment, set `FlatRatePlan=true` and `WebACLId` as SAM parameters, or set
+CI variables `FLAT_RATE_PLAN=true` and `WEB_ACL_ID` to the attached CloudFront/global
+WAFv2 web ACL ARN, so CloudFormation preserves the required association.
+
+Flat-rate plans require AWS-managed edge selection and an attached web ACL.
+When `FlatRatePlan` is true, the template omits `PriceClass`; otherwise it uses
+`PriceClass_100`. With `FlatRatePlan` false and no `WebACLId`, deployment is
+pay-as-you-go with no WAF.
+
+### Custom domain
+
+To use a hostname such as `game.example.com`:
+
+1. Request or import an ACM certificate in **us-east-1** and complete DNS
+   validation. CloudFront requires certificates in that region regardless of
+   the stack region.
+2. Set `DomainName` and `CertificateArn` together as SAM parameters, or set CI
+   variables `DOMAIN_NAME` and `CERTIFICATE_ARN`. The template rejects a
+   partially configured pair.
+3. Create a CNAME or alias record pointing the hostname at the stack's
+   `DistributionDomain` output. DNS is outside this template.
+
+The `SiteUrl` output uses the custom hostname when configured.
+
+## Deployment-time configuration
+
+| Parameter | Default | Purpose |
+|---|---|---|
+| `TableName` | `barons-of-sol-state` | Names the DynamoDB table and sets `TABLE_NAME` |
+| `FlatRatePlan` | `false` | Omits `PriceClass` for CloudFront flat-rate plans |
+| `WebACLId` | empty | Attaches a WAFv2 web ACL to the distribution |
+| `DomainName` | empty | Adds an alternate CloudFront domain name |
+| `CertificateArn` | empty | Supplies the ACM certificate for `DomainName` |
+
+CI supplies parameter values with `--parameter-overrides`; otherwise the
+template defaults apply. The committed `samconfig.toml` supplies CLI defaults
+such as the template location, stack name, artifact-bucket resolution, and
+capabilities.
+
+`backend/config.py` reads `TableName` from the Lambda environment (`STAGE` is
+fixed at `prod`). The remaining parameters configure infrastructure only.
+
+## Tear down
+
+Use administrator credentials for teardown; the scoped CI deploy role cannot
+delete the stack. Tearing it down permanently deletes its DynamoDB game state.
+If the distribution uses a flat-rate pricing plan, cancel that subscription and
+wait for it to end first; CloudFront refuses to delete subscribed distributions.
+CloudFormation also cannot delete the static bucket while it contains front-end
+files, so empty it first:
 
 ```bash
-# 1. Build and deploy the stack
-sam build
-sam deploy --guided
-#   - Stack name: barons-of-sol
-#   - Region: your choice (e.g. us-east-1)
-#   - Allow SAM to create the changeset: yes
-
-# 2. Build the front end and sync it to your bucket
-cd frontend && npm install && npm run build && cd ..
-aws s3 sync frontend/dist "s3://$(aws cloudformation describe-stacks \
+bucket=$(aws cloudformation describe-stacks \
   --stack-name barons-of-sol \
   --query "Stacks[0].Outputs[?OutputKey=='StaticBucketName'].OutputValue" \
-  --output text)"
-
-# 3. Open the game
-aws cloudformation describe-stacks --stack-name barons-of-sol \
-  --query "Stacks[0].Outputs[?OutputKey=='DistributionDomain'].OutputValue" \
-  --output text
+  --output text)
+aws s3 rm "s3://$bucket" --recursive
+sam delete --stack-name barons-of-sol
 ```
 
-The build output is `frontend/dist`, and the game's entry point inside it is
-`index.html` (`DefaultRootObject` in `aws-template.yaml`).
+The deploy role, boundary policy, Lambda log group, ACM certificate, DNS
+records, and WAF ACL are outside the stack. Remove them too if they are no
+longer needed.
 
-The `SiteUrl` output (or `DistributionDomain` without a custom domain) is your
-game URL. Re-run step 2 after every front-end change (`aws cloudfront
-create-invalidation` if you need to flush the cache).
+## IAM policy reference
 
-**Console changes:** CloudFormation applies the full distribution configuration
-on each deploy. Settings you add only in the CloudFront console (alternate
-domain, certificate, web ACL, and so on) are removed on the next deploy unless
-they are represented in `aws-template.yaml` or passed as SAM parameters.
+The permissions boundary and deployment role policy serve different purposes:
 
-## Authentication
+- `barons-of-sol-ci-boundary` is a customer-managed **permissions boundary** for
+  the CI deploy role and Lambda execution role. It caps their permissions and
+  denies escalation paths such as changing the boundary or deploy role, removing
+  role boundaries, and creating IAM users or access keys.
+- The deployment role policy is an inline **identity policy** that grants the CI
+  deploy role the permissions needed by the deployment workflow.
 
-A board game needs identity, not accounts. There is no login:
+A boundary never grants access by itself; the identity policy and boundary must
+both allow an action. `aws-template.yaml` attaches the boundary to the Lambda
+execution role, while you attach it to the CI deploy role in IAM.
 
-| Part | Job |
+Substitute these placeholders in the JSON documents:
+
+| Placeholder | Replacement |
 |---|---|
-| Game ID | long random string, given out by the host |
-| Player token | random string created when a player joins, kept in the browser |
-| Lambda check | each move carries the player token in the `x-player-token` header; the server matches it to a seat |
-| Turn rule | the token owner may act only on their turn |
+| `<ACCOUNT_ID>` | Your AWS account ID |
+| `<DEPLOY_ROLE_NAME>` | Name (not ARN) of the CI deploy role |
+| `<API_ID>` | HTTP API ID created by the stack |
+| `<DISTRIBUTION_ID>` | CloudFront distribution ID created by the stack |
 
-Unguessable IDs make stealing a seat as unlikely as copying a door key. The
-game never trusts a display name; the token decides whose turn it is.
-
-## Deploying via CI
-
-Push to a `prod` branch with:
-
-- `DEPLOY_ROLE_ARN` (secret): an IAM role trustable by this repo's GitHub OIDC.
-- `FLAT_RATE_PLAN` (repository variable, optional): set to `true` when the
-  prod distribution is on a CloudFront flat-rate plan (see below).
-- `WEB_ACL_ID` (repository variable, optional): global-scope WAFv2 web ACL ARN
-  (required when `FLAT_RATE_PLAN` is `true`).
-- `DOMAIN_NAME` and `CERTIFICATE_ARN` (repository variables, optional; see
-  custom domain below).
-
-`deploy.yaml` then builds, tests, deploys the stack, syncs the front end,
-and invalidates the cache on every push to `prod`.
-
-### CloudFront flat-rate pricing
-
-If your distribution uses a CloudFront **flat-rate pricing plan** (Free, Pro,
-Business, or Premium), set both repository variables before deploying:
-
-- `FLAT_RATE_PLAN=true` — passes `FlatRatePlan=true` so the stack omits
-  **price class** (`PriceClass_100` in pay-as-you-go mode). AWS manages edge
-  selection on flat-rate plans and rejects a configured price class.
-- `WEB_ACL_ID` — the WAF console **CloudFront/global** web ACL ARN (e.g.
-  `arn:aws:wafv2:us-east-1:123456789012:global/webacl/...`). A web ACL must
-  stay attached on any flat-rate plan; the template asserts it when
-  `FlatRatePlan` is true.
-
-This stack does not use other flat-rate-incompatible settings from AWS's
-unsupported-features list (staging/continuous deployment, real-time logs,
-legacy cache/origin settings, and so on). Default deploys leave both variables
-unset: pay-as-you-go pricing, `PriceClass_100`, and no WAF.
-
-If you cancel the flat-rate plan, **clear both `FLAT_RATE_PLAN` and
-`WEB_ACL_ID`** so later deploys do not keep omitting price class or referencing
-a pay-as-you-go WAF ACL.
-
-### Custom domain (alternate domain name)
-
-To serve the game at your own hostname (for example `game.example.com`):
-
-1. Request or import an ACM certificate in **us-east-1** (required for
-   CloudFront) and complete DNS validation.
-2. Deploy with `DomainName` and `CertificateArn` SAM parameters, or set CI
-   variables `DOMAIN_NAME` and `CERTIFICATE_ARN` to the hostname and cert ARN.
-3. Create a DNS record at your registrar or DNS host (CNAME or alias) pointing
-   at the distribution's `DistributionDomain` output. DNS is outside this
-   template.
-
-Leave both parameters empty (and both CI variables unset) to use the default
-`*.cloudfront.net` domain only. The stack's `SiteUrl` output reflects the
-custom hostname when configured.
+Use `*` for the last two placeholders only during a first-deploy bootstrap.
+After scoping the policies, update both documents if the API or distribution is
+recreated. The examples also assume stack name `barons-of-sol` and the default
+`TableName`; adjust their resource ARNs if you override the table name.
 
 ### Deployment role policy
 
-Attach this inline policy to the role referenced by `DEPLOY_ROLE_ARN` **after**
-the permissions-boundary steps below. Replace placeholders as in the boundary
-section (`<ACCOUNT_ID>`, `<API_ID>`, `<DISTRIBUTION_ID>`). The examples assume
-`us-east-1`, as configured in `deploy.yaml`; adjust the region if you deploy
-elsewhere.
-
-The policy covers the SAM bootstrap stack, the serverless transform, the
-CloudFormation-managed application resources, artifact uploads, frontend
-sync, and CloudFront invalidation. It intentionally does not include
-DynamoDB data-plane access: that belongs to the Lambda execution role SAM
-creates, not to the deployment role. The IAM role statements only allow
-managing the Lambda execution role while it carries the
-`barons-of-sol-ci-boundary` permissions boundary, so the CI role cannot give
-that role more access than the boundary allows.
-
-API Gateway permissions use the five HTTP verbs (`apigateway:GET`, `POST`,
-`PUT`, `PATCH`, `DELETE`), which cover the tagging calls CloudFormation makes
-on the API and its stages. `ManageHttpApi` is scoped to this deployment's API
-and its sub-resources (stages, routes, integrations). If the API is ever
-recreated, update `<API_ID>` in both this policy and the boundary policy.
+This inline policy is scoped to the SAM and application resources and the
+deployment actions, including artifact uploads, front-end sync, optional WAF
+lookup, and CloudFront invalidation. It omits DynamoDB data-plane access, which
+belongs only to the Lambda execution role, and its IAM conditions keep
+management of that role inside the boundary.
 
 ```json
 {
@@ -339,34 +432,18 @@ recreated, update `<API_ID>` in both this policy and the boundary policy.
         "cloudfront:UpdateOriginAccessControl"
       ],
       "Resource": "arn:aws:cloudfront::<ACCOUNT_ID>:origin-access-control/*"
+    },
+    {
+      "Sid": "ReadCloudFrontWebACL",
+      "Effect": "Allow",
+      "Action": "wafv2:GetWebACL",
+      "Resource": "arn:aws:wafv2:us-east-1:<ACCOUNT_ID>:global/webacl/*"
     }
   ]
 }
 ```
 
-### Permissions boundary
-
-The deploy role and the Lambda execution role both carry the customer-managed
-policy `barons-of-sol-ci-boundary` as a **permissions boundary**. It caps what
-either role can do: deploy and run this app only, and it blocks changes to the
-deploy role itself, to the boundary policy document, and to IAM users and keys.
-`aws-template.yaml` sets the boundary on the Lambda execution role via
-`Globals.Function.PermissionsBoundary`. The deploy role gets the same boundary
-in IAM (see setup steps).
-
-Before you substitute placeholders, read the notes:
-
-- `<ACCOUNT_ID>` — your AWS account ID.
-- `<API_ID>` — HTTP API id from API Gateway after the stack exists (or from
-  CloudFormation). Update both policies if the API is recreated.
-- `<DISTRIBUTION_ID>` — CloudFront distribution id after the stack exists.
-  Update both policies if the distribution is recreated.
-- `<DEPLOY_ROLE_NAME>` — IAM **role name** (not ARN) for GitHub Actions deploy,
-  the role behind `DEPLOY_ROLE_ARN`. The boundary denies self-modification of
-  this role.
-
-Create the managed policy from this document (name:
-`barons-of-sol-ci-boundary`):
+### Permissions boundary policy
 
 ```json
 {
@@ -537,6 +614,12 @@ Create the managed policy from this document (name:
       "Resource": "arn:aws:cloudfront::<ACCOUNT_ID>:origin-access-control/*"
     },
     {
+      "Sid": "ReadCloudFrontWebACL",
+      "Effect": "Allow",
+      "Action": "wafv2:GetWebACL",
+      "Resource": "arn:aws:wafv2:us-east-1:<ACCOUNT_ID>:global/webacl/*"
+    },
+    {
       "Sid": "LambdaRuntimeOnlyForStackRoles",
       "Effect": "Allow",
       "Action": [
@@ -623,35 +706,3 @@ Create the managed policy from this document (name:
   ]
 }
 ```
-
-Use an administrator (or another role outside this boundary) to prepare IAM
-before the first `sam deploy` or CI deploy:
-
-1. Create the customer-managed policy `barons-of-sol-ci-boundary` from the JSON
-   above. Substitute `<ACCOUNT_ID>` and `<DEPLOY_ROLE_NAME>`. Substitute
-   `<API_ID>` and `<DISTRIBUTION_ID>` from stack outputs once the application
-   resources exist (if the stack is not created yet, complete the upgrade
-   sequence below through attaching the boundary to the Lambda role, deploy the
-   template with `Globals`, then tighten those two statements in a new policy
-   version).
-2. Create the GitHub OIDC deploy role (or your CI deploy role) if it does not
-   exist yet.
-3. Attach `barons-of-sol-ci-boundary` as the **permissions boundary** on that
-   deploy role (IAM console: role → Permissions boundary, or
-   `iam:PutRolePermissionsBoundary`).
-4. Attach the inline **deployment role policy** JSON from the previous section
-   to the same role.
-5. Run `sam deploy` / CI. The template applies
-   `Globals.Function.PermissionsBoundary` to the Lambda execution role. Deploy
-   **fails** if the `barons-of-sol-ci-boundary` managed policy is not in the
-   account yet, because the template references that ARN.
-
-## Deployment-time configuration
-
-Values arrive as SAM parameters, in this order of authority:
-
-1. CI overrides (see `deploy.yaml`)
-2. `samconfig.toml` shared settings and production defaults
-3. Template defaults (zero-setup `sam build`)
-
-The Lambda sees them as environment variables via `backend/config.py`.

@@ -11,7 +11,3 @@ stack_name = "barons-of-sol"
 resolve_s3 = true
 capabilities = "CAPABILITY_IAM"
 confirm_changeset = false
-
-[prod.deploy.parameters]
-stack_name = "barons-of-sol"
-stage = "prod"

@@ -50,7 +50,7 @@ jobs:
           CERTIFICATE_ARN: ${{ vars.CERTIFICATE_ARN }}
         run: |
           set -euo pipefail
-          overrides=(Stage=prod)
+          overrides=()
           if [[ -n "${WEB_ACL_ID:-}" ]]; then
             overrides+=("WebACLId=$WEB_ACL_ID")
           fi
@@ -67,9 +67,12 @@ jobs:
               "CertificateArn=$CERTIFICATE_ARN"
             )
           fi
-          sam deploy --stack-name barons-of-sol \
-            --no-confirm-changeset --no-fail-on-empty-changeset \
-            --parameter-overrides "${overrides[@]}"
+          args=(--stack-name barons-of-sol
+            --no-confirm-changeset --no-fail-on-empty-changeset)
+          if ((${#overrides[@]})); then
+            args+=(--parameter-overrides "${overrides[@]}")
+          fi
+          sam deploy "${args[@]}"
 
       - name: Sync front end to S3
         run: |
