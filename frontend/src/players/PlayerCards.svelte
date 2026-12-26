@@ -7,7 +7,7 @@
   import { playerShipColor } from "../board/boardLayout";
   import { FUEL_UNIT_NAME } from "../config";
   import { buildFuelGaugeModel } from "./fuelGaugeModel";
-  import { formatNumber } from "../format";
+  import { formatCount, formatNumber } from "../format";
   import { shieldMapGestures } from "../layout/panelGesture";
   import { portal } from "../layout/portal";
   import PlayerStatsSheet from "./PlayerStatsSheet.svelte";
@@ -47,9 +47,7 @@
   }
 
   function statsMeta(player: PlayerRow, deedCount: number): string {
-    const depots = player.unplaced_stations === 1 ? "Depot" : "Depots";
-    const deedsWord = deedCount === 1 ? "deed" : "deeds";
-    return `${formatNumber(player.credits)} Cr · ${formatNumber(player.unplaced_stations)} ${depots} · ${formatNumber(deedCount)} ${deedsWord}`;
+    return `${formatNumber(player.credits)} Cr · ${formatCount(player.unplaced_stations, "Depot")} · ${formatCount(deedCount, "deed")}`;
   }
 
   function toggle(playerId: string) {

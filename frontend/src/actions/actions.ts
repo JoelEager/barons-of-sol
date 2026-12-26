@@ -12,7 +12,7 @@ import {
 } from "../config";
 import type { HowToSectionId } from "../howto/howToSections";
 import { nodeLabel } from "../board/nodeNames";
-import { formatNumber } from "../format";
+import { formatCount, formatNumber } from "../format";
 
 export type AffordanceCause = "blocking" | "location" | "state" | "credits";
 
@@ -108,10 +108,9 @@ export function pelletOptions(
   if (space === 0 || price === null) return [];
   const options: PelletOption[] = [];
   for (let count = 1; count <= space; count += 1) {
-    const name = count === 1 ? FUEL_UNIT_NAME_SINGULAR : FUEL_UNIT_NAME;
     options.push({
       count,
-      label: `${formatNumber(count)} ${name}`,
+      label: formatCount(count, FUEL_UNIT_NAME_SINGULAR, FUEL_UNIT_NAME),
       disabled: count * price > player.credits,
     });
   }

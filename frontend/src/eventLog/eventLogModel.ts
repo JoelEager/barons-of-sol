@@ -12,7 +12,7 @@ import {
   FUEL_UNIT_NAME_SINGULAR,
   GROUP_NAMES,
 } from "../config";
-import { formatNumber } from "../format";
+import { formatCount, formatNumber } from "../format";
 
 export type { GameEvent };
 
@@ -130,11 +130,9 @@ export function holdingsSummary(event: GameEvent): string | null {
   const parts: string[] = [];
   if (holdings.credits) parts.push(`${formatNumber(holdings.credits)} ${CURRENCY_NAME}`);
   const deedCount = holdings.deeds?.length ?? 0;
-  if (deedCount) parts.push(`${formatNumber(deedCount)} ${deedCount === 1 ? "deed" : "deeds"}`);
+  if (deedCount) parts.push(formatCount(deedCount, "deed"));
   if (holdings.stations) {
-    parts.push(
-      `${formatNumber(holdings.stations)} ${holdings.stations === 1 ? FUEL_DEPOT_NAME : FUEL_DEPOT_NAME_PLURAL}`,
-    );
+    parts.push(formatCount(holdings.stations, FUEL_DEPOT_NAME, FUEL_DEPOT_NAME_PLURAL));
   }
   return parts.length > 0 ? parts.join(", ") : "nothing";
 }
@@ -252,7 +250,7 @@ export function turnEventFragment(
     case "eliminated":
       return "Eliminated";
     case "camp_warning":
-      return `Camping at ${spaceLabel(event.node_id)}; ${formatNumber(event.amount ?? 0)} ${event.amount === 1 ? "turn" : "turns"} left to move`;
+      return `Camping at ${spaceLabel(event.node_id)}; ${formatCount(event.amount ?? 0, "turn")} left to move`;
     case "stranded":
       return `Stranded at ${spaceLabel(event.node_id)}`;
     case "game_started":
@@ -305,7 +303,7 @@ export function describeEvent(
       const fuel =
         event.amount === null || event.amount === undefined || event.amount === 0
           ? ""
-          : `; spent ${formatNumber(event.amount)} ${event.amount === 1 ? FUEL_UNIT_NAME_SINGULAR : FUEL_UNIT_NAME}`;
+          : `; spent ${formatCount(event.amount, FUEL_UNIT_NAME_SINGULAR, FUEL_UNIT_NAME)}`;
       return `${who} rolled ${formatDice(event.dice)}; moved to ${spaceLabel(event.node_id)}${fuel}`;
     }
     case "choose_move":
@@ -366,7 +364,7 @@ export function describeEvent(
       return `${who} declared bankruptcy; ${handoff} (debt ${formatNumber(event.amount ?? 0)} ${CURRENCY_NAME} at ${spaceLabel(event.node_id)})`;
     }
     case "refueled": {
-      const pellets = `${formatNumber(event.amount ?? 0)} ${event.amount === 1 ? FUEL_UNIT_NAME_SINGULAR : FUEL_UNIT_NAME}`;
+      const pellets = formatCount(event.amount ?? 0, FUEL_UNIT_NAME_SINGULAR, FUEL_UNIT_NAME);
       if (event.detail === "0") {
         return `${who} refueled ${pellets} at ${spaceLabel(event.node_id)}`;
       }
@@ -377,11 +375,11 @@ export function describeEvent(
       return `${who} bought ${pellets}${seller} at ${spaceLabel(event.node_id)} for ${formatDetail(event.detail)} ${CURRENCY_NAME}`;
     }
     case "bought_stations":
-      return `${who} bought ${formatNumber(event.amount ?? 0)} ${event.amount === 1 ? FUEL_DEPOT_NAME : FUEL_DEPOT_NAME_PLURAL} from ${BANK_NAME} at ${spaceLabel(event.node_id)}`;
+      return `${who} bought ${formatCount(event.amount ?? 0, FUEL_DEPOT_NAME, FUEL_DEPOT_NAME_PLURAL)} from ${BANK_NAME} at ${spaceLabel(event.node_id)}`;
     case "placed_station":
       return `${who} placed a ${FUEL_DEPOT_NAME} on ${spaceLabel(event.node_id)}`;
     case "sold_tokens":
-      return `${who} sold ${formatNumber(event.amount ?? 0)} ${event.amount === 1 ? FUEL_DEPOT_NAME : FUEL_DEPOT_NAME_PLURAL} to ${BANK_NAME} for ${formatDetail(event.detail)} ${CURRENCY_NAME}`;
+      return `${who} sold ${formatCount(event.amount ?? 0, FUEL_DEPOT_NAME, FUEL_DEPOT_NAME_PLURAL)} to ${BANK_NAME} for ${formatDetail(event.detail)} ${CURRENCY_NAME}`;
     case "sold_deed":
       return `${who} sold ${spaceLabel(event.node_id)} to ${BANK_NAME} for ${formatNumber(event.amount ?? 0)} ${CURRENCY_NAME}`;
     case "bought":
@@ -408,7 +406,7 @@ export function describeEvent(
     case "station_unavailable":
       return `${who} could not claim ${formatNumber(event.amount ?? 0)} free ${event.amount === 1 ? FUEL_DEPOT_NAME : FUEL_DEPOT_NAME_PLURAL} at ${spaceLabel(event.node_id)} — supply empty`;
     case "camp_warning":
-      return `${who} is camping at ${spaceLabel(event.node_id)}; ${formatNumber(event.amount ?? 0)} ${event.amount === 1 ? "turn" : "turns"} left to move`;
+      return `${who} is camping at ${spaceLabel(event.node_id)}; ${formatCount(event.amount ?? 0, "turn")} left to move`;
     case "eliminated":
       return `${who} was eliminated (${(event.detail ?? "out").replaceAll("_", " ")})`;
     case "renamed":

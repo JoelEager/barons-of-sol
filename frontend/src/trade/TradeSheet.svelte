@@ -9,7 +9,7 @@
   import { findPlayer } from "../players/playerRows";
   import DeedGroupList from "../deeds/DeedGroupList.svelte";
   import { deedGroups } from "../deeds/deedGrouping";
-  import { formatNumber } from "../format";
+  import { formatCount, formatNumber } from "../format";
   import {
     MAX_TRADE_COUNTERS,
     declineReason,
@@ -273,8 +273,8 @@
     {#if mode !== "respond"}
       <footer class="summary">
         <p>
-          Give {formatNumber(giveDeeds.length)} {giveDeeds.length === 1 ? "deed" : "deeds"}, {formatNumber(giveParsed ?? 0)} {CURRENCY_NAME}
-          · Get {formatNumber(getDeeds.length)} {getDeeds.length === 1 ? "deed" : "deeds"}, {formatNumber(getParsed ?? 0)} {CURRENCY_NAME}
+          Give {formatCount(giveDeeds.length, "deed")}, {formatNumber(giveParsed ?? 0)} {CURRENCY_NAME}
+          · Get {formatCount(getDeeds.length, "deed")}, {formatNumber(getParsed ?? 0)} {CURRENCY_NAME}
         </p>
         <div class="row">
           {#if narrow}
@@ -370,8 +370,8 @@
       </p>
       {#each party.groups as group (group.groupId)}
         <p class="group-line">
-          {group.groupName}: {formatNumber(group.beforeCount)} {group.beforeCount === 1 ? "deed" : "deeds"}, rent {formatNumber(group.beforeRent)}
-          → {formatNumber(group.afterCount)} {group.afterCount === 1 ? "deed" : "deeds"}, rent {formatNumber(group.afterRent)}
+          {group.groupName}: {formatCount(group.beforeCount, "deed")}, rent {formatNumber(group.beforeRent)}
+          → {formatCount(group.afterCount, "deed")}, rent {formatNumber(group.afterRent)}
         </p>
       {/each}
     {/each}
