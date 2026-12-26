@@ -14,6 +14,7 @@
     type TabAttentionController,
   } from "./layout/tabAttention";
   import { playerDisplayName, playerNameMap } from "./players/playerNames";
+  import { SEAT_IDS } from "./players/seats";
   import { findPlayer } from "./players/playerRows";
   import { aiSeatIds, hotseatSeatIds, lobbySeats } from "./players/lobby";
   import { hotseatFollowSeat } from "./players/hotseat";
@@ -42,7 +43,6 @@
     saveSoundPreferences,
   } from "./audio/soundEffects";
 
-  const ALL_SEATS = ["ada", "bea", "cy", "dee", "eve", "fae"] as const;
 
   let gameId = $state("");
   let playerId = $state(SPECTATOR_ID);
@@ -90,7 +90,7 @@
   const nameMap = $derived(playerNameMap(snapshot?.state.players));
 
   const configuredSeats = $derived(
-    lobbySeats(ALL_SEATS.slice(0, hostCount), aiSeats, hotseatSeats),
+    lobbySeats(SEAT_IDS.slice(0, hostCount), aiSeats, hotseatSeats),
   );
 
   const joinUrl = $derived.by(() => {
@@ -202,7 +202,7 @@
       token,
       playerName:
         myPlayer?.name ??
-        lobbySeats(ALL_SEATS, []).find((seat) => seat.id === playerId)?.name ??
+        lobbySeats(SEAT_IDS, []).find((seat) => seat.id === playerId)?.name ??
         playerId,
       expiresAt: expiresAtSeconds * 1000,
       played,
@@ -282,8 +282,8 @@
     await withBusy("create failed", async () => {
       const created = await createGame(
         hostCount,
-        aiSeatIds(ALL_SEATS, aiSeats, hostCount),
-        hotseatSeatIds(ALL_SEATS, hotseatSeats, hostCount),
+        aiSeatIds(SEAT_IDS, aiSeats, hostCount),
+        hotseatSeatIds(SEAT_IDS, hotseatSeats, hostCount),
         devToolsAvailable
           ? createGameExtras({
               firstPlayer: devFirstPlayer,
@@ -558,7 +558,7 @@
       bind:devFirstPlayer
       bind:devFlareCard
       bind:devStateText
-      allSeats={ALL_SEATS}
+      allSeats={SEAT_IDS}
       {configuredSeats}
       {busy}
       {error}

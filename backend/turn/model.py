@@ -2,6 +2,8 @@
 
 from dataclasses import dataclass, field
 
+from seats import load_seat_ids
+
 PRE_ROLL = "pre_roll"
 
 CHOOSE_MOVE = "choose_move"
@@ -26,7 +28,7 @@ STRANDED = "stranded"
 
 GAME_OVER = "game_over"
 
-GAME_SEAT_IDS = ("ada", "bea", "cy", "dee", "eve", "fae")
+GAME_SEAT_IDS = load_seat_ids()
 
 _MIN_PLAYERS = 2
 
