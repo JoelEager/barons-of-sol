@@ -161,11 +161,9 @@
       <label class="inline">
         Players
         <select bind:value={hostCount}>
-          <option value={2}>2</option>
-          <option value={3}>3</option>
-          <option value={4}>4</option>
-          <option value={5}>5</option>
-          <option value={6}>6</option>
+          {#each allSeats.slice(1) as seat, i (seat)}
+            <option value={i + 2}>{i + 2}</option>
+          {/each}
         </select>
       </label>
     </div>
