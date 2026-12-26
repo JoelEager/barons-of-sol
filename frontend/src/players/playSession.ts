@@ -1,6 +1,6 @@
 import { LAST_SEAT_KEY } from "../config";
 import { loadRecentGames, type RecentGame } from "../recentGames";
-import { clearSession, loadSession, saveSession } from "../session";
+import { clearSession, saveSession, storedToken } from "../session";
 import { isSpectator } from "./spectator";
 
 export interface LastSeat {
@@ -45,9 +45,7 @@ export function restorePlaySession(storage: Storage): RestoredPlaySession {
     // The lobby can still be reset when browser storage is blocked.
   }
   const token =
-    gameId && playerId && !isSpectator(playerId)
-      ? (loadSession(storage, gameId, playerId)?.token ?? "")
-      : "";
+    gameId && playerId && !isSpectator(playerId) ? storedToken(storage, gameId, playerId) : "";
   return { gameId, playerId, token, recentGames };
 }
 

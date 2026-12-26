@@ -30,6 +30,11 @@ export function loadSession(
   }
 }
 
+/** The saved token for a seat, or "" when no stored session survives. */
+export function storedToken(storage: Storage, gameId: string, playerId: string): string {
+  return loadSession(storage, gameId, playerId)?.token ?? "";
+}
+
 export function saveSession(storage: Storage, session: GameSession): void {
   try {
     storage.setItem(sessionKey(session.gameId, session.playerId), JSON.stringify(session));

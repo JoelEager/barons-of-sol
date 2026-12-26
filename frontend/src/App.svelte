@@ -13,7 +13,7 @@
     maybeRequestNotificationPermission,
     type TabAttentionController,
   } from "./layout/tabAttention";
-  import { playerDisplayName } from "./players/playerNames";
+  import { playerDisplayName, playerNameMap } from "./players/playerNames";
   import { findPlayer } from "./players/playerRows";
   import { aiSeatIds, hotseatSeatIds, lobbySeats } from "./players/lobby";
   import { hotseatFollowSeat } from "./players/hotseat";
@@ -21,7 +21,7 @@
   import { isSpectator, SPECTATOR_ID } from "./players/spectator";
   import { shouldPollGame, shouldReplaceSnapshot } from "./polling";
   import { recordRecentGame, type RecentGame } from "./recentGames";
-  import { clearSession, loadSession } from "./session";
+  import { clearSession, storedToken } from "./session";
   import { forgetPlaySession, persistPlaySession, restorePlaySession } from "./players/playSession";
   import { createGameSoundPlayback } from "./audio/gameSoundPlayback";
   import {
@@ -87,11 +87,7 @@
     animatingPlayerId || snapshot?.state.currentPlayerId || "",
   );
 
-  const nameMap = $derived(
-    Object.fromEntries(
-      (snapshot?.state.players ?? []).map((row) => [row.id, row.name] as const),
-    ),
-  );
+  const nameMap = $derived(playerNameMap(snapshot?.state.players));
 
   const configuredSeats = $derived(
     lobbySeats(ALL_SEATS.slice(0, hostCount), aiSeats, hotseatSeats),
@@ -122,12 +118,10 @@
     gameId = gid;
     if (seat) {
       playerId = seat;
-      token = loadSession(localStorage, gid, seat)?.token ?? "";
+      token = storedToken(localStorage, gid, seat);
       return;
     }
-    const seatedToken = !isSpectator(playerId)
-      ? loadSession(localStorage, gid, playerId)?.token ?? ""
-      : "";
+    const seatedToken = !isSpectator(playerId) ? storedToken(localStorage, gid, playerId) : "";
     if (seatedToken) {
       token = seatedToken;
       return;
@@ -166,10 +160,7 @@
   function changeSeat(seat: string) {
     if (seat === playerId) return;
     playerId = seat;
-    token =
-      gameId && !isSpectator(seat)
-        ? loadSession(localStorage, gameId, seat)?.token ?? ""
-        : "";
+    token = gameId && !isSpectator(seat) ? storedToken(localStorage, gameId, seat) : "";
     error = "";
     if (gameId) syncGameInUrl(gameId);
   }
@@ -185,7 +176,7 @@
         syncGameInUrl(gameId);
       },
       () => {
-        token = loadSession(localStorage, gameId, seat)?.token ?? "";
+        token = storedToken(localStorage, gameId, seat);
       },
     );
   }

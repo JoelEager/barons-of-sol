@@ -24,7 +24,7 @@
   } from "./gameLayout";
   import { shieldMapGestures } from "./panelGesture";
   import type { GameSnapshot } from "../api";
-  import { playerDisplayName } from "../players/playerNames";
+  import { playerDisplayName, playerNameMap } from "../players/playerNames";
   import { findPlayer } from "../players/playerRows";
   import { isSpectator } from "../players/spectator";
   import PlayerCards from "../players/PlayerCards.svelte";
@@ -95,11 +95,7 @@
   let diceTrayAnimate = $state(false);
   const diceLogCursor = createLogCursor();
 
-  const nameMap = $derived(
-    Object.fromEntries(
-      snapshot.state.players.map((row) => [row.id, row.name] as const),
-    ),
-  );
+  const nameMap = $derived(playerNameMap(snapshot.state.players));
   const aiPlayerMap = $derived(
     Object.fromEntries(
       snapshot.state.players.map((row) => [row.id, Boolean(row.is_ai)] as const),
