@@ -12,7 +12,7 @@ from board import get_board
 from turn.core import find_player
 from turn.economy import buyback_price, group_income
 from turn.model import TradeOffer, TurnError
-from turn.trade import MAX_TRADE_COUNTERS, _validate_terms
+from turn.trade import MAX_TRADE_COUNTERS, _other_trader, _validate_terms
 
 AI_TRADE_RENT_MULTIPLIER = 3
 AI_TRADE_CREDIT_CUSHION = 1000
@@ -25,7 +25,7 @@ def plan_ai_trade(state) -> tuple[str, dict]:
     if not isinstance(offer, TradeOffer):
         raise TurnError("no trade is open")
     ai_id = offer.acting_id
-    other_id = offer.partner_id if ai_id == offer.opener_id else offer.opener_id
+    other_id = _other_trader(offer)
     given, received, paid, received_credits = _ai_sides(offer, ai_id)
     net = trade_net(
         state, ai_id, other_id, given, received, paid, received_credits,

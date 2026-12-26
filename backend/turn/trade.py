@@ -96,7 +96,7 @@ def accept_trade(state):
     state = _set_owner(state, offer.get_deeds, offer.opener_id)
     state = _transfer(state, offer.opener_id, offer.partner_id, offer.give_credits)
     state = _transfer(state, offer.partner_id, offer.opener_id, offer.get_credits)
-    other_id = offer.opener_id if offer.acting_id == offer.partner_id else offer.partner_id
+    other_id = _other_trader(offer)
     return _close_trade(state, offer, Event(
         kind="trade_completed",
         player_id=offer.acting_id,
@@ -110,7 +110,7 @@ def decline_trade(state):
     offer = _require_offer(state)
     declines = dict(state.trade_declines)
     declines[offer.partner_id] = declines.get(offer.partner_id, 0) + 1
-    other_id = offer.opener_id if offer.acting_id == offer.partner_id else offer.partner_id
+    other_id = _other_trader(offer)
     state = replace(state, trade_declines=declines)
     return _close_trade(state, offer, Event(
         kind="trade_declined",
@@ -141,7 +141,7 @@ def counter_trade(
         get_credits,
     )
     actor = find_player(state, offer.acting_id)
-    next_actor = offer.opener_id if actor.id == offer.partner_id else offer.partner_id
+    next_actor = _other_trader(offer)
     updated = replace(
         offer,
         acting_id=next_actor,
@@ -172,6 +172,11 @@ def _close_trade(state, offer, event):
     if state.phase == DEBT:
         state = _settle_debt_if_paid(state)
     return state
+
+
+def _other_trader(offer: TradeOffer) -> str:
+    """The seat on the other side of the negotiation from the acting seat."""
+    return offer.opener_id if offer.acting_id == offer.partner_id else offer.partner_id
 
 
 def _require_offer(state):
